@@ -877,6 +877,7 @@
      ====================================================================== */
 
   .disclosure {
+    --summary-actions-width: 4rem;
     --summary-min-width: 48rem;
     --summary-columns: 3rem repeat(3, minmax(0, 1fr));
     display: flex;
@@ -1100,7 +1101,7 @@
     justify-content: flex-start;
     gap: var(--space-1);
     flex: none;
-    width: 4rem;
+    width: var(--summary-actions-width);
   }
 
   .disclosure__panel {
@@ -1112,6 +1113,19 @@
      that opened them, and read half a step smaller to say so. Page-level
      record tables retain the base size. */
   .disclosure__panel .records-table { font-size: var(--text-detail); }
+
+  /* Reserve the same action lane and right inset as the summary. Keep the
+     remaining columns on native auto layout, including horizontal overflow. */
+  .disclosure__panel .records-cell--actions {
+    width: calc(var(--summary-actions-width) + 2 * var(--space-3));
+    padding-inline: var(--space-3);
+  }
+
+  .disclosure__panel .record-actions {
+    width: var(--summary-actions-width);
+    /* Align the smaller Edit glyph with the summary's full-size menu glyph. */
+    padding-inline-start: calc((var(--control-h) - var(--record-action-size)) / 2);
+  }
 
   /* ======================================================================
      6. ASSETS TOOLBAR

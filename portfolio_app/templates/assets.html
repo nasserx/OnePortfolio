@@ -165,7 +165,7 @@
                                     <th scope="col" class="records-cell records-cell--number">Realized P&amp;L</th>
                                     <th scope="col" class="records-cell records-cell--number" aria-label="Return" title="Return">Return</th>
                                     <th scope="col" class="records-cell">Notes</th>
-                                    <th scope="col" class="records-cell">Actions</th>
+                                    <th scope="col" class="records-cell records-cell--actions">Actions</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -192,7 +192,7 @@
                                         <td class="records-cell records-cell--number"><span class="num num--flat">—</span></td>
                                     {% endif %}
                                     {{ record_note_cell(transaction.notes) }}
-                                    <td class="records-cell">
+                                    <td class="records-cell records-cell--actions">
                                         {{ record_actions(transaction.transaction_type ~ ' entry for ' ~ item.symbol ~ ' on ' ~ transaction.date_short,
                                             {'data-tx': {
                                                 'id': transaction.id,
@@ -223,7 +223,7 @@
                                     <td class="records-cell records-cell--number"><span class="num num--flat">—</span></td>
                                     <td class="records-cell records-cell--number"><span class="num num--flat">—</span></td>
                                     {{ record_note_cell(div.notes) }}
-                                    <td class="records-cell">
+                                    <td class="records-cell records-cell--actions">
                                         {{ record_actions('dividend income entry for ' ~ item.symbol ~ ' on ' ~ div.date_short,
                                             {'data-div': {
                                                 'id': div.id, 'portfolioId': div.portfolio_id, 'amount': div.amount|decimal_text,

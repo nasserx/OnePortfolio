@@ -281,8 +281,11 @@ def test_record_rows_expose_two_named_icon_buttons_with_exact_payloads(app):
     for html, _ in rendered.values():
         for table in Document(html).root.by_class('records-table'):
             assert not table.by_class('action-menu')
+            action_header = table.find(lambda n: n.tag == 'th')[-1]
+            assert 'records-cell--actions' in action_header.attrs['class'].split()
             for row in table.find(lambda n: n.tag == 'tbody')[0].find(lambda n: n.tag == 'tr'):
                 cell = row.find(lambda n: n.tag == 'td')[-1]
+                assert 'records-cell--actions' in cell.attrs['class'].split()
                 group, = cell.by_class('record-actions')
                 edit, remove = group.find(lambda n: n.tag == 'button')
                 assert 'row-actions' in group.attrs['class'].split()

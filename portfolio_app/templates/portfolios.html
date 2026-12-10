@@ -133,7 +133,7 @@
                                     <th scope="col" class="records-cell">Type</th>
                                     <th scope="col" class="records-cell records-cell--number">Total Amount</th>
                                     <th scope="col" class="records-cell">Notes</th>
-                                    <th scope="col" class="records-cell">Actions</th>
+                                    <th scope="col" class="records-cell records-cell--actions">Actions</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -148,7 +148,7 @@
                                         {{ money(event.amount_delta, tone='sign', signed=true) }}
                                     </td>
                                     {{ record_note_cell(event.notes) }}
-                                    <td class="records-cell">
+                                    <td class="records-cell records-cell--actions">
                                         {% set entry_label = event.event_type ~ ' entry on ' ~ event.date_short %}
                                         {% if event.transfer %}
                                         {{ record_actions(entry_label,

@@ -536,9 +536,23 @@ the native record tables each row reveals its Edit and Remove buttons on hover
 or keyboard focus. Closing a pointer-opened dialog returns focus to its button
 and hides the actions until the pointer moves over the row again or the user
 resumes keyboard navigation. On devices without hover the buttons stay visible. The
-14px glyphs sit in 28px buttons. The group names the record for assistive
+12px glyphs sit in 24px buttons, using the Nova icon-xs dimensions. The group names the record for assistive
 technology. Remove opens the existing confirmation dialog.
 Financial colours and value formatting retain their domain meanings.
+
+Summary actions and expanded Actions cells share a 4rem lane and the summary's
+12px right inset. Expanded cells reserve the lane plus both horizontal paddings;
+other columns retain native auto layout. A half-size-difference inset aligns the
+24px Edit button's center with the summary's 32px menu button; Remove sits beside
+it. The shared `records-cell--actions` class marks headings and cells, including
+transactions, dividends and portfolio transfers. Narrow ledgers retain their
+existing horizontal scrolling.
+
+The official base-nova Button recipe was inspected for its icon-xs size. The
+Table registry could not be retrieved for this adjustment, so its existing
+local layout and semantics were retained. The user's screenshot defines the
+requested action-column alignment. Browser acceptance remains with the user.
+
 
 The document owns vertical scrolling. The page title/action toolbar sticks at
 `top: var(--page-pad-y)` on these two pages, matching its initial position so

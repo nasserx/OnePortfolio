@@ -50,7 +50,7 @@ def test_page_controls_keep_shared_nova_and_filter_contracts():
 
 def test_asset_disclosures_preserve_metrics_formatters_and_neutral_identity():
     assert 'class="disclosure enter" aria-label="Asset List"' in ASSETS
-    assert 'symbol-card surface-card' in ASSETS
+    assert 'disclosure__item symbol-card"' in ASSETS
     assert 'disclosure__toggle' in ASSETS
     assert "{{ icon('chevron-right', class='disclosure__chevron') }}" in ASSETS
     assert 'badge badge--secondary' in ASSETS
@@ -82,33 +82,34 @@ def test_asset_disclosures_preserve_metrics_formatters_and_neutral_identity():
     assert '--chart-' not in badge
     assert '--financial-' not in badge
     identity = _rule(APP_CSS, '.disclosure__identity > .badge')
+    assert 'color: var(--list-foreground)' in identity
     assert 'color-mix(in oklab, var(--secondary) 95%, var(--foreground))' in identity
-    assert 'font-size: 0.625rem' in identity and 'font-weight:' not in identity
-    assert 'font-size: var(--text-sm)' in _rule(APP_CSS, '.disclosure__name')
+    assert 'font-size: var(--list-text-label)' in identity
+    assert 'font-weight: var(--list-weight-value)' in identity
+    assert 'font-size:' not in _rule(APP_CSS, '.disclosure__name')
+    assert 'font-weight: var(--list-weight-identity)' in _rule(APP_CSS, '.disclosure__name')
 
 
-def test_asset_groups_use_card_surfaces_and_distinct_summary_states():
-    row = _rule(COMPONENTS_CSS, '.card,\n  .panel,\n  .surface-card,\n  .surface-table')
-    assert 'border: 0' in row
-    assert 'background-color: var(--card)' in row
-    assert 'border-radius: var(--radius-xl)' in row
-    assert 'box-shadow: 0 0 0 1px var(--surface-ring)' in row
-    assert '.disclosure__item:not([hidden]) ~ .disclosure__item:not([hidden])' not in APP_CSS
-    assert 'gap: var(--space-3)' in _rule(APP_CSS, '.summary-list__items')
-    assert 'background-color: var(--muted-half)' in _rule(APP_CSS, '.disclosure__head')
+def test_asset_rows_use_continuous_surfaces_and_distinct_summary_states():
+    row = _rule(APP_CSS, '.disclosure__item')
+    assert 'background-color: var(--list-background)' in row
+    assert 'border-bottom: 1px solid var(--list-border)' in row
+    assert 'border-radius' not in row and 'box-shadow' not in row
+    assert 'gap:' not in _rule(APP_CSS, '.summary-list__items')
+    assert 'background-color: transparent' in _rule(APP_CSS, '.disclosure__head')
     focus = _rule(APP_CSS, '.disclosure__toggle:focus-visible')
     assert 'outline: 2px solid var(--ring)' in focus
     assert 'box-shadow: none' in focus
     expanded = _rule(APP_CSS, '.disclosure__item .disclosure__head:has([aria-expanded="true"])')
-    assert 'background-color: var(--muted)' in expanded
-    text_state = _rule(APP_CSS, '.disclosure__item .disclosure__head:has([aria-expanded="true"]) .disclosure__toggle')
-    assert '--muted-foreground: var(--accent-foreground)' in text_state
-    assert '--financial-flat: var(--accent-foreground)' in text_state
-    assert '--muted-foreground:' not in expanded  # Action menus retain their own text roles.
-    assert 'border-top: 1px solid var(--border)' in _rule(APP_CSS, '.disclosure__panel')
-    assert 'background-color' not in _rule(APP_CSS, '.disclosure__panel')
-    # The same row contract serves both lists; page-wide empty states stay cards.
-    assert 'portfolio-card surface-card' in PORTFOLIOS
+    assert 'background-color: var(--list-hover)' in expanded
+    neutral_roles = _rule(APP_CSS, '.disclosure')
+    for role in ('muted-foreground', 'bs-secondary-color', 'financial-flat'):
+        assert f'--{role}: var(--list-muted)' in neutral_roles
+    assert '--muted-foreground:' not in expanded  # No interaction-specific recoloring.
+    panel = _rule(APP_CSS, '.disclosure__panel')
+    assert 'border-top: 1px solid var(--list-border)' in panel
+    assert 'background-color: var(--list-surface)' in panel
+    assert 'disclosure__item portfolio-card"' in PORTFOLIOS
     assert "empty_state('square-plus', 'No Assets Yet'" in ASSETS
 
 

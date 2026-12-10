@@ -1,10 +1,32 @@
 # UI alignment coverage and ownership register
 
-## Current override: grouped Portfolios and Assets (November 21, 2026)
+## Current override: continuous charcoal tables (December 10, 2026)
+
+The user's screenshot and explicit direction supersede Nova Card/Item styling
+for Portfolios and Assets only. The lists use connected rows, horizontal
+separators, right-aligned numeric columns and attached expanded ledgers. Page
+titles and toolbar actions stick above the column headings; their measured
+height also supplies keyboard scroll margins and updates when controls wrap.
+
+The scoped palette and typography are documented in the
+[design system](DESIGN_SYSTEM.md#current-scoped-exception-charcoal-tables-december-10-2026).
+Both themes and system dark mode are covered. Neutral values share the list
+secondary-text color; global styles and positive, negative and income colors,
+number formatting, dialogs and action dimensions remain unchanged. The minimum
+tracks are 48rem for Portfolios and 68rem for Assets; narrow views retain
+horizontal scrolling rather than compressing financial text.
+
+Unlimited records, persisted expansion, search, scroll synchronization, note
+previews and existing actions are preserved. No framework or dependency is
+added. The canonical external preset was not re-inspected for this intentional
+departure, and Nova compliance is not claimed for the redesigned lists.
+Automated checks are separate from user visual acceptance; Edge is not launched.
+
+## Previous override: grouped Portfolios and Assets (November 21, 2026)
 
 The user-approved grouped design supersedes the connected summary-row and
-pagination contracts described in earlier entries below. Both lists now
-compose Nova Card surfaces, muted Item summaries and unchanged Table ledgers.
+pagination contracts described in earlier entries below. At that stage both
+lists composed Nova Card surfaces, muted Item summaries and Table ledgers.
 All matching groups and all expanded records are shown. Search, persisted
 expansion, shared column alignment, sticky headers, financial formatting and
 action behavior are retained. The canonical preset initialization and the

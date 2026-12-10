@@ -17,6 +17,50 @@ is documented below; its visual acceptance remains with the user.
 This document separates four contracts. They must not be blended into a
 second, application-specific brand palette.
 
+## Current scoped exception: charcoal tables (December 10, 2026)
+
+For Portfolios and Assets, the user explicitly replaced the Nova visual
+reference with a supplied continuous financial-table screenshot. Phase 1 uses
+connected rows and horizontal separators, not individual Card/Item groups.
+The broader shell, Overview, dialogs and controls retain the existing system.
+This exception supersedes the grouped-list treatment below; it does not claim
+Nova fidelity or introduce a new frontend runtime.
+
+The `--list-*` roles are isolated from the global and financial palettes:
+
+| Role | Light | Dark (explicit and system) |
+| --- | --- | --- |
+| Page / summary / sticky heading | `#ffffff` | `#080808` |
+| Expanded records | `#ffffff` | `#101010` |
+| Hover / focus / expanded summary | `#fafafa` | `#181818` |
+| Horizontal separator | `#e5e5e5` | `#292929` |
+| Primary list text | `#171717` | `#bfbfbf` |
+| Secondary list text | `#737373` | `#888888` |
+
+Primary list text and portfolio badges share the matte foreground role;
+secondary labels, dates, notes, inline empty states and neutral financial values
+share `--list-muted`. Positive, negative and income colors remain unchanged.
+Light hover stays sufficiently pale for unchanged neutral financial text to
+retain 4.5:1 contrast. Dark roles are identical in explicit and automatic modes.
+The `.financial-page` class paints only the main column background on these two
+pages; it does not rebind global component, dialog or financial color roles.
+Geist remains the face, with a list-specific scale at every viewport:
+
+| List role | Size (16px root) | Weight |
+| --- | --- | --- |
+| Summary values | 14px | 500 |
+| Asset identity | 14px | 550 |
+| Expanded record text / numeric values | 13px | 400 / 500 |
+| Column headings and portfolio badges | 12px | 500 |
+
+These roles live on `.disclosure`, without changing global type or dialog
+styles. Neutral text has normal letter spacing and numbers retain tabular
+figures. Portfolio badges have an automatic height with a 24px minimum to fit
+the larger text. List tracks have minimum widths of 48rem for Portfolios and
+68rem for Assets. Smaller viewports scroll horizontally instead of shrinking
+text. Action button and icon dimensions are unchanged. Visual acceptance is the
+user's responsibility; no browser is launched for this phase.
+
 ## Reference provenance and semantic roles
 
 Inspected on **2026-10-10**, using HTTP source retrieval without browser-based
@@ -228,8 +272,8 @@ muted descriptions, financial tones, compact sizes and tabular numbers retain
 their respective roles. Weight and display precision are independent.
 
 Colours, smoothing, line heights and spacing are unchanged. Font sizes are
-preserved except for the Book Value card's Cumulative P&L amount and percentage,
-whose desktop/mobile sizes are documented below.
+preserved except for the Book Value card's Cumulative P&L amount and percentage
+and the portfolio/asset lists, whose sizes are documented below.
 
 | Size role / token | Desktop at 16px root | Narrow screens below 768px |
 |---|---|---|
@@ -238,7 +282,10 @@ whose desktop/mobile sizes are documented below.
 | Reading/body (`text-md`) | 13px | 13px |
 | Card/dialog titles (`text-lg`) | 14px | 14px |
 | Intermediate title (`text-xl`) / page/auth title (`text-2xl`) | 16px / 18px | Same |
-| Financial table/detail text (`num-sm`, `text-detail`) | 12px | 13px |
+| General financial values (`num-sm`) | 12px | 13px |
+| Portfolio/Asset summary values (`list-text`) | 14px | 14px |
+| Expanded records (`list-text-detail`) | 13px | 13px |
+| List column headings and portfolio badges (`list-text-label`) | 12px | 12px |
 | Supporting metric value (`num-lg`) | 15px | 15px |
 | Landing hero / section headings | Responsive 28–40px / 18–24px | Same fluid scale |
 | Landing preview figure (`num-display`) | Responsive 22–28px | Same fluid scale |
@@ -468,49 +515,45 @@ separate decorative theme icon or button variant.
 
 Short interface headings, labels, buttons, menu items, table headers, and
 statuses use Title Case in their source strings. Assets and Portfolios display
-their sticky summary headings in uppercase and ledger headings in source case.
+their summary and ledger headings in source case.
 Sentences, explanatory copy, validation text, natural ARIA
 descriptions, and user-entered content remain sentence case. Acronyms and
 notation such as P&L, ETF and OTP retain their established spelling.
 
 ### Sticky summary lists (Assets and Portfolios)
 
-The current grouped treatment composes the official base-nova Card, Item and
-Table recipes inspected through `init?preset=b1YmpWHpo` and their registry
-sources on November 21, 2026. It supersedes the connected November 5 table
-summary treatment for these two pages only.
+The current continuous treatment follows the user-supplied financial-table
+reference (December 10, 2026), superseding the November 21 grouped Card/Item
+composition for these two pages only. Rows share one flat surface, with no
+inter-group gaps, card rings or corner radii. One bottom rule separates each
+row. The opaque sticky heading shares the page background and a bottom rule.
 
-Each portfolio or asset uses `.surface-card`: Card background, `--radius-xl`
-and one foreground/10 ring, separated from the next group by 12px. Both the
-header and body tracks reserve a 1px inline gutter so the card ring is not
-clipped and columns stay aligned. The list reserves 12px above/below its groups.
-The summary adapts the muted Item recipe (`--muted-half`, 12px horizontal and
-10px vertical padding); hover, focus within and expansion use `--muted`.
-In these active summaries, muted and flat numeric text use the neutral
-`--accent-foreground` to retain 4.5:1 contrast; positive, negative and income
-roles remain unchanged. The override is local to the summary, not its ledger.
-The sticky header shares the summary geometry, with muted labels on an opaque
-Card background in light mode, Card radius and no bottom divider. In explicit
-and automatic dark mode its opaque background matches the page, as requested,
-so the strip has no distinct surface while still occluding scrolling rows.
-Portfolio names use the Nova secondary Badge geometry in both lists, with the
-user-approved compact 0.625rem name size. Both mix 5% foreground into the
-secondary fill for stronger emphasis. Asset symbol typography and the common
-weight remain unchanged.
+Summary rows use 12px vertical / 16px horizontal padding and a 52px minimum
+height. The shared header uses the same column tracks and horizontal padding,
+muted mixed-case headings at 12px / 500 weight. Identity stays left;
+metric labels and values align right, as does the separate action cluster.
+Hover, keyboard focus within and expansion share the neutral list hover role.
+Neutral financial values use the list secondary-text role in all states.
+Positive, negative and income roles are unchanged.
 
-Expanded records retain the Table recipe: 8px cell padding, 40px header height,
-left alignment, one separator between records and muted/50 hover. A single
-border separates the summary from its ledger, which inherits the Card surface.
+Portfolio names retain the secondary Badge treatment in both lists, with
+12px / 500 text, a 24px minimum height and the existing 5% foreground mix into
+the secondary fill.
+Expanded records have 12px vertical / 16px horizontal cell padding, numeric
+columns aligned right, text columns aligned left and one separator between
+records. A single top border attaches the ledger to its summary; the neutral
+ledger surface distinguishes expanded content in the dark theme. Other record
+tables retain the existing Nova recipe and typography.
 Notes in portfolio events, asset transactions and dividends share a single-line
 preview capped at 20ch with CSS ellipsis. Each preview uses `dir="auto"` and
 start alignment so Arabic and Latin notes retain their beginning. The shared
-`record_note_cell` macro owns this markup. This adaptation of the inspected Nova
-Table recipe prevents notes widening the columns. Full text remains in the DOM,
+`record_note_cell` macro owns this markup and prevents notes widening the
+columns. Full text remains in the DOM,
 the native cell title and edit payload; storage is unchanged.
-Record columns continue to size to content. Apart from the portfolio-name size
-specified above, font sizes, Geist 550 weight, financial colours and numeric
-formatters are unchanged. This is a composition adapted to Flask/Jinja, not an
-adoption of the reference runtime.
+Record columns continue to size to content. The list-specific typography roles
+documented above supersede the earlier global compact scale inside these lists.
+Financial colours and numeric formatters are unchanged. This composition is
+adapted to Flask/Jinja, without adopting the reference runtime.
 
 Both pages use the same Jinja disclosure header, native summary buttons with
 accessible metric labels and a separate ellipsis menu on each summary. Inside
@@ -522,9 +565,14 @@ resumes keyboard navigation. On devices without hover the buttons stay visible. 
 technology. Remove opens the existing confirmation dialog.
 Financial colours and value formatting retain their domain meanings.
 
-The document owns vertical scrolling. A sticky strip (`top: 0`, `--z-sticky`)
-sits outside the auto-height horizontal body scroller and stops at the list's
-end. The current page toolbar is not sticky, so no shell-height offset is used.
+The document owns vertical scrolling. On these two pages, the page title and
+complete action toolbar stick at the viewport top on an opaque list background.
+The column-heading strip sits beneath them, outside the auto-height horizontal
+body scroller, and stops at the list's end. `summary_lists.js` measures the
+toolbar's full height and observes changes, including wrapping on narrow screens
+or zoom, to keep the column headings below it. The toolbar's stacking level is
+one above `--z-sticky`; menus are not clipped by a fixed toolbar height or
+overflow rule. Other pages retain their existing toolbar behavior.
 Only the header strip shows a scrollbar; both regions support native horizontal
 scrolling. `summary_lists.js` owns disclosure buttons. All matching summaries
 and all records in each expanded ledger are shown, without the former 100-group
@@ -536,8 +584,9 @@ remembers expanded rows across a reload of the same URL, including its filters,
 when storage is available. The script also
 synchronizes scrollLeft and observes viewport/track
 resizing, including sidebar changes. It does not handle document scrolling or
-menu focus. The measured strip height supplies a scroll margin for keyboard
-focus targets below it. Overflow regions enter the tab order only when they overflow.
+menu focus. The combined measured toolbar and strip heights supply a scroll
+margin for keyboard focus targets below them. Overflow regions enter the tab
+order only when they overflow.
 JavaScript is required for synchronized scrolling, as it is for disclosures.
 
 No transformed or contained ancestor is introduced around Bootstrap's fixed

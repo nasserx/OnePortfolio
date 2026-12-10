@@ -57,7 +57,7 @@ def test_shared_portfolio_badge_stronger_fill_retains_contrast(css, theme):
     fill = mix_oklab(
         resolve('secondary', declared), resolve('foreground', declared), 0.95,
     )
-    assert contrast(resolve('secondary-foreground', declared), fill) >= TEXT_MIN
+    assert contrast(resolve('list-foreground', declared), fill) >= TEXT_MIN
 
 
 @pytest.mark.parametrize('theme', ['light', 'dark'])
@@ -74,26 +74,32 @@ def test_muted_text_remains_readable(css, theme):
 
 @pytest.mark.parametrize('theme', ['light', 'dark'])
 @pytest.mark.parametrize('role', [
-    'foreground', 'muted-foreground', 'financial-positive',
+    'list-foreground', 'list-muted', 'muted-foreground', 'financial-positive',
     'financial-negative', 'financial-income', 'financial-flat',
 ])
-def test_summary_and_nested_ledger_text_on_actual_composited_surfaces(css, theme, role):
+@pytest.mark.parametrize('surface', ['list-background', 'list-surface', 'list-hover'])
+def test_summary_and_nested_ledger_text_on_actual_surfaces(css, theme, role, surface):
     declared = theme_tokens(css, theme)
-    card = to_rgb(resolve('card', declared))
-    muted = to_rgb(resolve('muted', declared))
-    soft = tuple(round((a + b) / 2) for a, b in zip(muted, card))
-    surfaces = {
-        'resting ledger and empty panel': card,
-        'resting summary and ledger hover': soft,
-        'hover, focused and expanded summary': muted,
-    }
-    for label, surface in surfaces.items():
-        active = label == 'hover, focused and expanded summary'
-        foreground = 'accent-foreground' if active and role in (
-            'muted-foreground', 'financial-flat',
-        ) else role
-        ratio = contrast(resolve(foreground, declared), surface)
-        assert ratio >= TEXT_MIN, f'{theme}: {role} on {label}: {ratio:.3f}:1'
+    # These roles are locally linked to the list's secondary text palette.
+    for neutral in ('muted-foreground', 'financial-flat'):
+        declared[neutral] = 'var(--list-muted)'
+    ratio = contrast(resolve(role, declared), resolve(surface, declared))
+    assert ratio >= TEXT_MIN, f'{theme}: {role} on {surface}: {ratio:.3f}:1'
+
+
+def test_charcoal_list_palette_is_explicit_and_scoped(css):
+    dark = theme_tokens(css, 'dark')
+    expected = dict(zip(
+        ['background', 'surface', 'hover', 'border', 'foreground', 'muted'],
+        ['#080808', '#101010', '#181818', '#292929', '#bfbfbf', '#888888'],
+    ))
+    for role, value in expected.items():
+        assert dark['list-' + role] == value
+    # Positive, negative and income colors keep their global financial roles.
+    app = Path('portfolio_app/static/css/app.css').read_text(encoding='utf-8')
+    section = app.split('5. DISCLOSURE LIST', 1)[1].split('6. ASSETS TOOLBAR', 1)[0]
+    for role in ('positive', 'negative', 'income'):
+        assert f'--financial-{role}:' not in section
 
 
 @pytest.mark.parametrize('theme', ['light', 'dark'])

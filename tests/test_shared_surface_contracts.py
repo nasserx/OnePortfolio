@@ -34,7 +34,7 @@ def test_shared_surface_contract_owns_each_outer_edge_once():
     assert surface.count('0 0 0 1px var(--surface-ring)') == 1
 
     app = APP.read_text(encoding='utf-8')
-    for selector in ('.hero-figure', '.ledger', '.disclosure__item'):
+    for selector in ('.hero-figure', '.ledger'):
         _assert_no_outer_edge(_rule(app, selector), selector)
 
 
@@ -48,8 +48,8 @@ def test_surface_consumers_are_declared_in_templates():
     assert 'class="hero-figure surface-card"' in index
     assert 'class="card alloc-panel"' in index
     assert 'class="ledger surface-table"' in index
-    assert 'portfolio-card surface-card' in portfolios
-    assert 'symbol-card surface-card' in assets
+    assert 'disclosure__item portfolio-card"' in portfolios
+    assert 'disclosure__item symbol-card"' in assets
     assert 'class="empty-state surface-card"' in macros
     assert 'class="auth-card surface-card"' in auth
     assert 'auth__showcase' not in auth
@@ -60,7 +60,7 @@ def test_disclosure_has_neutral_hover_and_keyboard_focus_on_the_toggle():
     assert '.disclosure__item .disclosure__head:hover,' in app
     assert '.disclosure__item .disclosure__head:focus-within,' in app
     expanded = _rule(app, '.disclosure__item .disclosure__head:has([aria-expanded="true"])')
-    assert 'background-color: var(--muted)' in expanded
+    assert 'background-color: var(--list-hover)' in expanded
     assert 'outline: 2px solid var(--ring)' in _rule(app, '.disclosure__toggle:focus-visible')
 
     for template in ('portfolios.html', 'assets.html'):
@@ -84,11 +84,11 @@ def test_table_edges_use_one_canonical_separator_layer():
     ledger_row = _rule(app, '.ledger__row')
     panel = _rule(app, '.disclosure__panel')
     assert 'border-bottom: 1px solid var(--border)' in ledger_row
-    assert 'border-top: 1px solid var(--border)' in panel
+    assert 'border-top: 1px solid var(--list-border)' in panel
     assert 'line-subtle' not in ledger_row + panel
 
 
-def test_expanded_financial_tables_share_nova_row_contract():
+def test_financial_tables_reuse_base_rows_with_scoped_disclosure_surfaces():
     components = COMPONENTS.read_text(encoding='utf-8')
     app = APP.read_text(encoding='utf-8')
     table_section = components.split('6. TABLES', 1)[1].split('7. BADGES', 1)[0]
@@ -122,7 +122,17 @@ def test_expanded_financial_tables_share_nova_row_contract():
     assert 'border-bottom: 1px solid var(--border)' in header
 
     panel = _rule(app, '.disclosure__panel')
-    assert 'background' not in panel and 'padding' not in panel
+    assert 'background-color: var(--list-surface)' in panel and 'padding' not in panel
+    details = _rule(app, '.disclosure__panel .records-table')
+    assert 'font-size: var(--list-text-detail)' in details
+    detail_heading = _rule(app, '.disclosure__panel .records-table thead th')
+    assert 'font-size: var(--list-text-label)' in detail_heading
+    assert 'font-weight: var(--list-weight-body)' in details
+    assert 'font-weight: var(--list-weight-value)' in detail_heading
+    values = _rule(app, '.disclosure__panel .records-table .records-cell--number')
+    assert 'font-weight: var(--list-weight-value)' in values
+    assert 'font-size: inherit' in _rule(components, '.records-table tbody td small')
+    assert 'font-size: inherit' in _rule(components, '.records-table .record-type')
     assert 'text-align: left' in _rule(components, '.records-table :is(th, td).records-cell')
     assert 'table-layout: fixed' not in table_section
     focused_row = _rule(components, '.records-table tbody tr:focus-within > *')

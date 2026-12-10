@@ -49,29 +49,29 @@ LIGHT = {
 DARK = {
     **LIGHT,
     'background': 'oklch(0.145 0 0)',
-    'foreground': 'oklch(0.985 0 0)',
+    'foreground': 'oklch(0.805 0 0)',
     'card': 'oklch(0.205 0 0)',
-    'card-foreground': 'oklch(0.985 0 0)',
+    'card-foreground': 'oklch(0.805 0 0)',
     'popover': 'oklch(0.205 0 0)',
-    'popover-foreground': 'oklch(0.985 0 0)',
+    'popover-foreground': 'oklch(0.805 0 0)',
     'primary': 'oklch(0.922 0 0)',
     'primary-foreground': 'oklch(0.205 0 0)',
     'secondary': 'oklch(0.269 0 0)',
-    'secondary-foreground': 'oklch(0.985 0 0)',
+    'secondary-foreground': 'oklch(0.805 0 0)',
     'muted': 'oklch(0.269 0 0)',
     'muted-foreground': 'oklch(0.708 0 0)',
     'accent': 'oklch(0.269 0 0)',
-    'accent-foreground': 'oklch(0.985 0 0)',
+    'accent-foreground': 'oklch(0.805 0 0)',
     'destructive': 'oklch(0.704 0.191 22.216)',
     'border': 'oklch(1 0 0 / 10%)',
     'input': 'oklch(1 0 0 / 15%)',
     'ring': 'oklch(0.556 0 0)',
     'sidebar': 'oklch(0.205 0 0)',
-    'sidebar-foreground': 'oklch(0.985 0 0)',
+    'sidebar-foreground': 'oklch(0.805 0 0)',
     'sidebar-primary': 'oklch(0.488 0.243 264.376)',
-    'sidebar-primary-foreground': 'oklch(0.985 0 0)',
+    'sidebar-primary-foreground': 'oklch(0.88 0 0)',
     'sidebar-accent': 'oklch(0.269 0 0)',
-    'sidebar-accent-foreground': 'oklch(0.985 0 0)',
+    'sidebar-accent-foreground': 'oklch(0.805 0 0)',
     'sidebar-border': 'oklch(1 0 0 / 10%)',
     'sidebar-ring': 'oklch(0.556 0 0)',
 }
@@ -83,7 +83,7 @@ def tokens_css():
 
 
 @pytest.mark.parametrize(('theme', 'expected'), [('light', LIGHT), ('dark', DARK)])
-def test_official_preset_values_are_exact(tokens_css, theme, expected):
+def test_preset_values_with_approved_dark_text_adjustment(tokens_css, theme, expected):
     actual = theme_tokens(tokens_css, theme)
     assert {name: actual[name] for name in expected} == expected
 
@@ -127,13 +127,14 @@ def test_application_has_one_fixed_density_and_no_preference_runtime(tokens_css)
 
 
 def test_system_and_explicit_dark_roles_cannot_drift(tokens_css):
-    system = re.search(
+    system = re.findall(
         r':root:not\(\[data-theme="light"\]\)\s*\{([^}]*)\}', tokens_css
     )
-    explicit = re.search(r':root\[data-theme="dark"\]\s*\{([^}]*)\}', tokens_css)
+    explicit = re.findall(r':root\[data-theme="dark"\]\s*\{([^}]*)\}', tokens_css)
     assert system and explicit
-    system_roles = declarations(system.group(1))
-    explicit_roles = declarations(explicit.group(1))
+    # Include the later Bootstrap RGB bridge, not just the first role block.
+    system_roles = declarations('\n'.join(system))
+    explicit_roles = declarations('\n'.join(explicit))
     assert system_roles == explicit_roles
 
 

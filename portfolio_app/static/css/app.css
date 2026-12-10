@@ -442,6 +442,27 @@
     margin-bottom: var(--space-6);
   }
 
+  /* Match the page's initial inset so the toolbar sticks from the first pixel. */
+  .sticky-page-toolbar { --page-toolbar-top: var(--page-pad-y); }
+
+  .sticky-page-toolbar .page__header {
+    position: sticky;
+    top: var(--page-toolbar-top);
+    z-index: calc(var(--z-sticky) + 1);
+    background-color: var(--background);
+  }
+
+  /* Cover the original top padding without changing layout or hit targets. */
+  .sticky-page-toolbar .page__header::before {
+    content: "";
+    position: absolute;
+    inset-inline: 0;
+    bottom: 100%;
+    height: var(--page-toolbar-top);
+    background-color: var(--background);
+    pointer-events: none;
+  }
+
   .page__heading {
     display: flex;
     align-items: center;
@@ -872,7 +893,7 @@
      scrolling ancestor even without a constrained height. */
   .summary-list__sticky {
     position: sticky;
-    top: 0;
+    top: calc(var(--page-toolbar-top, 0px) + var(--page-header-height, 0px));
     z-index: var(--z-sticky);
     background-color: var(--card);
     border-radius: var(--radius-xl);
@@ -916,7 +937,7 @@
   }
 
   .summary-list__items :is(button, a, [tabindex]) {
-    scroll-margin-block-start: calc(var(--summary-header-height, 4rem) + var(--space-2));
+    scroll-margin-block-start: calc(var(--page-toolbar-top, 0px) + var(--page-header-height, 0px) + var(--summary-header-height, 4rem) + var(--space-2));
   }
 
   .summary-list__columns .disclosure__toggle { cursor: default; }

@@ -74,26 +74,27 @@ def test_muted_text_remains_readable(css, theme):
 
 @pytest.mark.parametrize('theme', ['light', 'dark'])
 @pytest.mark.parametrize('role', [
-    'foreground', 'muted-foreground', 'financial-positive',
+    'list-foreground', 'list-muted', 'muted-foreground', 'financial-positive',
     'financial-negative', 'financial-income', 'financial-flat',
 ])
-def test_summary_and_nested_ledger_text_on_actual_composited_surfaces(css, theme, role):
+@pytest.mark.parametrize('surface', ['list-background', 'list-surface', 'list-hover'])
+def test_summary_and_nested_ledger_text_on_actual_surfaces(css, theme, role, surface):
     declared = theme_tokens(css, theme)
-    card = to_rgb(resolve('card', declared))
-    muted = to_rgb(resolve('muted', declared))
-    soft = tuple(round((a + b) / 2) for a, b in zip(muted, card))
-    surfaces = {
-        'resting ledger and empty panel': card,
-        'resting summary and ledger hover': soft,
-        'hover, focused and expanded summary': muted,
-    }
-    for label, surface in surfaces.items():
-        active = label == 'hover, focused and expanded summary'
-        foreground = 'accent-foreground' if active and role in (
-            'muted-foreground', 'financial-flat',
-        ) else role
-        ratio = contrast(resolve(foreground, declared), surface)
-        assert ratio >= TEXT_MIN, f'{theme}: {role} on {label}: {ratio:.3f}:1'
+    ratio = contrast(resolve(role, declared), resolve(surface, declared))
+    assert ratio >= TEXT_MIN, f'{theme}: {role} on {surface}: {ratio:.3f}:1'
+
+
+def test_charcoal_list_palette_is_explicit_and_scoped(css):
+    dark = theme_tokens(css, 'dark')
+    expected = dict(zip(
+        ['background', 'surface', 'hover', 'border', 'foreground', 'muted'],
+        ['#080808', '#101010', '#181818', '#292929', '#eeeeee', '#a3a3a3'],
+    ))
+    for role, value in expected.items():
+        assert dark['list-' + role] == value
+    # The global palette and financial roles are not rebound by the page class.
+    app = Path('portfolio_app/static/css/app.css').read_text(encoding='utf-8')
+    assert '--financial-' not in app.split('5. DISCLOSURE LIST', 1)[1].split('6. ASSETS TOOLBAR', 1)[0]
 
 
 @pytest.mark.parametrize('theme', ['light', 'dark'])

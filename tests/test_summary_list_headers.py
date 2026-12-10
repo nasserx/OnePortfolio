@@ -85,7 +85,7 @@ def test_one_header_with_labelled_values_and_unchanged_controls(summary_client, 
     assert len(rows) == 2
     for row in rows:
         classes = row.attrs['class'].split()
-        assert 'surface-card' in classes
+        assert 'surface-card' not in classes
         assert 'surface-row' not in classes
         toggle, = row.by_class('disclosure__toggle')
         name, = toggle.by_class('badge--secondary')
@@ -114,31 +114,37 @@ def test_shared_geometry_sticky_ownership_and_fixed_menu_escape():
     def rule(selector):
         return re.search(r'(?:^|[{}])\s*' + re.escape(selector) + r'\s*\{([^}]+)', css)[1]
     sticky = rule('.summary-list__sticky')
-    assert 'position: sticky' in sticky and 'top: 0' in sticky
+    assert 'position: sticky' in sticky and 'top: var(--page-header-height, 0px)' in sticky
     assert 'z-index: var(--z-sticky)' in sticky
-    assert 'background-color: var(--card)' in sticky
-    assert 'border-radius: var(--radius-xl)' in sticky
-    assert 'border-radius: inherit' in rule('.summary-list__header-scroll')
-    assert 'text-transform: uppercase' in rule('.summary-list__columns')
-    assert 'font-weight: var(--weight-emphasis)' in rule('.summary-list__columns')
-    assert 'color: var(--muted-foreground)' in rule('.summary-list__columns')
-    shared_type = rule('.ledger__row--head,\n  .summary-list__columns')
-    assert 'font-size: var(--text-xs)' in shared_type
-    assert 'font-size:' not in rule('.summary-list__columns')
-    assert 'gap: var(--space-3)' in rule('.summary-list__items')
-    assert 'padding-inline: 1px' in rule('.summary-list__track')
+    assert 'background-color: var(--list-background)' in sticky
+    assert 'border-radius' not in sticky
+    assert 'border-bottom: 1px solid var(--list-border)' in sticky
+    assert 'text-transform:' not in rule('.summary-list__columns')
+    assert 'font-weight: var(--list-weight-value)' in rule('.summary-list__columns')
+    assert 'color: var(--list-muted)' in rule('.summary-list__columns')
+    assert 'font-size: var(--text-xs)' in rule('.ledger__row--head')
+    assert 'font-size: var(--list-text-label)' in rule('.summary-list__columns')
+    assert 'gap:' not in rule('.summary-list__items')
+    assert 'padding' not in rule('.summary-list__items')
+    assert 'padding-inline:' not in rule('.summary-list__track')
     assert 'border' not in rule('.summary-list__columns')
     assert 'min-height: var(--row-h)' in rule('.summary-list__columns')
-    assert 'padding: var(--control-pad-x) var(--space-3)' in rule('.disclosure__head')
-    assert 'background-color: var(--muted-half)' in rule('.disclosure__head')
-    assert 'text-align: left' in rule('.metric')
+    assert 'padding: var(--space-3) var(--space-4)' in rule('.disclosure__head')
+    assert 'background-color: transparent' in rule('.disclosure__head')
+    assert 'text-align: right' in rule('.metric')
+    assert 'text-align: right' in rule('.summary-list__label')
+    assert 'text-align: right' in rule('.disclosure__panel .records-table :is(th, td).records-cell--number')
     for selector in ('.summary-list__sticky', '.summary-list__columns', '.disclosure__head'):
         declarations = rule(selector)
         assert not re.search(r'(?:^|[;\n])\s*(?:border|box-shadow|outline)\s*:', declarations)
-    assert 'background-color: transparent' in rule('.summary-list__columns')
+    assert 'background-color:' not in rule('.summary-list__columns')  # Inherits head treatment.
     assert css.index(rule('.summary-list__columns')) > css.index(rule('.disclosure__head'))
     assert '.disclosure__head:hover' in css
     assert 'grid-template-columns: var(--summary-columns)' in rule('.disclosure__metrics')
+    # Keep the readable type scale without forcing overflow at 1100px of
+    # available content width (76rem previously required 1216px at 16px root).
+    assert '--summary-min-width: 48rem' in rule('.disclosure')
+    assert '--summary-min-width: 68rem' in rule('.disclosure[data-summary-list="assets"]')
     assert 'min-width: var(--summary-min-width)' in rule('.summary-list__track')
     assert 'padding:' not in rule('.summary-list__track')
     assert 'width: 1rem' in rule('.summary-list__chevron-space')
@@ -149,23 +155,45 @@ def test_shared_geometry_sticky_ownership_and_fixed_menu_escape():
         # These would trap fixed Popper menus or add a nested vertical viewport.
         assert not re.search(r'(?:^|[;\n])\s*(?:transform|filter|backdrop-filter|contain|will-change|height|max-height|z-index)\s*:', declarations)
     assert 'animation-name: op-fade-in' in rule('.disclosure.enter')
+    toolbar = rule('.financial-page .page__header')
+    assert 'position: sticky' in toolbar and 'top: 0' in toolbar
+    assert 'z-index: calc(var(--z-sticky) + 1)' in toolbar
+    assert 'background-color: var(--list-background)' in toolbar
+    assert 'height:' not in toolbar and 'overflow:' not in toolbar
+    assert 'font-size:' not in toolbar and 'font-weight:' not in toolbar
+    focus_margin = rule('.summary-list__items :is(button, a, [tabindex])')
+    assert 'var(--page-header-height, 0px) + var(--summary-header-height, 4rem)' in focus_margin
     main = Path('portfolio_app/static/js/main.js').read_text(encoding='utf-8')
     assert "strategy: 'fixed'" in main and "boundary: 'viewport'" in main
     assert '--metric-columns: 2' not in css and '--metric-columns: 3' not in css
 
 
-def test_dark_summary_headers_blend_with_page_in_both_theme_modes():
+@pytest.mark.parametrize('url', ['/transactions/', '/portfolios/'])
+def test_charcoal_page_scope_and_list_typography(summary_client, url):
+    doc = Document(summary_client.get(url).get_data(as_text=True)).root
+    main, = doc.by_class('shell__main')
+    assert 'financial-page' in main.attrs['class'].split()
+    toolbar, = main.by_class('page__header')
+    assert toolbar.by_class('page__title') and toolbar.by_class('page__actions')
+    assert not toolbar.by_class('summary-list__sticky')
     css = Path('portfolio_app/static/css/app.css').read_text(encoding='utf-8')
-    explicit = re.search(
-        r':root\[data-theme="dark"\] \.summary-list__sticky\s*\{([^}]+)', css,
-    )
-    automatic = re.search(
-        r'@media \(prefers-color-scheme: dark\)\s*\{\s*'
-        r':root:not\(\[data-theme="light"\]\) \.summary-list__sticky\s*\{([^}]+)', css,
-    )
-    assert explicit and automatic
-    for match in (explicit, automatic):
-        assert match[1].strip() == 'background-color: var(--background);'
+    assert '.financial-page { background-color: var(--list-background); }' in css
+    item = re.search(r'\.disclosure__item\s*\{([^}]+)', css)[1]
+    assert 'font-size: var(--list-text)' in item
+    assert 'font-weight: var(--list-weight-body)' in item
+    scale = re.search(r'\.disclosure\s*\{([^}]+)', css)[1]
+    for name, value in {
+        'text': '0.875rem', 'text-detail': '0.8125rem', 'text-label': '0.75rem',
+        'weight-body': '400', 'weight-value': '500', 'weight-identity': '550',
+    }.items():
+        declaration = f'--list-{name}: {value};'
+        assert declaration in scale
+        assert css.count(declaration) == 1  # Same readable scale on narrow screens.
+    numeric = re.search(r'\.metric__value\s*\{([^}]+)', css)[1]
+    assert 'font-size:' not in numeric  # Inherits the summary row size.
+    assert 'font-weight: var(--list-weight-value)' in numeric
+    for name in ('index.html', 'auth/settings.html'):
+        assert 'financial-page' not in Path('portfolio_app/templates', name).read_text(encoding='utf-8')
 
 
 def test_all_groups_and_records_are_rendered_without_pagination(summary_client, app):
@@ -228,7 +256,7 @@ def test_empty_expanded_content_retains_inline_feedback_and_disclosure(app, url)
     assert response.status_code == 200
     doc = Document(response.get_data(as_text=True)).root
     row, = doc.by_class('disclosure__item')
-    assert 'surface-card' in row.attrs['class']
+    assert 'surface-card' not in row.attrs['class']
     panel, = row.by_class('disclosure__panel')
     assert 'hidden' in panel.attrs
     empty, = panel.by_class('inline-empty')

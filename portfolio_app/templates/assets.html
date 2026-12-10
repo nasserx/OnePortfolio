@@ -69,6 +69,8 @@
     {% endif %}
 {% endblock %}
 
+{% block main_class %} financial-page{% endblock %}
+
 {% block content %}
 <div class="transactions-page stack">
 
@@ -84,7 +86,7 @@
             {% set symbol_dividend_total = dividend_totals.get(symbol_key, 0) %}
             {% set show_dividend_rows = symbol_dividends|length > 0 %}
             {% set panel_id = 'transactions-' ~ item.html_group_id %}
-            <article class="disclosure__item symbol-card surface-card" data-symbol="{{ item.symbol }}" role="listitem">
+            <article class="disclosure__item symbol-card" data-symbol="{{ item.symbol }}" role="listitem">
 
                 <div class="disclosure__head">
                     <button type="button" class="disclosure__toggle"

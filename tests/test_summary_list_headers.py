@@ -144,6 +144,14 @@ def test_shared_geometry_sticky_ownership_and_fixed_menu_escape():
     assert css.index(rule('.summary-list__columns')) > css.index(rule('.disclosure__head'))
     assert '.disclosure__head:hover' in css
     assert 'grid-template-columns: var(--summary-columns)' in rule('.disclosure__metrics')
+    assert '--summary-actions-width: 4rem' in rule('.disclosure')
+    assert 'width: var(--summary-actions-width)' in rule('.disclosure__actions')
+    action_cell = rule('.disclosure__panel .records-cell--actions')
+    assert 'width: calc(var(--summary-actions-width) + 2 * var(--space-3))' in action_cell
+    assert 'padding-inline: var(--space-3)' in action_cell
+    record_actions = rule('.disclosure__panel .record-actions')
+    assert 'width: var(--summary-actions-width)' in record_actions
+    assert 'padding-inline-start: calc((var(--control-h) - var(--record-action-size)) / 2)' in record_actions
     assert 'min-width: var(--summary-min-width)' in rule('.summary-list__track')
     assert 'padding:' not in rule('.summary-list__track')
     assert 'width: 1rem' in rule('.summary-list__chevron-space')

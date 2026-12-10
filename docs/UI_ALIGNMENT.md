@@ -1,5 +1,14 @@
 # UI alignment coverage and ownership register
 
+## December 10, 2026 — aligned record actions
+
+Expanded record actions share the summary's action lane and right inset in both
+Portfolios and Assets. The Edit icon aligns beneath the summary menu icon, with
+Remove beside it. Buttons use the inspected Nova icon-xs dimensions (24px target,
+12px glyph); existing hover, keyboard, touch and dialog-return behavior remains.
+Font sizes, weights, financial formatting and other columns are unchanged.
+The Table registry was unavailable; no browser verification was performed.
+
 ## December 10, 2026 — grouped-interface preservation
 
 The interface remains the v2.1.0 grouped design. Portfolios and Assets now pin

@@ -96,7 +96,11 @@ def test_record_actions_reserve_space_and_reveal_on_hover_focus_or_touch():
     assert 'opacity: 0' in resting and 'pointer-events: none' in resting
     assert 'display: inline-flex' in resting
     glyph = rule(CSS, '.record-actions .btn-sm .icon')
-    assert 'width: 0.875rem' in glyph and 'height: 0.875rem' in glyph
+    assert 'width: 0.75rem' in glyph and 'height: 0.75rem' in glyph
+    assert '--record-action-size: 1.5rem' in rule(CSS, '.record-actions')
+    buttons = rule(CSS, '.record-actions .btn-icon.btn-sm')
+    for dimension in ('width', 'height', 'min-height'):
+        assert f'{dimension}: var(--record-action-size)' in buttons
     reveal = re.search(r'\.records-table tr:hover \.record-actions:not\(\[data-dialog-return="idle"\]\),[^{]*\{([^}]+)', CSS)[1]
     assert '.record-actions:not([data-dialog-return]):has(:focus-visible),' in CSS
     assert '.row-actions:focus-within' not in CSS

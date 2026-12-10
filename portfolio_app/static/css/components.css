@@ -228,9 +228,17 @@
     transition: opacity var(--dur-2) var(--ease-out);
   }
 
+  .record-actions { --record-action-size: 1.5rem; }
+
+  .record-actions .btn-icon.btn-sm {
+    width: var(--record-action-size);
+    height: var(--record-action-size);
+    min-height: var(--record-action-size);
+  }
+
   .record-actions .btn-sm .icon {
-    width: 0.875rem;
-    height: 0.875rem;
+    width: 0.75rem;
+    height: 0.75rem;
   }
 
   .records-table tr:hover .record-actions:not([data-dialog-return="idle"]),

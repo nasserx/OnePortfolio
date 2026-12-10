@@ -863,6 +863,9 @@
   }
 
   .disclosure {
+    --muted-foreground: var(--list-muted);
+    --bs-secondary-color: var(--list-muted);
+    --financial-flat: var(--list-muted);
     /* One readable scale at every viewport; narrow screens scroll rather
        than compressing financial text. Global page/dialog type is unchanged. */
     --list-text: 0.875rem;
@@ -1009,6 +1012,7 @@
   }
 
   .disclosure__identity > .badge {
+    color: var(--list-foreground);
     display: block;
     max-width: 55%;
     text-overflow: ellipsis;
@@ -1093,7 +1097,6 @@
   .disclosure__panel .records-table {
     --border: var(--list-border);
     --muted-half: var(--list-hover);
-    --muted-foreground: var(--list-muted);
     font-size: var(--list-text-detail);
     font-weight: var(--list-weight-body);
     color: var(--list-foreground);

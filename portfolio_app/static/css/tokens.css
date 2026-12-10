@@ -201,8 +201,8 @@
       --list-surface: #101010;
       --list-hover: #181818;
       --list-border: #292929;
-      --list-foreground: #eeeeee;
-      --list-muted: #a3a3a3;
+      --list-foreground: #bfbfbf;
+      --list-muted: #888888;
       --foreground: oklch(0.985 0 0);
       --card: oklch(0.205 0 0);
       --card-foreground: oklch(0.985 0 0);
@@ -265,8 +265,8 @@
     --list-surface: #101010;
     --list-hover: #181818;
     --list-border: #292929;
-    --list-foreground: #eeeeee;
-    --list-muted: #a3a3a3;
+    --list-foreground: #bfbfbf;
+    --list-muted: #888888;
     --foreground: oklch(0.985 0 0);
     --card: oklch(0.205 0 0);
     --card-foreground: oklch(0.985 0 0);

@@ -10,7 +10,8 @@ height also supplies keyboard scroll margins and updates when controls wrap.
 
 The scoped palette and typography are documented in the
 [design system](DESIGN_SYSTEM.md#current-scoped-exception-charcoal-tables-december-10-2026).
-Both themes and system dark mode are covered. Global styles, financial colors,
+Both themes and system dark mode are covered. Neutral values share the list
+secondary-text color; global styles and positive, negative and income colors,
 number formatting, dialogs and action dimensions remain unchanged. The minimum
 tracks are 48rem for Portfolios and 68rem for Assets; narrow views retain
 horizontal scrolling rather than compressing financial text.

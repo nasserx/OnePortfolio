@@ -82,6 +82,7 @@ def test_asset_disclosures_preserve_metrics_formatters_and_neutral_identity():
     assert '--chart-' not in badge
     assert '--financial-' not in badge
     identity = _rule(APP_CSS, '.disclosure__identity > .badge')
+    assert 'color: var(--list-foreground)' in identity
     assert 'color-mix(in oklab, var(--secondary) 95%, var(--foreground))' in identity
     assert 'font-size: var(--list-text-label)' in identity
     assert 'font-weight: var(--list-weight-value)' in identity
@@ -101,8 +102,10 @@ def test_asset_rows_use_continuous_surfaces_and_distinct_summary_states():
     assert 'box-shadow: none' in focus
     expanded = _rule(APP_CSS, '.disclosure__item .disclosure__head:has([aria-expanded="true"])')
     assert 'background-color: var(--list-hover)' in expanded
-    assert '--financial-flat:' not in APP_CSS  # Financial roles are unchanged.
-    assert '--muted-foreground:' not in expanded  # Menus retain their own roles.
+    neutral_roles = _rule(APP_CSS, '.disclosure')
+    for role in ('muted-foreground', 'bs-secondary-color', 'financial-flat'):
+        assert f'--{role}: var(--list-muted)' in neutral_roles
+    assert '--muted-foreground:' not in expanded  # No interaction-specific recoloring.
     panel = _rule(APP_CSS, '.disclosure__panel')
     assert 'border-top: 1px solid var(--list-border)' in panel
     assert 'background-color: var(--list-surface)' in panel

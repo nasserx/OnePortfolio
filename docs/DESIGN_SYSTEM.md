@@ -34,9 +34,12 @@ The `--list-*` roles are isolated from the global and financial palettes:
 | Expanded records | `#ffffff` | `#101010` |
 | Hover / focus / expanded summary | `#fafafa` | `#181818` |
 | Horizontal separator | `#e5e5e5` | `#292929` |
-| Primary list text | `#171717` | `#eeeeee` |
-| Secondary list text | `#737373` | `#a3a3a3` |
+| Primary list text | `#171717` | `#bfbfbf` |
+| Secondary list text | `#737373` | `#888888` |
 
+Primary list text and portfolio badges share the matte foreground role;
+secondary labels, dates, notes, inline empty states and neutral financial values
+share `--list-muted`. Positive, negative and income colors remain unchanged.
 Light hover stays sufficiently pale for unchanged neutral financial text to
 retain 4.5:1 contrast. Dark roles are identical in explicit and automatic modes.
 The `.financial-page` class paints only the main column background on these two
@@ -530,7 +533,8 @@ height. The shared header uses the same column tracks and horizontal padding,
 muted mixed-case headings at 12px / 500 weight. Identity stays left;
 metric labels and values align right, as does the separate action cluster.
 Hover, keyboard focus within and expansion share the neutral list hover role.
-No financial role is rebound for these states.
+Neutral financial values use the list secondary-text role in all states.
+Positive, negative and income roles are unchanged.
 
 Portfolio names retain the secondary Badge treatment in both lists, with
 12px / 500 text, a 24px minimum height and the existing 5% foreground mix into

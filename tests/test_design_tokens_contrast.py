@@ -26,6 +26,7 @@ def css():
         ('primary-foreground', 'primary'),
         ('secondary-foreground', 'secondary'),
         ('accent-foreground', 'accent'),
+        ('sidebar-primary-foreground', 'sidebar-primary'),
         ('destructive-foreground', 'destructive'),
     ],
 )

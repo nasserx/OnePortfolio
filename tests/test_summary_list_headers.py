@@ -70,6 +70,10 @@ def test_one_header_with_labelled_values_and_unchanged_controls(summary_client, 
     assert response.status_code == 200
     doc = Document(response.get_data(as_text=True)).root
     section, = doc.find(lambda n: n.attrs.get('data-summary-list') == kind)
+    main, = doc.by_class('shell__main')
+    assert 'sticky-page-toolbar' in main.attrs['class'].split()
+    toolbar, = main.by_class('page__header')
+    assert toolbar.by_class('page__title') and toolbar.by_class('page__actions')
     header, = section.by_class('summary-list__columns')
     assert [n.text for n in header.by_class('summary-list__label')] == labels
     assert header.by_class('disclosure__identity')[0].text == identity
@@ -114,7 +118,8 @@ def test_shared_geometry_sticky_ownership_and_fixed_menu_escape():
     def rule(selector):
         return re.search(r'(?:^|[{}])\s*' + re.escape(selector) + r'\s*\{([^}]+)', css)[1]
     sticky = rule('.summary-list__sticky')
-    assert 'position: sticky' in sticky and 'top: 0' in sticky
+    assert 'position: sticky' in sticky
+    assert 'top: calc(var(--page-toolbar-top, 0px) + var(--page-header-height, 0px))' in sticky
     assert 'z-index: var(--z-sticky)' in sticky
     assert 'background-color: var(--card)' in sticky
     assert 'border-radius: var(--radius-xl)' in sticky
@@ -149,6 +154,21 @@ def test_shared_geometry_sticky_ownership_and_fixed_menu_escape():
         # These would trap fixed Popper menus or add a nested vertical viewport.
         assert not re.search(r'(?:^|[;\n])\s*(?:transform|filter|backdrop-filter|contain|will-change|height|max-height|z-index)\s*:', declarations)
     assert 'animation-name: op-fade-in' in rule('.disclosure.enter')
+    toolbar = rule('.sticky-page-toolbar .page__header')
+    assert 'position: sticky' in toolbar and 'top: var(--page-toolbar-top)' in toolbar
+    assert '--page-toolbar-top: var(--page-pad-y)' in rule('.sticky-page-toolbar')
+    assert 'padding: var(--page-pad-y)' in rule('.page')
+    cover = rule('.sticky-page-toolbar .page__header::before')
+    assert 'position: absolute' in cover and 'bottom: 100%' in cover
+    assert 'height: var(--page-toolbar-top)' in cover
+    assert 'background-color: var(--background)' in cover
+    assert 'pointer-events: none' in cover
+    assert 'background-color: var(--background)' in toolbar
+    assert 'z-index: calc(var(--z-sticky) + 1)' in toolbar
+    assert not re.search(r'font-|padding|margin|overflow|height:', toolbar)
+    assert 'var(--page-toolbar-top, 0px) + var(--page-header-height, 0px) + var(--summary-header-height, 4rem)' in rule(
+        '.summary-list__items :is(button, a, [tabindex])'
+    )
     main = Path('portfolio_app/static/js/main.js').read_text(encoding='utf-8')
     assert "strategy: 'fixed'" in main and "boundary: 'viewport'" in main
     assert '--metric-columns: 2' not in css and '--metric-columns: 3' not in css

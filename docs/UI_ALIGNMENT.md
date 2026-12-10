@@ -1,5 +1,16 @@
 # UI alignment coverage and ownership register
 
+## December 10, 2026 — grouped-interface preservation
+
+The interface remains the v2.1.0 grouped design. Portfolios and Assets now pin
+their existing toolbars at the original page inset, above the column strip,
+using a measured height. The inset stays covered during scrolling and is
+included in the column-strip offset and keyboard scroll margin. Shared
+dark text roles are softened globally; font sizes, weights, light mode and
+financial colors are unchanged. See the design system for colors and contrast
+exceptions. Tests cover toolbar wrapping, scrolling and theme parity; browser
+acceptance is left to the user.
+
 ## Current override: grouped Portfolios and Assets (November 21, 2026)
 
 The user-approved grouped design supersedes the connected summary-row and

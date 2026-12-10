@@ -17,6 +17,24 @@ is documented below; its visual acceptance remains with the user.
 This document separates four contracts. They must not be blended into a
 second, application-specific brand palette.
 
+## Scoped update: sticky toolbars and softer dark text (December 10, 2026)
+
+The grouped interface and typography from v2.1.0 are retained. Only Portfolios
+and Assets pin their existing page title/action header, using the current page
+background and spacing. Column headings stick below the measured toolbar;
+ResizeObserver handles wrapping and resizing without a fixed-height assumption.
+
+In explicit and system dark mode, the primary text roles (page, card, popover,
+secondary/accent controls and sidebar) use `oklch(0.805 0 0)` (approximately
+`#BFBFBF`). Text on the blue sidebar-primary surface uses `oklch(0.88 0 0)` to
+retain AA contrast. Bootstrap body-text RGB follows the same primary text color.
+Light mode, muted text, financial colors, font sizes and weights are unchanged.
+
+The external preset could not be retrieved during this update. Existing local
+Nova patterns are retained; the requested dark text palette is an intentional
+exception. No new framework or component design is introduced. Visual
+acceptance remains with the user; no browser is launched.
+
 ## Reference provenance and semantic roles
 
 Inspected on **2026-10-10**, using HTTP source retrieval without browser-based
@@ -522,9 +540,12 @@ resumes keyboard navigation. On devices without hover the buttons stay visible. 
 technology. Remove opens the existing confirmation dialog.
 Financial colours and value formatting retain their domain meanings.
 
-The document owns vertical scrolling. A sticky strip (`top: 0`, `--z-sticky`)
-sits outside the auto-height horizontal body scroller and stops at the list's
-end. The current page toolbar is not sticky, so no shell-height offset is used.
+The document owns vertical scrolling. The page title/action toolbar sticks at
+`top: var(--page-pad-y)` on these two pages, matching its initial position so
+there is no initial upward travel. A non-interactive pseudo-element covers the
+top inset. The column strip (`--z-sticky`) sits beneath that inset plus the
+measured toolbar height, outside the auto-height horizontal body scroller, and
+stops at the list's end. The toolbar sits one stacking level above the column strip.
 Only the header strip shows a scrollbar; both regions support native horizontal
 scrolling. `summary_lists.js` owns disclosure buttons. All matching summaries
 and all records in each expanded ledger are shown, without the former 100-group
@@ -536,8 +557,9 @@ remembers expanded rows across a reload of the same URL, including its filters,
 when storage is available. The script also
 synchronizes scrollLeft and observes viewport/track
 resizing, including sidebar changes. It does not handle document scrolling or
-menu focus. The measured strip height supplies a scroll margin for keyboard
-focus targets below it. Overflow regions enter the tab order only when they overflow.
+menu focus. The top inset plus the toolbar and strip heights supply a scroll
+margin for keyboard focus targets below them. Overflow regions enter the tab
+order only when they overflow.
 JavaScript is required for synchronized scrolling, as it is for disclosures.
 
 No transformed or contained ancestor is introduced around Bootstrap's fixed

@@ -737,8 +737,12 @@
 
   .ledger__row:last-child { border-bottom: 0; }
 
-  .ledger__row--head {
+  .ledger__row--head,
+  .summary-list__columns {
     font-size: var(--text-xs);
+  }
+
+  .ledger__row--head {
     min-height: var(--row-h);
     background-color: transparent;
     color: var(--muted-foreground);
@@ -851,29 +855,7 @@
      records. One set of rules serves both.
      ====================================================================== */
 
-  .financial-page { background-color: var(--list-background); }
-
-  .financial-page .page__header {
-    position: sticky;
-    top: 0;
-    z-index: calc(var(--z-sticky) + 1);
-    padding-block: var(--space-3);
-    margin-bottom: var(--space-3);
-    background-color: var(--list-background);
-  }
-
   .disclosure {
-    --muted-foreground: var(--list-muted);
-    --bs-secondary-color: var(--list-muted);
-    --financial-flat: var(--list-muted);
-    /* One readable scale at every viewport; narrow screens scroll rather
-       than compressing financial text. Global page/dialog type is unchanged. */
-    --list-text: 0.875rem;
-    --list-text-detail: 0.8125rem;
-    --list-text-label: 0.75rem;
-    --list-weight-body: 400;
-    --list-weight-value: 500;
-    --list-weight-identity: 550;
     --summary-min-width: 48rem;
     --summary-columns: 3rem repeat(3, minmax(0, 1fr));
     display: flex;
@@ -890,10 +872,22 @@
      scrolling ancestor even without a constrained height. */
   .summary-list__sticky {
     position: sticky;
-    top: var(--page-header-height, 0px);
+    top: 0;
     z-index: var(--z-sticky);
-    background-color: var(--list-background);
-    border-bottom: 1px solid var(--list-border);
+    background-color: var(--card);
+    border-radius: var(--radius-xl);
+  }
+
+  .summary-list__header-scroll { border-radius: inherit; }
+
+  :root[data-theme="dark"] .summary-list__sticky {
+    background-color: var(--background);
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) .summary-list__sticky {
+      background-color: var(--background);
+    }
   }
 
   .summary-list__header-scroll,
@@ -910,32 +904,31 @@
   .summary-list__track {
     width: 100%;
     min-width: var(--summary-min-width);
+    /* Reserve the same 1px ring gutter in the header and body tracks. */
+    padding-inline: 1px;
   }
 
   .summary-list__items {
     display: flex;
     flex-direction: column;
+    gap: var(--space-3);
+    padding-block: var(--space-3);
   }
 
   .summary-list__items :is(button, a, [tabindex]) {
-    scroll-margin-block-start: calc(var(--page-header-height, 0px) + var(--summary-header-height, 4rem) + var(--space-2));
+    scroll-margin-block-start: calc(var(--summary-header-height, 4rem) + var(--space-2));
   }
 
   .summary-list__columns .disclosure__toggle { cursor: default; }
   .summary-list__chevron-space { flex: none; width: 1rem; }
 
-  /* Fixed Popper menus escape the horizontal scroller. Keep the entrance
-     free of transforms, which would create a different containing block. */
+  /* Action menus use viewport-fixed Popper placement to escape each card's
+     clipping boundary. A transformed disclosure would become their temporary
+     containing block, so this entrance keeps the shared fade without motion. */
   .disclosure.enter { animation-name: op-fade-in; }
 
   .disclosure__item {
-    background-color: var(--list-background);
-    color: var(--list-foreground);
-    font-size: var(--list-text);
-    font-weight: var(--list-weight-body);
-    line-height: var(--leading-normal);
-    letter-spacing: normal;
-    border-bottom: 1px solid var(--list-border);
+    overflow: hidden;
   }
 
   .disclosure__toggle:focus-visible {
@@ -948,27 +941,32 @@
     display: flex;
     align-items: center;
     gap: calc(2 * var(--cell-pad-x));
-    min-height: 3.25rem;
-    padding: var(--space-3) var(--space-4);
-    background-color: transparent;
+    padding: var(--control-pad-x) var(--space-3);
+    background-color: var(--muted-half);
     transition: background-color var(--dur-1) var(--ease-out);
   }
 
   .summary-list__columns {
     min-height: var(--row-h);
-    color: var(--list-muted);
-    font-size: var(--list-text-label);
-    font-weight: var(--list-weight-value);
-    letter-spacing: normal;
+    text-transform: uppercase;
+    background-color: transparent;
+    color: var(--muted-foreground);
+    font-weight: var(--weight-emphasis);
     white-space: nowrap;
   }
-
-  .summary-list__label { text-align: right; }
 
   .disclosure__item .disclosure__head:hover,
   .disclosure__item .disclosure__head:focus-within,
   .disclosure__item .disclosure__head:has([aria-expanded="true"]) {
-    background-color: var(--list-hover);
+    background-color: var(--muted);
+  }
+
+  .disclosure__item .disclosure__head:hover .disclosure__toggle,
+  .disclosure__item .disclosure__head:focus-within .disclosure__toggle,
+  .disclosure__item .disclosure__head:has([aria-expanded="true"]) .disclosure__toggle {
+    /* Small neutral text must retain AA contrast on the full muted fill. */
+    --muted-foreground: var(--accent-foreground);
+    --financial-flat: var(--accent-foreground);
   }
 
   /* The whole summary row is one button: keyboard-reachable, announces its
@@ -999,7 +997,7 @@
     color: var(--foreground);
   }
 
-  /* Fixed, so the metric strip starts at the same x on every row. Sized to
+  /* Fixed, so the metric strip starts at the same x on every card. Sized to
      the names rather than to the widest one imaginable — every rem spent
      here is a rem of empty gutter between a short name and its figures. */
   .disclosure__identity {
@@ -1012,15 +1010,11 @@
   }
 
   .disclosure__identity > .badge {
-    color: var(--list-foreground);
     display: block;
     max-width: 55%;
     text-overflow: ellipsis;
     align-content: center;
-    font-size: var(--list-text-label);
-    font-weight: var(--list-weight-value);
-    height: auto;
-    min-height: 1.5rem;
+    font-size: 0.625rem;
     background-color: color-mix(in oklab, var(--secondary) 95%, var(--foreground));
   }
 
@@ -1033,7 +1027,8 @@
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-    font-weight: var(--list-weight-identity);
+    font-size: var(--text-sm);
+    font-weight: var(--weight-emphasis);
   }
 
   /* Header and every summary use the same tracks and box geometry. Intrinsic
@@ -1051,7 +1046,7 @@
   .metric {
     display: block;
     min-width: 0;
-    text-align: right;
+    text-align: left;
   }
 
   .metric__label {
@@ -1069,8 +1064,9 @@
   .metric__value {
     display: block;
     margin: 0;
-    color: var(--list-foreground);
-    font-weight: var(--list-weight-value);
+    color: var(--foreground);
+    font-size: var(--num-sm);
+    font-weight: var(--weight-emphasis);
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
     overflow: hidden;
@@ -1080,44 +1076,21 @@
   .disclosure__actions {
     display: flex;
     align-items: center;
-    justify-content: flex-end;
+    justify-content: flex-start;
     gap: var(--space-1);
     flex: none;
     width: 4rem;
   }
 
   .disclosure__panel {
-    background-color: var(--list-surface);
-    border-top: 1px solid var(--list-border);
+    border-top: 1px solid var(--border);
     animation: op-fade-in var(--dur-3) var(--ease-out);
   }
 
-  /* Details use the smaller type role, including column headings. Scope the
-     treatment to these two lists, leaving other tables unchanged. */
-  .disclosure__panel .records-table {
-    --border: var(--list-border);
-    --muted-half: var(--list-hover);
-    font-size: var(--list-text-detail);
-    font-weight: var(--list-weight-body);
-    color: var(--list-foreground);
-  }
-
-  .disclosure__panel .records-table > :not(caption) > * > * {
-    padding: var(--space-3) var(--space-4);
-  }
-
-  .disclosure__panel .records-table thead th {
-    color: var(--list-muted);
-    font-size: var(--list-text-label);
-    font-weight: var(--list-weight-value);
-  }
-
-  .disclosure__panel .records-table .record-type,
-  .disclosure__panel .records-table .records-cell--number {
-    font-weight: var(--list-weight-value);
-  }
-
-  .disclosure__panel .records-table :is(th, td).records-cell--number { text-align: right; }
+  /* Records revealed inside a disclosure are one level below the summary row
+     that opened them, and read half a step smaller to say so. Page-level
+     record tables retain the base size. */
+  .disclosure__panel .records-table { font-size: var(--text-detail); }
 
   /* ======================================================================
      6. ASSETS TOOLBAR

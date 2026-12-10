@@ -3,9 +3,8 @@
 
    The canonical colour roles are a direct CSS translation of the official
    shadcn preset b1YmpWHpo (Nova / neutral / blue charts). OnePortfolio adds
-   financial roles and a scoped palette for the redesigned financial lists.
-   Shared and page CSS consume these roles; Bootstrap variables below form
-   the compatibility bridge.
+   only four financial roles. Shared and page CSS consume the canonical roles
+   directly; Bootstrap variables below form the sole compatibility bridge.
    ========================================================================== */
 
 @layer vendor, tokens, base, components, pages, utilities;
@@ -30,6 +29,7 @@
     --text-2xl: 1.125rem;
     --text-display: clamp(1.75rem, 1.2rem + 2vw, 2.5rem);
     --text-section: clamp(1.125rem, 0.95rem + 0.8vw, 1.5rem);
+    --text-detail: 0.75rem;
     --num-sm: 0.75rem;
     --num-lg: 0.9375rem;
     /* Primary Book Value keeps its original responsive display size. */
@@ -105,13 +105,6 @@
   :root {
     color-scheme: light;
     --background: oklch(1 0 0);
-    /* Scoped to the Portfolios and Assets table redesign. */
-    --list-background: #ffffff;
-    --list-surface: #ffffff;
-    --list-hover: #fafafa;
-    --list-border: #e5e5e5;
-    --list-foreground: #171717;
-    --list-muted: #737373;
     --foreground: oklch(0.145 0 0);
     --card: oklch(1 0 0);
     --card-foreground: oklch(0.145 0 0);
@@ -196,13 +189,6 @@
     :root:not([data-theme="light"]) {
       color-scheme: dark;
       --background: oklch(0.145 0 0);
-      /* Scoped to the Portfolios and Assets table redesign. */
-      --list-background: #080808;
-      --list-surface: #101010;
-      --list-hover: #181818;
-      --list-border: #292929;
-      --list-foreground: #bfbfbf;
-      --list-muted: #888888;
       --foreground: oklch(0.985 0 0);
       --card: oklch(0.205 0 0);
       --card-foreground: oklch(0.985 0 0);
@@ -260,13 +246,6 @@
   :root[data-theme="dark"] {
     color-scheme: dark;
     --background: oklch(0.145 0 0);
-    /* Scoped to the Portfolios and Assets table redesign. */
-    --list-background: #080808;
-    --list-surface: #101010;
-    --list-hover: #181818;
-    --list-border: #292929;
-    --list-foreground: #bfbfbf;
-    --list-muted: #888888;
     --foreground: oklch(0.985 0 0);
     --card: oklch(0.205 0 0);
     --card-foreground: oklch(0.985 0 0);
@@ -434,6 +413,7 @@
       --text-2xs: 0.75rem;
       --text-xs: 0.75rem;
       --text-sm: 0.8125rem;
+      --text-detail: 0.8125rem;
       --num-sm: 0.8125rem;
       --chart-text-size: 12;
       --chart-value-size: 15;

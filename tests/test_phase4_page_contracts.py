@@ -27,7 +27,7 @@ class Elements(HTMLParser):
         return next(attrs for _, attrs in self.nodes if attrs.get('id') == element_id)
 
 
-def test_typography_preserves_global_weights_with_scoped_list_roles():
+def test_typography_preserves_brand_and_removes_lightweight_overrides():
     components = source('static/css/components.css')
     brand = re.search(r'\.brand\s*\{([^}]+)', components)[1]
     assert 'font-weight: var(--weight-semibold)' in brand
@@ -38,7 +38,7 @@ def test_typography_preserves_global_weights_with_scoped_list_roles():
     assert '--weight-semibold: 550;' in tokens
     for file in ('tokens.css', 'app.css', 'base.css', 'components.css', 'landing.css', 'flatpickr-nova.css'):
         assert '--weight-light' not in source('static/css/' + file)
-    # Global typography stays 550; only the redesigned lists have a new scale.
+    # Both themes use the same approved 550 weight mapping.
     all_css = '\n'.join(path.read_text(encoding='utf-8') for path in (ROOT / 'static/css').glob('*.css'))
     for role in ('body', 'emphasis'):
         assert re.findall(r'--weight-' + role + r':\s*([^;]+);', all_css) == ['var(--weight-semibold)']
@@ -49,14 +49,8 @@ def test_typography_preserves_global_weights_with_scoped_list_roles():
     assert 'font-size: 0.75rem;' in return_rule
     assert set(re.findall(r'font-weight:\s*([^;{}]+?)(?:;|\s*})', all_css)) <= {
         'inherit', 'var(--weight-body)', 'var(--weight-emphasis)', 'var(--weight-semibold)',
-        'var(--list-weight-body)', 'var(--list-weight-value)', 'var(--list-weight-identity)',
     }
     assert ':where(body *) { font-weight: inherit; }' in source('static/css/base.css')
-    app = source('static/css/app.css')
-    outside_lists = app.split('5. DISCLOSURE LIST', 1)[0] + app.split('6. ASSETS TOOLBAR', 1)[1]
-    assert 'var(--list-weight-' not in outside_lists
-    for file in ('base.css', 'components.css', 'landing.css', 'flatpickr-nova.css'):
-        assert 'var(--list-weight-' not in source('static/css/' + file)
 
 
 def test_component_weights_preserve_nova_hierarchy_with_approved_adjustment():
@@ -72,7 +66,7 @@ def test_component_weights_preserve_nova_hierarchy_with_approved_adjustment():
                            '.supporting-item__value', '.empty-state-title', '.dropdown-header',
                            '.segmented__option'],
         'app.css': ['.page__title', '.hero-figure__label', '.hero-figure__value', '.auth-title',
-                    '.navlink.active', '.ledger__row--head',
+                    '.navlink.active', '.ledger__row--head', '.metric__value',
                     '.settings-sidebar-link', '.settings-section-heading', '.auth-inner-title'],
         'landing.css': ['.lp-title', '.lp-head h2', '.lp-shot__value', '.lp-card h3', '.lp-step h3'],
         'flatpickr-nova.css': ['.op-flatpickr .flatpickr-current-month'],
@@ -104,7 +98,7 @@ def test_compact_scale_preserves_mobile_readability_and_control_geometry():
         assert f'--{name}: {value};' in root
     mobile = tokens.split('@media (max-width: 47.999rem)', 1)[1]
     for name, value in {'text-xs': '0.75rem', 'text-2xs': '0.75rem',
-                        'text-sm': '0.8125rem',
+                        'text-sm': '0.8125rem', 'text-detail': '0.8125rem',
                         'num-sm': '0.8125rem', 'chart-text-size': '12'}.items():
         assert f'--{name}: {value};' in mobile
     components = source('static/css/components.css')

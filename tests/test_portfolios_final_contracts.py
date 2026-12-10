@@ -37,7 +37,7 @@ def test_page_header_action_and_empty_state_keep_shared_workflows():
 
 def test_disclosures_keep_behavior_hooks_and_shared_surface_contracts():
     assert 'class="disclosure enter" aria-label="Portfolio List"' in TEMPLATE
-    assert 'disclosure__item portfolio-card"' in TEMPLATE
+    assert 'portfolio-card surface-card' in TEMPLATE
     assert 'disclosure__toggle' in TEMPLATE
     assert 'aria-expanded="false" aria-controls="{{ panel_id }}"' in TEMPLATE
     assert 'data-disclosure="{{ item.portfolio.id }}"' in TEMPLATE
@@ -138,8 +138,8 @@ def test_disclosure_paint_uses_canonical_roles_without_chart_or_raw_colors():
     assert not re.search(r'#[0-9a-f]{3,8}\b|(?:oklch|rgba?)\(', section, re.I)
     assert 'var(--muted-foreground)' in section
     assert 'var(--foreground)' in section
-    assert 'var(--list-border)' in section
-    assert 'var(--list-hover)' in section
+    assert 'var(--border)' in section
+    assert 'var(--muted-half)' in section
 
 
 def test_responsive_and_accessible_portfolio_structure_remains_present():

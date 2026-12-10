@@ -59,7 +59,6 @@
         const header = root.querySelector('[data-summary-header]');
         const body = root.querySelector('[data-summary-body]');
         if (!header || !body) return;
-        const pageHeader = root.closest('.financial-page')?.querySelector('.page__header');
         root.dataset.summaryMounted = 'true';
         mountDisclosures(root);
 
@@ -82,9 +81,6 @@
 
         function resize() {
             synchronize(body, header);
-            // The toolbar can wrap when filters, zoom or the viewport change.
-            // Measure its full box instead of assuming a desktop row height.
-            root.style.setProperty('--page-header-height', `${pageHeader?.offsetHeight || 0}px`);
             root.style.setProperty('--summary-header-height', `${header.parentElement.offsetHeight}px`);
             for (const region of [header, body]) {
                 region.tabIndex = region.scrollWidth > region.clientWidth ? 0 : -1;
@@ -99,7 +95,6 @@
             // changing the viewport, including mobile typography and zoom.
             observer.observe(header.firstElementChild);
             observer.observe(body.firstElementChild);
-            if (pageHeader) observer.observe(pageHeader);
         } else {
             window.addEventListener('resize', resize, {passive: true});
             root.closest('.shell')?.addEventListener('transitionend', resize);

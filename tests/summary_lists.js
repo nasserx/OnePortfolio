@@ -26,11 +26,10 @@ class Region {
         this.listeners.forEach(({fn}) => fn({target}));
     }
 }
-function fixture(withObserver = true, list = 'assets', storage = new Map(), rowCount = 21, navigation = {}, withToolbar = true) {
+function fixture(withObserver = true, list = 'assets', storage = new Map(), rowCount = 21, navigation = {}) {
     const header = new Region();
     const body = new Region();
     const shellListeners = {};
-    const pageHeader = withToolbar ? {offsetHeight: 56} : null;
     const rows = Array.from({length: rowCount}, () => ({}));
     const panel = {
         hidden: true,
@@ -49,9 +48,7 @@ function fixture(withObserver = true, list = 'assets', storage = new Map(), rowC
         addEventListener(type, handler) { this[type] = handler; },
         querySelectorAll: () => [toggle],
         querySelector: selector => selector === '[data-summary-header]' ? header : body,
-        closest: selector => selector === '.financial-page'
-            ? {querySelector: () => pageHeader}
-            : {addEventListener: (type, fn) => { shellListeners[type] = fn; }},
+        closest: () => ({addEventListener: (type, fn) => { shellListeners[type] = fn; }}),
     };
     header.parentElement = {offsetHeight: 64};
     const observers = [];
@@ -75,21 +72,12 @@ function fixture(withObserver = true, list = 'assets', storage = new Map(), rowC
         },
     });
     vm.runInContext(source, context);
-    return {header, body, pageHeader, root, observers, windowListeners, shellListeners, context, toggle, panel, rows};
+    return {header, body, root, observers, windowListeners, shellListeners, context, toggle, panel, rows};
 }
 
 for (const [list, key] of [['assets', 'txOpen'], ['portfolios', 'portfoliosOpen']]) {
     const storage = new Map([[key, '["1"]'], [key + 'Ref', 'https://example.test/' + list]]);
     const restored = fixture(true, list, storage);
-    eq(restored.root.style['--page-header-height'], '56px');
-    eq(restored.observers[0].targets.includes(restored.pageHeader), true);
-    // Wrapping and unwrapping the toolbar updates the sticky-table offset.
-    for (const height of [104, 152, 56]) {
-        restored.pageHeader.offsetHeight = height;
-        restored.observers[0].fn();
-        eq(restored.root.style['--page-header-height'], `${height}px`);
-        eq(restored.root.style['--summary-header-height'], '64px');
-    }
     eq(restored.panel.hidden, false);
     eq(restored.toggle.getAttribute('aria-expanded'), 'true');
     eq(restored.rows.filter(row => !row.hidden), restored.rows);
@@ -120,7 +108,7 @@ for (const [list, key] of [['assets', 'txOpen'], ['portfolios', 'portfoliosOpen'
 const f = fixture();
 eq(f.header.tabIndex, 0);
 eq(f.body.tabIndex, 0);
-eq(f.observers[0].targets.length, 5);
+eq(f.observers[0].targets.length, 4);
 eq(f.root.style['--summary-header-height'], '64px');
 eq(f.header.listeners[0].options.passive, true);
 eq(f.body.listeners[0].options.passive, true);
@@ -177,21 +165,12 @@ eq(f.observers.length, 1);
 const fallback = fixture(false);
 fallback.body.scroll(500);
 fallback.header.clientWidth = fallback.body.clientWidth = 900;
-fallback.pageHeader.offsetHeight = 104;
 fallback.windowListeners.resize();
-eq(fallback.root.style['--page-header-height'], '104px');
 eq(fallback.header.scrollLeft, 200);
 fallback.header.clientWidth = fallback.body.clientWidth = 1100;
-fallback.pageHeader.offsetHeight = 56;
 fallback.shellListeners.transitionend();
-eq(fallback.root.style['--page-header-height'], '56px');
 eq(fallback.body.tabIndex, -1);
 eq(fallback.header.scrollLeft, 0);
-
-// Lists without the scoped toolbar retain their original zero top offset.
-const noToolbar = fixture(true, 'assets', new Map(), 1, {}, false);
-eq(noToolbar.root.style['--page-header-height'], '0px');
-eq(noToolbar.observers[0].targets.length, 4);
 
 // Empty page and incomplete roots are harmless; neither installs listeners.
 vm.runInNewContext(source, {window: {}, document: {querySelectorAll: () => []}});

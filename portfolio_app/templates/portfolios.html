@@ -33,8 +33,6 @@
 </button>
 {% endblock %}
 
-{% block main_class %} financial-page{% endblock %}
-
 {% block content %}
 <div class="portfolios-page stack">
 
@@ -46,7 +44,7 @@
         <div class="summary-list__track summary-list__items" role="list">
         {% for item in portfolio_details %}
         {% set panel_id = 'events-' ~ item.portfolio.id %}
-        <article class="disclosure__item portfolio-card" role="listitem">
+        <article class="disclosure__item portfolio-card surface-card" role="listitem">
 
             <div class="disclosure__head">
                 {#

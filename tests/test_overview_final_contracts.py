@@ -98,10 +98,8 @@ def test_portfolio_ledger_uses_neutral_shared_table_semantics():
     assert 'class="marker"' in MACROS
 
     header = _rule(APP, '.ledger__row--head')
-    # Overview keeps its original typography independently of the redesigned
-    # Portfolios/Assets headings; selector grouping is not the contract.
-    assert 'font-size: var(--text-xs)' in header
-    assert 'font-weight: var(--weight-emphasis)' in header
+    assert 'font-size: var(--text-xs)' in _rule(APP, '.ledger__row--head,\n  .summary-list__columns')
+    assert 'font-size:' not in header
     row = _rule(APP, '.ledger__row')
     hover = _rule(COMPONENTS, '.table-row-interactive:is(:hover, :focus-within)')
     number = _rule(APP, '.ledger__num')

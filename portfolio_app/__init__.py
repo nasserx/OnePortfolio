@@ -179,7 +179,7 @@ def create_app(config_class=Config):
 
     # Static-asset cache buster. Bumped by hand when CSS/JS ships, so every
     # template can use `v=ASSET_VERSION` instead of carrying its own literal.
-    ASSET_VERSION = '20261212-portfolios'
+    ASSET_VERSION = '20261213-portfolio-selection'
 
     def _get_csp_nonce():
         """Return the single cryptographically random nonce for this request."""

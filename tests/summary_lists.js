@@ -23,7 +23,7 @@ class Region {
     addEventListener(type, fn, options) { this.listeners.push({type, fn, options}); }
     scroll(left, target = this) {
         this.scrollLeft = left;
-        this.listeners.forEach(({fn}) => fn({target}));
+        this.listeners.filter(({type}) => type === 'scroll').forEach(({fn}) => fn({target}));
     }
 }
 function fixture(withObserver = true, list = 'assets', storage = new Map(), rowCount = 21, navigation = {}, withToolbar = true) {
@@ -117,7 +117,7 @@ for (const [list, key] of [['assets', 'txOpen'], ['portfolios', 'portfoliosOpen'
     eq(empty.panel.hidden, false);
 }
 
-// Portfolio cards open independent panels below a horizontally paged list.
+// Portfolio cards always own one detail panel, even with legacy multi-open state.
 function portfolioDeck(saved) {
     const storage = new Map();
     const href = 'https://example.test/portfolios/';
@@ -126,16 +126,19 @@ function portfolioDeck(saved) {
         storage.set('portfoliosOpenRef', href);
     }
     const deck = new Region(300, 600);
+    const menu = {open: false, hide() { this.open = false; }};
+    deck.querySelector = () => menu.open ? menu : null;
     deck.getBoundingClientRect = () => ({left: 0, right: 300});
     deck.scrollTo = ({left}) => { deck.scrollLeft = left; };
-    const controls = {querySelectorAll: () => [new Region(), new Region()]};
-    const order = [];
+    const previous = new Region(), next = new Region();
+    const controls = {querySelectorAll: () => [previous, next]};
+    deck.firstElementChild.offsetWidth = 288;
     const panels = {};
     const buttons = ['1', '2'].map((id, i) => {
-        panels[id] = {hidden: true, parentElement: {prepend() { order.unshift(id); }}};
+        panels[id] = {hidden: true};
         return {
             dataset: {disclosure: id},
-            closest() { return this; },
+            closest(selector) { return selector === '[data-disclosure]' ? this : null; },
             getAttribute(name) { return name === 'aria-controls' ? id : this.expanded; },
             setAttribute(name, value) { this.expanded = value; },
             getBoundingClientRect: () => ({left: i * 300 - deck.scrollLeft, right: (i + 1) * 300 - deck.scrollLeft}),
@@ -149,28 +152,61 @@ function portfolioDeck(saved) {
         addEventListener(name, fn) { if (name === 'click') listeners.push(fn); },
     };
     vm.runInNewContext(source, {
-        window: {location: {href}, addEventListener() {}},
+        window: {location: {href}, addEventListener() {}, bootstrap: {Dropdown: {getInstance: el => el}}},
+        getComputedStyle: () => ({columnGap: '12px'}),
         document: {referrer: href, querySelectorAll: () => [root], getElementById: id => panels[id]},
         sessionStorage: {
             getItem: key => storage.get(key), setItem: (key, value) => storage.set(key, value),
             removeItem: key => storage.delete(key),
         },
     });
-    return {panels, order, deck, storage, click: i => listeners.forEach(fn => fn({target: buttons[i]}))};
+    return {
+        panels, buttons, deck, storage, menuState: menu,
+        click: i => listeners.forEach(fn => fn({target: buttons[i]})),
+        menu: i => deck.listeners.find(e => e.type === 'show.bs.dropdown').fn({
+            target: {closest: () => ({querySelector: () => buttons[i]})},
+        }),
+        step: button => (button === 'next' ? next : previous).listeners[0].fn(),
+    };
 }
+
 const portfolios = portfolioDeck();
-eq(portfolios.panels[1].hidden, false);
-eq(portfolios.panels[2].hidden, true);
+function selected(id) {
+    eq(Object.keys(portfolios.panels).filter(key => !portfolios.panels[key].hidden), [id]);
+    eq(portfolios.buttons.filter(b => b.expanded === 'true').map(b => b.dataset.disclosure), [id]);
+}
+selected('1');
+portfolios.click(0);
+selected('1');
 portfolios.click(1);
-eq(portfolios.order, ['2', '1']);
-eq(portfolios.storage.get('portfoliosOpen'), '["1","2"]');
+selected('2');
+eq(portfolios.storage.get('portfoliosOpen'), '["2"]');
 eq(portfolios.deck.scrollLeft, 300);
 portfolios.click(1);
-eq(portfolios.panels[2].hidden, true);
+selected('2');
+portfolios.step('previous');
+selected('1');
 eq(portfolios.deck.scrollLeft, 0);
-eq(portfolioDeck(['1', '2']).deck.scrollLeft, 300);
+portfolios.step('next');
+selected('2');
+portfolios.deck.scroll(0);
+selected('1');
+portfolios.menu(1);
+selected('2');
+portfolios.menuState.open = true;
+portfolios.deck.scroll(0);
+selected('1');
+eq(portfolios.menuState.open, false);
+for (const i of [0, 1, 0, 1, 1, 0, 0, 1]) {
+    portfolios.click(i);
+    selected(String(i + 1));
+}
+const migrated = portfolioDeck(['1', '2', '99']);
+eq(migrated.deck.scrollLeft, 300);
+eq(migrated.panels[1].hidden, true);
+eq(migrated.panels[2].hidden, false);
 eq(portfolioDeck(['99']).panels[1].hidden, false);
-eq(portfolioDeck([]).panels[1].hidden, true);
+eq(portfolioDeck([]).panels[1].hidden, false);
 
 const f = fixture();
 eq(f.header.tabIndex, 0);

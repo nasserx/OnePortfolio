@@ -1198,7 +1198,7 @@
     padding-inline-start: calc((var(--control-h) - var(--record-action-size)) / 2);
   }
 
-  /* Portfolio summaries share the existing disclosure state and ledger. */
+  /* The selected portfolio owns the actions and funding ledger. */
   .portfolios-page button {
     scroll-margin-block-start: calc(var(--page-toolbar-top) + var(--page-header-height, 0px) + var(--space-2));
   }
@@ -1209,6 +1209,7 @@
     grid-auto-columns: calc((100% - 2 * var(--deck-gap)) / 3);
     gap: var(--deck-gap);
     overflow-x: auto;
+    overscroll-behavior-x: contain;
     scroll-snap-type: x mandatory;
     scrollbar-width: none;
   }
@@ -1295,7 +1296,8 @@
     left: 6cqi;
     width: 14cqi;
     height: 0.25rem;
-    background-color: var(--ink);
+    background-color: var(--engraved-ink);
+    box-shadow: 0 0 0 1px color-mix(in oklab, var(--pine) 60%, transparent);
     border-radius: var(--radius-sm) var(--radius-sm) 0 0;
   }
   .portfolio-card__actions {
@@ -1303,6 +1305,7 @@
     top: 3cqi;
     right: 3cqi;
   }
+  .portfolio-card__actions .action-menu__menu { touch-action: pan-y pinch-zoom; }
   .portfolio-card__actions .btn-icon {
     --btn-fg: var(--ink);
     --btn-bg-hover: color-mix(in oklab, var(--ink) 12%, transparent);
@@ -1324,6 +1327,7 @@
     padding-right: 6rem;
   }
   .portfolio-detail {
+    animation: none;
     border-top: 0;
     padding-block: clamp(1rem, 1.9vw, 2rem);
     font-size: clamp(1rem, 1.35vw, 1.375rem);

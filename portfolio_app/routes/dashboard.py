@@ -1,7 +1,8 @@
 """Dashboard blueprint - Portfolio summary and API endpoints."""
 
 import logging
-from flask import Blueprint, render_template, jsonify, request, Response
+from flask import Blueprint, render_template, jsonify, request, Response, redirect, url_for
+from flask.typing import ResponseReturnValue
 from flask_login import login_required, current_user
 from portfolio_app.utils.decimal_utils import decimal_json, decimal_text
 from portfolio_app.services import get_services
@@ -17,18 +18,31 @@ dashboard_bp = Blueprint('dashboard', __name__)
 
 
 @dashboard_bp.route('/')
-def index() -> str:
+def index() -> ResponseReturnValue:
     """Landing page for guests, dashboard for authenticated users."""
     if not current_user.is_authenticated:
         return render_template('landing.html', landing_preview=decimal_json(OverviewService.get_landing_preview()))
 
     svc = get_services()
     snapshot = svc.overview_service.get_financial_snapshot()
-    portfolio_summary, book_value = snapshot.as_portfolio_summary()
+    portfolios, book_value = snapshot.as_portfolio_summary()
+    portfolio_summary = portfolios
     totals = dict(snapshot.totals)
+    selected = None
+    if 'portfolio_id' in request.args:
+        # Resolve the selection only within this user's existing snapshot.
+        portfolio_id = request.args.get('portfolio_id', type=int)
+        selected = next((row for row in portfolios if row['id'] == portfolio_id), None)
+        if selected is None:
+            return redirect(url_for('dashboard.index'))
+        portfolio_summary = [selected]
+        totals = selected
+        book_value = selected['book_value']
 
     return render_template(
         'index.html',
+        portfolios=portfolios,
+        selected_portfolio=selected,
         portfolio_summary=portfolio_summary,
         book_value=book_value,
         totals=totals,

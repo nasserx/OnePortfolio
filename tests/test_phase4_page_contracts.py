@@ -45,8 +45,8 @@ def test_typography_preserves_brand_and_removes_lightweight_overrides():
     return_rule = re.search(
         r'\.hero-figure__return-value\s*\{([^}]+)\}', source('static/css/app.css')
     ).group(0)
-    assert 'font-weight: var(--weight-body);' in return_rule
-    assert 'font-size: var(--text-lg);' in return_rule
+    assert 'font-weight: var(--weight-emphasis);' in return_rule
+    assert 'font-size: var(--hero-result);' in return_rule
     assert set(re.findall(r'font-weight:\s*([^;{}]+?)(?:;|\s*})', all_css)) <= {
         'inherit', 'var(--weight-body)', 'var(--weight-emphasis)', 'var(--weight-semibold)',
     }

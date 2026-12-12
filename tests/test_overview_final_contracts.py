@@ -88,11 +88,12 @@ def test_chart_switcher_is_the_shared_neutral_segmented_control():
 
 def test_portfolio_ledger_uses_neutral_shared_table_semantics():
     assert re.findall(r'<div role="columnheader">([^<]+)</div>', TEMPLATE) == [
-        'PORTFOLIO', 'BOOK VALUE', 'DIVIDENDS', 'CUMULATIVE P&amp;L', 'RETURN',
+        'PORTFOLIO', 'NET CONTRIBUTIONS', 'CASH', 'DIVIDENDS',
+        'CUMULATIVE P&amp;L', 'RETURN', 'BOOK VALUE',
     ]
     assert 'data-label="Book Value"' in TEMPLATE
     assert 'data-label="Cumulative P&amp;L"' in TEMPLATE
-    assert 'class="ledger surface-table" role="table"' in TEMPLATE
+    assert 'class="ledger" role="table"' in TEMPLATE
     assert 'class="ledger__row ledger__row--head" role="row"' in TEMPLATE
     assert 'class="ledger__row table-row-interactive" role="row"' in TEMPLATE
     assert 'role="columnheader"' in TEMPLATE
@@ -113,9 +114,9 @@ def test_portfolio_ledger_uses_neutral_shared_table_semantics():
 
 
 def test_overview_responsive_and_accessibility_hooks_remain_intact():
-    assert 'height: clamp(10rem, 24vw, 12rem)' in _rule(APP, '.alloc-canvas')
-    assert '@media (max-width: 60rem)' in APP
-    assert '@media (max-width: 32rem)' in APP
+    assert 'aspect-ratio: 1' in _rule(APP, '.alloc-canvas')
+    assert '@media (max-width: 68rem)' in APP
+    assert '@media (max-width: 36rem)' in APP
     assert 'text-overflow: ellipsis' in _rule(APP, '.ledger__name span:last-child')
 
     for hook in (

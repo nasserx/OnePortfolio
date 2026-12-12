@@ -47,7 +47,7 @@ def test_surface_consumers_are_declared_in_templates():
 
     assert 'class="hero-figure surface-card surface-engraved"' in index
     assert 'class="card alloc-panel"' in index
-    assert 'class="ledger surface-table"' in index
+    assert 'class="ledger"' in index
     assert 'portfolio-card surface-card' in portfolios
     assert 'symbol-card surface-card' in assets
     assert 'class="empty-state surface-card"' in macros

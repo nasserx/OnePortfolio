@@ -6,6 +6,29 @@
 
 {% block page_title %}Overview{% endblock %}
 
+{% block page_actions %}
+{% if portfolios %}
+    <div class="dropdown overview-filter">
+        <button type="button" class="btn btn-outline-secondary filter-dropdown-btn"
+                data-bs-toggle="dropdown" aria-expanded="false">
+            <span class="filter-dropdown-btn__label">{{ selected_portfolio.name if selected_portfolio else 'All Portfolios' }}</span>
+            {{ icon('chevron-down', class='filter-dropdown-btn__chevron') }}
+        </button>
+        <ul class="dropdown-menu dropdown-menu-end">
+            <li><a class="dropdown-item{% if not selected_portfolio %} active{% endif %}"
+                   {% if not selected_portfolio %}aria-current="page"{% endif %}
+                   href="{{ url_for('dashboard.index') }}">All Portfolios</a></li>
+            <li><hr class="dropdown-divider"></li>
+            {% for portfolio in portfolios %}
+            {% set active = selected_portfolio and selected_portfolio.id == portfolio.id %}
+            <li><a class="dropdown-item{% if active %} active{% endif %}" {% if active %}aria-current="page"{% endif %}
+                   href="{{ url_for('dashboard.index', portfolio_id=portfolio.id) }}">{{ portfolio.name }}</a></li>
+            {% endfor %}
+        </ul>
+    </div>
+{% endif %}
+{% endblock %}
+
 {% block content %}
 <div class="stack">
 
@@ -44,15 +67,13 @@
                         ({{ totals.capital_return|fmt_display_percent(signed=True) }})
                     </span>
                 {% endif %}
-                {{ cumulative_return_info() }}
+                {{ cumulative_return_info(portfolio=selected_portfolio) }}
                 </span>
             </div>
 
             <div class="hero-figure__facts">
                 {% call fact('Net Contributions') %}{{ money(totals.net_contributions) }}{% endcall %}
-                <span class="hero-figure__divider" aria-hidden="true"></span>
                 {% call fact('Cash') %}{{ money(totals.cash_balance) }}{% endcall %}
-                <span class="hero-figure__divider" aria-hidden="true"></span>
                 {% call fact('Dividends') %}{{ money(totals.dividend_income, tone='income', signed=true) }}{% endcall %}
             </div>
         </div>
@@ -78,12 +99,15 @@
             <div class="alloc-panel__body" id="allocation-panel" role="tabpanel"
                  aria-labelledby="split-book-tab">
                 <div class="alloc-canvas">
-                    <canvas id="allocationChart" role="img"
+                    <canvas id="allocationChart" role="img" data-portfolio-count="{{ portfolio_summary|length }}"
                             aria-label="Portfolio split by book value"
                             aria-describedby="allocationLegend allocationChartStatus">Portfolio split by book value. Details follow in the interactive legend.</canvas>
                 </div>
-                <ul class="allocation-legend" id="allocationLegend"
-                    aria-label="Portfolio split by book value legend"></ul>
+                <div class="alloc-breakdown">
+                    <ul class="allocation-legend" id="allocationLegend"
+                        aria-label="Portfolio split by book value legend"></ul>
+                    <p class="alloc-total" data-alloc-total hidden></p>
+                </div>
                 <p class="alloc-empty" data-alloc-empty hidden>No portfolio data available.</p>
                 <p class="visually-hidden" id="allocationChartStatus" aria-live="polite"></p>
             </div>
@@ -94,24 +118,29 @@
         <h2 class="panel__title overview-ledger__title" id="portfolios-title">Portfolios</h2>
 
         {% if portfolio_summary|length > 0 %}
-        <div class="ledger surface-table" role="table" aria-label="Portfolio summary">
+        <div class="ledger" role="table" aria-label="Portfolio summary">
             <div class="ledger__row ledger__row--head" role="row">
                 <div role="columnheader">PORTFOLIO</div>
-                <div role="columnheader">BOOK VALUE</div>
+                <div role="columnheader">NET CONTRIBUTIONS</div>
+                <div role="columnheader">CASH</div>
                 <div role="columnheader">DIVIDENDS</div>
                 <div role="columnheader">CUMULATIVE P&amp;L</div>
                 <div role="columnheader">RETURN</div>
+                <div role="columnheader">BOOK VALUE</div>
                 <div role="columnheader"><span class="visually-hidden">Actions</span></div>
             </div>
 
             {% for item in portfolio_summary %}
             <div class="ledger__row table-row-interactive" role="row">
-                <div class="ledger__name" role="cell">
+                <div class="ledger__name" role="cell" data-portfolio-name="{{ item.name }}">
                     {{ marker(item.name) }}
                     <span title="{{ item.name }}">{{ item.name }}</span>
                 </div>
-                <div class="ledger__num" role="cell" data-label="Book Value">
-                    {{ money(item.book_value) }}
+                <div class="ledger__num" role="cell" data-label="Net Contributions">
+                    {{ money(item.net_contributions) }}
+                </div>
+                <div class="ledger__num" role="cell" data-label="Cash">
+                    {{ money(item.cash_balance) }}
                 </div>
                 <div class="ledger__num" role="cell" data-label="Dividends">
                     {{ money(item.dividend_income, tone='income', signed=true) }}
@@ -121,6 +150,9 @@
                 </div>
                 <div class="ledger__num" role="cell" data-label="Return">
                     {{ percent(item.capital_return) }}
+                </div>
+                <div class="ledger__num" role="cell" data-label="Book Value">
+                    {{ money(item.book_value) }}
                 </div>
                 <div class="ledger__action" role="cell">
                     <a href="{{ url_for('transactions.transaction_list', portfolio=item.name) }}"

@@ -24,6 +24,13 @@ and 20. On phones the landscape follows the form. The verification code
 remains a single input with six decorative cells. Keep the generic message
 and never echo an email address on the verification page.
 
+The Overview (view 07) filters the signed-in user's existing snapshot by
+portfolio ID. The unfiltered return uses gross external deposits. A selected
+portfolio uses its own paid-in capital, including incoming transfers.
+The ring counts portfolios in scope, including those grouped into a single
+slice. Legend totals refer to the current chart basis. The ledger retains
+dividends, returns and asset links alongside cash and net contributions.
+
 The previous Nova baseline below records the pre-redesign rules. The approved
 images supersede its typography, palette, dimensions and navigation.
 

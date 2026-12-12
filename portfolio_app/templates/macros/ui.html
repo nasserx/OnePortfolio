@@ -181,8 +181,10 @@
 {%- endmacro -%}
 
 
-{%- macro cumulative_return_info() -%}
-  {%- set lines = [financial_hints['Cumulative P&L'], financial_hints['Return']] -%}
+{%- macro cumulative_return_info(portfolio=false) -%}
+  {%- set basis = 'Return = Cumulative P&L ÷ (Gross External Deposits + Incoming Transfers) × 100'
+                 if portfolio else financial_hints['Return'] -%}
+  {%- set lines = [financial_hints['Cumulative P&L'], basis] -%}
   {{ info(lines|join('\n')) }}
 {%- endmacro -%}
 

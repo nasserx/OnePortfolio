@@ -70,7 +70,7 @@ def _visible_text(html):
 
 
 def _portfolio_rows_text(html):
-    start = html.index('<div class="ledger ')
+    start = html.index('role="table" aria-label="Portfolio summary"')
     end = html.index('</section>', start)
     return _visible_text(html[start:end])
 
@@ -181,7 +181,8 @@ def test_overview_uses_current_health_metrics_and_terminology(app):
 
     column_positions = [
         row_text.index(label)
-        for label in ('PORTFOLIO', 'BOOK VALUE', 'DIVIDENDS', 'CUMULATIVE P&L', 'RETURN', 'Assets')
+        for label in ('PORTFOLIO', 'NET CONTRIBUTIONS', 'CASH', 'DIVIDENDS',
+                      'CUMULATIVE P&L', 'RETURN', 'BOOK VALUE', 'Assets')
     ]
     assert column_positions == sorted(column_positions)
     assert 'class="marker"' in html
@@ -212,15 +213,9 @@ def test_overview_uses_current_health_metrics_and_terminology(app):
     assert chart_data['book_value_chart']['total'] == 8675.0
     assert chart_data['net_contributions_chart']['total'] == 8500.0
 
-    # The summary table carries per-portfolio figures only; account-level
-    # totals belong to the hero and must not be duplicated in the rows.
-    for removed_card_label in (
-        'Net Contributions',
-        'Cash',
-        'Positions',
-    ):
-        assert removed_card_label not in row_text
-
+    assert '8,500.00' in row_text
+    assert '7,175.00' in row_text
+    assert 'Positions' not in row_text
     assert 'View Assets' in text
 
     for old_label in (
@@ -416,24 +411,9 @@ def test_overview_supporting_metrics_use_one_shared_item_grid_contract():
     assert 'financial-' not in label + value
 
     grid = _css_rule(app_css, '.hero-figure__facts')
-    assert grid.count('minmax(0, max-content)') == 3
-    assert grid.count('minmax(var(--space-5), 1fr)') == 2
+    assert 'display: grid' in grid
     assert 'border-top: 1px solid var(--border)' in grid
-    assert 'padding-top: var(--space-5)' in grid
-    divider = _css_rule(app_css, '.hero-figure__divider')
-    assert 'border-inline-start: 1px solid var(--border)' in divider
-    assert 'justify-self: center' in divider
-    assert template.count('class="hero-figure__divider" aria-hidden="true"') == 2
-    assert 'pointer-events: none' in divider
-    mobile = re.search(
-        r'@media \(max-width: 32rem\)\s*\{.*?\.hero-figure__facts\s*\{([^}]*)\}',
-        app_css,
-        re.S,
-    )
-    assert mobile
-    assert 'grid-template-columns: minmax(0, 1fr)' in mobile.group(1)
-    assert re.search(
-        r'@media \(max-width: 32rem\).*?\.hero-figure__divider\s*\{\s*display: none;',
-        app_css,
-        re.S,
-    )
+    assert 'hero-figure__divider' not in template
+    fact = _css_rule(app_css, '.hero-figure__facts .fact')
+    assert 'justify-content: space-between' in fact
+    assert 'align-items: baseline' in fact

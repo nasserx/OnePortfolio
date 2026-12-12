@@ -526,33 +526,56 @@
      4. OVERVIEW
      ====================================================================== */
 
-  /* Equal halves keep the metric hierarchy and allocation panel balanced. */
+  .overview-filter { max-width: 100%; }
+  .overview-filter .filter-dropdown-btn {
+    width: clamp(10rem, 15.5vw, 16rem);
+    min-height: clamp(2.75rem, 3.4vw, 3.5rem);
+    justify-content: space-between;
+    padding-inline: var(--space-4);
+    font-size: clamp(1rem, 1.35vw, 1.375rem);
+    font-weight: var(--weight-body);
+    --btn-line: var(--input);
+  }
+
+  .overview-filter .dropdown-menu {
+    min-width: 100%;
+    max-height: min(50vh, 24rem);
+    max-width: min(22rem, 90vw);
+    overflow-y: auto;
+  }
+  .overview-filter .dropdown-item {
+    white-space: normal;
+    overflow-wrap: anywhere;
+    min-height: 2.75rem;
+    font-size: var(--text-md);
+  }
+
+  @media (max-width: 23rem) {
+    .page__actions:has(.overview-filter) { flex-basis: 100%; }
+    .overview-filter, .overview-filter .filter-dropdown-btn { width: 100%; }
+  }
+
   .overview-hero {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: minmax(0, 59fr) minmax(0, 40fr);
     gap: var(--space-5);
     align-items: stretch;
   }
 
-  @media (max-width: 68rem) {
-    .overview-hero { grid-template-columns: minmax(0, 1fr); }
-  }
-
   .hero-figure {
-    display: flex;
-    flex-direction: column;
-    padding: var(--space-6);
+    --num-hero: clamp(2.5rem, 6.2vw, 6.5rem);
+    --hero-copy: clamp(1rem, 1.4vw, 1.45rem);
+    --hero-result: clamp(1.125rem, 1.8vw, 1.875rem);
+    padding: clamp(1.25rem, 1.5vw, 1.625rem) clamp(1.25rem, 2.5vw, 2.5rem);
   }
 
   .hero-figure.surface-engraved {
-    padding-bottom: clamp(5rem, 8vw, 8rem);
+    padding-bottom: clamp(5rem, 6.3vw, 6.5rem);
+    background-image: linear-gradient(152deg, var(--pine) 28%, color-mix(in oklab, var(--pine) 85%, transparent) 55%, transparent 74%),
+                      url("../art/ridge.png");
+    background-size: cover, 100% auto;
   }
 
-  /* The card stretches to match the allocation panel, so it always has slack
-     to place. It goes below the headline group, never above it: a label that
-     starts at the top edge reads as the card's title, which is what it is.
-     Centring the group instead left a dead band above "Book value" and made
-     the card look unfinished. */
   .hero-figure__label {
     font-family: var(--font-sans);
     display: flex;
@@ -568,7 +591,7 @@
     white-space: normal;
     font-family: var(--font-heading);
     overflow-wrap: anywhere;
-    margin-top: var(--space-2);
+    margin: var(--space-1) 0 0;
     color: var(--foreground);
     font-size: var(--num-hero);
     font-weight: var(--weight-body);
@@ -579,14 +602,15 @@
   .hero-figure__realized {
     display: flex;
     align-items: center;
-    gap: var(--space-3);
+    gap: var(--space-1) var(--space-3);
     flex-wrap: wrap;
     margin-top: var(--space-3);
-    color: var(--muted-foreground);
-    font-size: var(--text-md);
-    line-height: 1.45;
+    color: var(--foreground);
+    font-size: var(--hero-copy);
+    line-height: 1.35;
   }
 
+  .hero-figure__pnl-label { order: 1; }
   .hero-figure__return {
     display: inline-flex;
     align-items: center;
@@ -594,108 +618,122 @@
   }
 
   .hero-figure__return-value {
-    font-size: var(--text-lg);
-    font-weight: var(--weight-body);
+    font-size: var(--hero-result);
+    font-weight: var(--weight-emphasis);
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
   }
 
   .hero-figure__pnl-value {
-    font-size: var(--text-lg);
+    font-size: var(--hero-result);
     font-weight: var(--weight-emphasis);
     max-width: 100%;
     overflow-wrap: anywhere;
   }
 
-  @media (max-width: 47.999rem) {
-    .hero-figure__pnl-value,
-    .hero-figure__return-value { font-size: 0.875rem; }
-  }
-
-  /* Unboxed metrics belong to the outer card, not separate mini-cards. */
   .hero-figure__facts {
     display: grid;
-    grid-template-columns:
-      minmax(0, max-content) minmax(var(--space-5), 1fr)
-      minmax(0, max-content) minmax(var(--space-5), 1fr)
-      minmax(0, max-content);
-    row-gap: var(--space-5);
+    width: min(100%, max(21rem, 53%));
+    gap: var(--space-1);
     margin-top: var(--space-5);
-    padding-top: var(--space-5);
+    padding-top: var(--space-3);
     border-top: 1px solid var(--border);
   }
 
-  /* Equal-height cells reserve the same label area, including the help
-     button or wrapped text, and align every value in the bottom row. */
   .hero-figure__facts .fact {
-    display: grid;
-    grid-template-rows: 1fr auto;
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--space-2);
   }
 
-  .hero-figure__facts .fact__label {
+  .hero-figure__facts .fact__label,
+  .hero-figure__facts .fact__value {
+    margin: 0;
+    color: var(--foreground);
+    font-size: var(--hero-copy);
+    line-height: 1.4;
+    overflow: visible;
+  }
+
+  .hero-figure__facts .fact__label { white-space: normal; }
+  .hero-figure__facts .info-dot { flex-shrink: 0; }
+  .hero-figure__facts .fact__value { text-align: right; }
+  .hero-figure__facts .num--income { color: var(--foreground); }
+
+  /* Portfolio split */
+  .alloc-panel {
+    --card-pad: clamp(1rem, 1.55vw, 1.625rem);
+    display: flex;
+    flex-direction: column;
+  }
+
+  .alloc-panel .card-header {
+    align-items: flex-start;
+    flex-direction: column;
+    padding-top: var(--space-3);
+  }
+
+  .alloc-panel .segmented {
+    height: auto;
+    max-width: 100%;
+    background-color: transparent;
+    box-shadow: inset 0 0 0 1px var(--input);
+  }
+
+  .alloc-panel .segmented__option {
+    min-height: 2.375rem;
+    height: auto;
+    padding-inline: clamp(0.5rem, 1.1vw, 1.25rem);
+    font-size: clamp(0.875rem, 1.15vw, 1.1875rem);
     white-space: normal;
   }
 
-  .hero-figure__facts .info-dot { flex-shrink: 0; }
-
-  /* A dedicated flexible track centers each separator in the actual space
-     between content-sized metrics, rather than between equal-width boxes. */
-  .hero-figure__divider {
-    justify-self: center;
-    border-inline-start: 1px solid var(--border);
-    pointer-events: none;
-  }
-
-  @media (min-width: 68.0625rem) {
-    .hero-figure__realized { margin-bottom: var(--space-6); }
-
-    .hero-figure__facts {
-      margin-top: auto;
-    }
-  }
-
-  /* ---- allocation panel ------------------------------------------------ */
-  .alloc-panel .card-header { flex-wrap: wrap; }
-  .alloc-panel { display: flex; flex-direction: column; }
-
   .alloc-panel__body {
     display: flex;
-    flex-direction: column;
-    gap: var(--space-3);
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-4);
     flex: 1;
-    padding: var(--card-pad);
+    padding: var(--space-4) var(--card-pad);
   }
 
   .alloc-canvas {
     position: relative;
-    height: clamp(10rem, 24vw, 12rem);
+    width: min(54%, 18.5rem);
+    min-height: 0;
+    aspect-ratio: 1;
     flex: none;
   }
 
-  .alloc-canvas canvas { max-height: 100%; }
+  .alloc-canvas canvas { position: absolute; inset: 0; max-height: 100%; }
+  .alloc-breakdown { flex: 1; min-width: 0; }
+  .alloc-breakdown:has([hidden].allocation-legend) { display: none; }
+  .alloc-panel .allocation-legend__row {
+    grid-template-columns: 1em minmax(0, 1fr) auto;
+    gap: 0 var(--space-2);
+    padding: var(--space-1);
+    min-height: 2.75rem;
+    font-size: clamp(1rem, 1.35vw, 1.375rem);
+  }
 
-  .alloc-panel .allocation-legend { margin-top: auto; }
+  .alloc-panel .swatch { width: 1em; height: 1em; border-radius: var(--radius-sm); }
+  .alloc-panel .name, .alloc-panel .pct { color: var(--foreground); }
+  .alloc-panel .pct { grid-column: 3; grid-row: 1; }
+  .alloc-panel .value {
+    grid-column: 2 / -1;
+    min-width: 0;
+    text-align: left;
+    font-size: var(--text-sm);
+    color: var(--muted-foreground);
+  }
 
-  /* Wide enough for the ring and its legend to sit side by side. Stacking
-     them spends the panel's height on the legend and its width on nothing;
-     side by side, every pixel of extra width becomes ring diameter. */
-  @media (min-width: 68.0625rem) {
-    .alloc-panel__body {
-      flex-direction: row;
-      align-items: center;
-      gap: var(--space-5);
-    }
-
-    .alloc-canvas {
-      flex: 0 0 13.5rem;
-      height: 13.5rem;
-    }
-
-    .alloc-panel .allocation-legend {
-      flex: 1;
-      min-width: 0;
-      margin-top: 0;
-    }
+  .alloc-total {
+    margin: var(--space-2) 0 0;
+    padding-top: var(--space-2);
+    border-top: 1px solid var(--border);
+    font-size: var(--text-sm);
+    text-wrap: balance;
   }
 
   .alloc-empty {
@@ -703,63 +741,44 @@
     place-items: center;
     min-height: 10rem;
     color: var(--muted-foreground);
-    font-size: var(--text-sm);
+    font-size: var(--text-md);
     text-align: center;
   }
 
-  @media (max-width: 32rem) {
-    .hero-figure { padding: var(--space-5); }
-
-    .hero-figure__facts {
-      grid-template-columns: minmax(0, 1fr);
-      margin-top: var(--space-4);
-    }
-
-    .hero-figure__divider { display: none; }
-
-    .alloc-panel .card-header {
-      align-items: stretch;
-      flex-direction: column;
-    }
-
-    .alloc-panel .segmented { display: flex; height: auto; }
-
-    .alloc-panel .segmented__option {
-      flex: 1 1 50%;
-      white-space: normal;
-      min-height: 2.75rem;
-      padding-inline: var(--space-2);
-    }
+  @media (max-width: 68rem) {
+    .overview-hero { grid-template-columns: minmax(0, 1fr); }
+    .alloc-breakdown { max-width: 23rem; }
+    .alloc-panel__body { gap: var(--space-6); }
   }
 
-  /* ---- portfolio ledger table ------------------------------------------
-     Tracks are declared once on `.ledger` and every row adopts them via
-     `subgrid`, so a header cell and the cells beneath it are literally the
-     same column. When each row resolved its own tracks, the ~110px between
-     an empty "Actions" heading and a "View assets" link pushed all four
-     figure columns out of step with their own headings. */
-  /* Two widths carry the rhythm of this table.
+  @media (max-width: 36rem) {
+    .hero-figure__pnl-label { order: -1; flex-basis: 100%; }
+    .hero-figure__facts { width: 100%; }
+    .hero-figure { --num-hero: clamp(2.5rem, 11vw, 3.5rem); }
+    .hero-figure.surface-engraved {
+      background-image: linear-gradient(to top, transparent, var(--pine) 6.25rem),
+                        url("../art/ridge.png");
+      background-size: cover, auto 12rem;
+    }
+    .alloc-panel__body { flex-direction: column; gap: var(--space-3); }
+    .alloc-canvas { width: min(100%, 15rem); }
+    .alloc-breakdown { width: 100%; }
+    .alloc-panel .segmented { width: 100%; }
+    .alloc-panel .segmented__option { flex: 1; align-self: stretch; }
+  }
 
-     The action column is a fixed track, not `auto`: sized to its content it
-     leaves the last figure 12px from a control, and a number that close to
-     a button reads as belonging to it. The surplus is the gutter that
-     separates data from the things that act on it, and because the columns
-     are one subgrid, widening it walks the whole table left together.
-
-     The name column takes an equal share, not the 1.6 it had — names are
-     short, and the extra width only opened a canyon before the first
-     figure. */
-  .overview-ledger__title { margin-bottom: var(--space-3); }
+  /* Overview ledger */
+  .overview-ledger__title {
+    margin: var(--space-2) 0 var(--space-1);
+    font-size: clamp(2rem, 3.65vw, 3.75rem);
+  }
 
   .ledger {
+    --ledger-columns: minmax(9rem, 1.4fr) repeat(6, minmax(0, 1fr)) 7.5rem;
+    --ledger-text: clamp(0.9375rem, 1.35vw, 1.375rem);
     display: grid;
-    grid-template-columns:
-      minmax(9rem, 1fr)
-      repeat(4, minmax(5.5rem, 1fr))
-      12rem;
+    grid-template-columns: var(--ledger-columns);
     column-gap: var(--space-3);
-    row-gap: 0;
-    overflow: hidden;
   }
 
   .ledger__row {
@@ -768,27 +787,14 @@
     grid-template-columns: subgrid;
     align-items: center;
     gap: var(--space-3);
-    padding: 0 var(--space-4);
-    min-height: var(--row-h);
+    padding: var(--space-2) var(--space-3);
+    min-height: clamp(3.5rem, 3.9vw, 4rem);
     border-bottom: 1px solid var(--border);
   }
 
-  /* Fallback for engines without subgrid: rows keep their own identical
-     template. Columns can drift by the width of the action link, but the
-     table still reads — it degrades to the previous behaviour rather than
-     collapsing into one column. */
   @supports not (grid-template-columns: subgrid) {
-    .ledger { display: block; }
-
-    .ledger__row {
-      grid-template-columns:
-        minmax(9rem, 1fr)
-        repeat(4, minmax(5.5rem, 1fr))
-        12rem;
-    }
+    .ledger__row { grid-template-columns: var(--ledger-columns); }
   }
-
-  .ledger__row:last-child { border-bottom: 0; }
 
   .ledger__row--head,
   .summary-list__columns {
@@ -803,12 +809,25 @@
     letter-spacing: normal;
   }
 
+  .ledger__row--head > div {
+    font-size: clamp(0.8125rem, 1vw, 1rem);
+    color: var(--foreground);
+  }
+
+  .ledger__name .marker {
+    width: 1.4em;
+    height: 1.4em;
+    font-size: var(--ledger-text);
+    border-radius: var(--radius-sm);
+  }
+  .ledger__name .is-swatch { color: transparent; border: 0; }
+
   .ledger__name {
     display: flex;
     align-items: center;
     gap: var(--space-2);
     min-width: 0;
-    font-size: var(--text-sm);
+    font-size: var(--ledger-text);
     font-weight: var(--weight-emphasis);
   }
 
@@ -819,12 +838,13 @@
   }
 
   .ledger__num {
-    font-size: var(--num-sm);
+    font-size: var(--ledger-text);
     font-variant-numeric: tabular-nums;
     text-align: right;
     white-space: nowrap;
   }
 
+  .ledger__num .num { white-space: normal; overflow-wrap: anywhere; }
   .ledger__row--head > *:not(:first-child) { text-align: right; }
 
   .ledger__action { justify-self: end; }
@@ -847,7 +867,7 @@
     color: var(--accent-foreground);
   }
 
-  @media (max-width: 60rem) {
+  @media (max-width: 68rem) {
     .ledger__row--head { display: none; }
 
     /* Drop back out of subgrid: below this width each row restacks into its
@@ -877,7 +897,20 @@
 
     .ledger__row:last-child { border-bottom: 0; }
 
-    .ledger__name { grid-column: 1 / -1; }
+    .ledger__row--head > div {
+    font-size: clamp(0.8125rem, 1vw, 1rem);
+    color: var(--foreground);
+  }
+
+  .ledger__name .marker {
+    width: 1.4em;
+    height: 1.4em;
+    font-size: var(--ledger-text);
+    border-radius: var(--radius-sm);
+  }
+  .ledger__name .is-swatch { color: transparent; border: 0; }
+
+  .ledger__name { grid-column: 1 / -1; }
 
     .ledger__num {
       display: flex;
@@ -891,7 +924,7 @@
     .ledger__num::before {
       content: attr(data-label);
       color: var(--muted-foreground);
-      font-size: var(--text-2xs);
+      font-size: var(--text-sm);
       font-weight: var(--weight-emphasis);
       letter-spacing: var(--tracking-label);
     }
@@ -900,6 +933,12 @@
       grid-column: 1 / -1;
       justify-self: start;
     }
+  }
+
+  @media (max-width: 36rem) {
+    .ledger__row { grid-template-columns: minmax(0, 1fr); }
+    .ledger__num { text-align: right; }
+    .ledger__num::before { white-space: normal; text-align: left; }
   }
 
   /* ======================================================================

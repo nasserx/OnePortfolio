@@ -37,7 +37,7 @@ def test_public_shell_reuses_logo_theme_typography_and_icon_contracts():
 def test_header_and_ctas_use_native_navigation_and_shared_buttons():
     assert '<nav class="lp-nav__links" aria-label="Sections">' in TEMPLATE
     assert '<nav class="lp-footer__links" aria-label="Footer">' in TEMPLATE
-    assert TEMPLATE.count("href=\"{{ url_for('auth.login') }}\"") == 4
+    assert TEMPLATE.count("href=\"{{ url_for('auth.login') }}\"") == 5
     assert TEMPLATE.count('class="btn btn-primary') == 3
     assert 'Get Started' in TEMPLATE
     assert TEMPLATE.count('Create Portfolio') == 2
@@ -46,7 +46,7 @@ def test_header_and_ctas_use_native_navigation_and_shared_buttons():
 
     nav_link = _rule(CSS, '.lp-nav__links a')
     nav_hover = _rule(CSS, '.lp-nav__links a:hover')
-    assert 'var(--muted-foreground)' in nav_link
+    assert 'var(--foreground)' in nav_link
     assert 'var(--accent)' in nav_hover
     assert 'var(--accent-foreground)' in nav_hover
     assert '.lp-nav__links a::after' not in CSS
@@ -100,14 +100,11 @@ def test_landing_css_uses_canonical_roles_and_layout_only():
     assert '--financial-' not in CSS
 
 
-def test_informational_cards_are_shared_neutral_noninteractive_surfaces():
+def test_feature_cards_are_illustrated_noninteractive_surfaces():
     assert 'class="lp-card surface-card"' in TEMPLATE
-    card = _rule(CSS, '.lp-card')
-    icon = _rule(CSS, '.lp-card__icon')
-    for edge in ('border:', 'border-radius:', 'background-color:', 'box-shadow:'):
-        assert edge not in card
-    assert 'background-color: var(--muted)' in icon
-    assert 'color: var(--foreground)' in icon
+    assert 'var(--lime)' in _rule(CSS, '.lp-card:last-child')
+    assert 'var(--pine)' in _rule(CSS, '.lp-card:first-child')
+    assert 'objects.webp' in _rule(CSS, '.lp-card__icon')
     assert '.lp-card:hover' not in CSS
     assert '.lp-card::before' not in CSS
 

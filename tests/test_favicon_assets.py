@@ -160,7 +160,8 @@ def test_every_brand_surface_uses_the_same_shared_mark(app):
     with app.test_request_context("/"):
         rendered.append(render_template("base.html"))
 
-    for html, expected in zip(rendered, (1, 1, 2)):
+    # The public page repeats the shared header mark in its footer.
+    for html, expected in zip(rendered, (2, 1, 2)):
         logos = _brand_logos(html)
         assert len(logos) == expected
         assert all(logo == logos[0] for logo in logos)

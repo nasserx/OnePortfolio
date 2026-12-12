@@ -13,6 +13,12 @@ The app shell uses centered links on desktop and a drawer through 62rem.
 The search trigger, keyboard shortcut, saved compact preference, theme and
 account menu remain available. The shared numeral uses the master favicon
 silhouette with additional facets in the generated inline SVG.
+
+The public page follows views 01–04. Its landscapes and feature drawings
+are decorative CSS backgrounds. The interactive chart and the static step
+examples use the same public sample. Preserve the existing display filters
+and all preview metrics when adapting these sections for narrow viewports.
+
 The previous Nova baseline below records the pre-redesign rules. The approved
 images supersede its typography, palette, dimensions and navigation.
 

@@ -89,6 +89,24 @@ def test_asset_disclosures_preserve_metrics_formatters_and_neutral_identity():
     assert 'font-size: var(--text-sm)' in _rule(APP_CSS, '.disclosure__name')
 
 
+def test_portfolio_caption_and_expanded_assets_are_not_clipped():
+    caption = _rule(APP_CSS, '.asset-link .disclosure__identity > .badge')
+    for declaration in ('height: auto', 'border-radius: 0', 'overflow: visible',
+                        'white-space: normal', 'overflow-wrap: anywhere'):
+        assert declaration in caption
+
+    panel = _rule(APP_CSS, '.symbol-card .disclosure__panel')
+    assert 'font-size: clamp(1rem,' in panel
+    assert 'font-size: inherit' in _rule(APP_CSS, '.symbol-card .records-table')
+    # The pair must size independently of the single menu trigger above it.
+    actions = _rule(APP_CSS, '.transactions-page .record-actions')
+    assert 'width: max-content' in actions
+    assert '--record-action-size: 2.5rem' in actions
+    assert 'opacity: 1' in actions and 'pointer-events: auto' in actions
+    icon = _rule(APP_CSS, '.transactions-page .record-actions .icon')
+    assert 'width: 1.25rem' in icon and 'height: 1.25rem' in icon
+
+
 def test_asset_groups_use_card_surfaces_and_distinct_summary_states():
     row = _rule(COMPONENTS_CSS, '.card,\n  .panel,\n  .surface-card,\n  .surface-table')
     assert 'border: 0' in row

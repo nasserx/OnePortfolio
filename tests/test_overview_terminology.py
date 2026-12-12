@@ -8,7 +8,7 @@ from urllib.parse import quote_plus
 
 from portfolio_app import db
 from portfolio_app.calculators import PortfolioCalculator
-from portfolio_app.calculators.allocation_charts import ALLOCATION_TOP_N
+from portfolio_app.calculators.allocation_charts import ALLOCATION_TOP_N, build_allocation_chart_data
 from portfolio_app.models.user import User
 from tests._auth import authenticate_client
 from portfolio_app.services.factory import Services
@@ -310,17 +310,33 @@ def test_overview_portfolio_allocation_groups_the_tail_as_other_portfolios(app):
     html = response.get_data(as_text=True)
     chart_data = _chart_data(html)
 
-    # Eight portfolios collapse to the top four plus one grouped wedge, so the
-    # ring stays readable; the summary table below still lists all eight.
-    for key in ('book_value_chart', 'net_contributions_chart'):
-        categories = chart_data[key]['categories']
-        assert len(categories) == ALLOCATION_TOP_N + 1
-        assert categories[-1] == 'Other Portfolios'
-        assert categories.count('Other Portfolios') == 1
-        # Grouping must not lose value: the wedges still sum to 100%.
-        assert round(sum(chart_data[key]['allocations']), 4) == 100.0
+    for dataset in chart_data.values():
+        assert dataset['grouped'] is True
+        assert dataset['categories'] == ['Allocated 8', 'Allocated 7', 'Allocated 6', 'Others']
+        assert dataset['values'] == [1007, 1006, 1005, 5010]
+        assert dataset['total'] == 8028
+        assert round(sum(dataset['allocations']), 4) == 100.0
+    assert 'data-portfolio-count="8"' in html
+    assert html.count('data-portfolio-name=') == 8
 
-    assert 'Showing top 7 portfolios and grouping the rest as Other Portfolios.' not in html
+
+def test_fourth_positive_portfolio_is_others_ranked_per_basis():
+    rows = [
+        {'name': name, 'book_value': Decimal(book), 'net_contributions': Decimal(net)}
+        for name, book, net in [
+            ('Stocks', '10100', '10000'), ('Crypto', '4700', '0'),
+            ('Tech', '3300', '4700'), ('Growth', '1250.25', '1200.05'),
+            ('Bonds', '0', '3300'), ('Zero', '0', '-5'),
+        ]
+    ]
+    split = build_allocation_chart_data(rows)
+    book = split['book_value_chart']
+    net = split['net_contributions_chart']
+    assert book['categories'] == ['Stocks', 'Crypto', 'Tech', 'Others']
+    assert book['values'] == [10100, 4700, 3300, 1250.25]
+    assert net['categories'] == ['Stocks', 'Tech', 'Bonds', 'Others']
+    assert net['values'] == [10000, 4700, 3300, 1200.05]
+    assert book['grouped'] and net['grouped']
 
 
 def test_overview_allocation_leaves_small_portfolio_counts_ungrouped(app):
@@ -343,7 +359,8 @@ def test_overview_allocation_leaves_small_portfolio_counts_ungrouped(app):
     for key in ('book_value_chart', 'net_contributions_chart'):
         categories = chart_data[key]['categories']
         assert len(categories) == ALLOCATION_TOP_N
-        assert 'Other Portfolios' not in categories
+        assert categories == ['Small 3', 'Small 2', 'Small 1']
+        assert chart_data[key]['grouped'] is False
 
 
 def test_overview_keeps_related_routes_available(app):

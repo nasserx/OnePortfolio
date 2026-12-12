@@ -710,7 +710,7 @@
   .alloc-breakdown { flex: 1; min-width: 0; }
   .alloc-breakdown:has([hidden].allocation-legend) { display: none; }
   .alloc-panel .allocation-legend__row {
-    grid-template-columns: 1em minmax(0, 1fr) auto;
+    grid-template-columns: 1em minmax(0, 1fr);
     gap: 0 var(--space-2);
     padding: var(--space-1);
     min-height: 2.75rem;
@@ -718,8 +718,7 @@
   }
 
   .alloc-panel .swatch { width: 1em; height: 1em; border-radius: var(--radius-sm); }
-  .alloc-panel .name, .alloc-panel .pct { color: var(--foreground); }
-  .alloc-panel .pct { grid-column: 3; grid-row: 1; }
+  .alloc-panel .name { color: var(--foreground); }
   .alloc-panel .value {
     grid-column: 2 / -1;
     min-width: 0;

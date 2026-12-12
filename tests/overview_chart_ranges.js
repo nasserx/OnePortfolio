@@ -33,7 +33,17 @@ const chart = new context.window.TestAllocationChart({
 assert.deepEqual(paletteReads, ['--chart-1', '--chart-2', '--chart-3', '--chart-4', '--chart-5']);
 assert.deepEqual(Array.from(chart.colors), paletteReads);
 assert.equal(chart.colorFor('Normal'), '--chart-1');
-assert.equal(chart.colorFor('Other Portfolios'), '--chart-5');
+assert.equal(chart.colorFor('Others', true), '--chart-5');
+// A real portfolio named Others must remain independent of the grouped tail.
+const split = new context.window.TestAllocationChart({
+    book_value_chart: {categories: ['Others', 'B', 'C', 'Others'], grouped: true},
+    net_contributions_chart: {categories: ['D', 'E', 'B', 'Others'], grouped: true},
+});
+assert.equal(split.colorFor('Others'), '--chart-1');
+assert.equal(split.swatchClass('Others', true), 'swatch swatch-other');
+assert.equal(split.swatchClass('Others'), 'swatch swatch-1');
+assert.equal(split.colorFor('B'), '--chart-2');
+assert.equal(new Set(['D', 'E', 'B', 'Others'].map((name, i) => split.colorFor(name, i === 3))).size, 4);
 let renders = 0;
 chart.renderChart = () => { renders++; };
 chart.renderLegend = () => {};
@@ -89,6 +99,14 @@ drawing.getDataVisibility = i => i === 0;
 context.window.TestSlices.afterDatasetsDraw(drawing);
 assert.equal(painted.length, 5);
 
+// A small but legible wedge can fit the full percentage at a narrower width.
+drawing.getDataVisibility = () => true;
+drawing.getDatasetMeta = () => ({data: [{...arc, circumference: 0.39}]});
+drawing.data.datasets[0].data = [6.2];
+context.window.TestSlices.afterDatasetsDraw(drawing);
+assert.equal(painted.length, 6);
+assert.equal(painted[5].text, '6.2%');
+
 let tooltipChecks = 0;
 for (const name of ['overview_charts.js', 'landing.js']) {
     const code = fs.readFileSync('portfolio_app/static/js/' + name, 'utf8');
@@ -103,4 +121,4 @@ for (const name of ['overview_charts.js', 'landing.js']) {
         tooltipChecks += 3;
     }
 }
-console.log(`${28 + tooltipChecks} Overview chart range/palette/typography assertions passed`);
+console.log(`${35 + tooltipChecks} Overview chart range/palette/typography assertions passed`);

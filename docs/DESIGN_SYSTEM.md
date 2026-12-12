@@ -27,9 +27,12 @@ and never echo an email address on the verification page.
 The Overview (view 07) filters the signed-in user's existing snapshot by
 portfolio ID. The unfiltered return uses gross external deposits. A selected
 portfolio uses its own paid-in capital, including incoming transfers.
-The ring counts portfolios in scope, including those grouped into a single
-slice. Legend totals refer to the current chart basis. The ledger retains
-dividends, returns and asset links alongside cash and net contributions.
+The ring counts portfolios in scope. Each basis ranks its positive values
+independently. The top three appear individually and the rest form one
+Others slice. Shares appear on the ring, in tooltips and in accessible
+button names. The visible legend shows portfolio names and amounts.
+Legend totals refer to the current chart basis. The ledger retains dividends,
+returns and asset links alongside cash and net contributions.
 
 Portfolios (views 08–10) shows book value on each card. Exactly one
 card stays selected when portfolios exist. Its white marker, actions, totals
@@ -180,9 +183,8 @@ Phase 3 uses these roles directly in both Chart.js consumers and the shared
 legend. The old categorical `--portfolio-chart-*` palette has no remaining
 runtime consumers and was removed. Chart roles never style portfolio initials,
 avatars, buttons, navigation, generic badges, or entity UI. There is no
-`--chart-6`, `--chart-7`, or `--chart-other`; existing top-four-plus-Other
-behavior uses five slots. Values, ordering, legend interaction, numeric
-formatting, and theme redraw behavior are unchanged.
+`--chart-6`, `--chart-7`, or `--chart-other`. The Others slice uses the fifth
+role. Shared portfolios keep the same colour when switching bases.
 
 ### Radius
 
@@ -657,7 +659,7 @@ HTML legend uses the same roles, preserving category mapping, values,
 formatting, and theme redraw behavior. Portfolio ledger initials remain
 neutral and are intentionally not tied to slice colours.
 
-The current product behavior groups the allocation tail after the first four
+The current product behavior groups the allocation tail after the first three
 portfolios. The grouped remainder uses the fifth allocation-visualization role.
 Full portfolio detail remains in the ledger, so presentation grouping does not
 change data.
@@ -665,7 +667,7 @@ change data.
 The public Landing preview uses deterministic sample data and outline
 `.supporting-item` blocks; authenticated Overview facts are unboxed. Both use
 the shared `.allocation-legend`,
-`.allocation-legend__row`, swatch, name, value, percentage, financial-number,
+`.allocation-legend__row`, swatch, name, value, financial-number,
 and visualization-token contracts. `static/js/display_formatters.js` is the
 single browser-side contract for fixed-two-decimal money, signed display, and
 percentage precision used by live transaction summaries and both charts. It

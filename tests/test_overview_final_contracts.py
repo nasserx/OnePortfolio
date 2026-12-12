@@ -60,9 +60,11 @@ def test_allocation_chart_and_shared_legend_keep_strict_role_boundaries():
     assert not re.search(r'--chart-(?:[6-9]|other)', CHART)
 
     assert "toggle.className = 'allocation-legend__row allocation-legend__toggle'" in CHART
-    for semantic_part in ('name', 'value', 'pct'):
+    for semantic_part in ('name', 'value'):
         assert f"className = '{semantic_part}'" in CHART
-    assert 'toggle.append(swatch, label, value, pct)' in CHART
+    assert 'toggle.append(swatch, label, value)' in CHART
+    assert "className = 'pct'" not in CHART
+    assert "grid-template-columns: 1em minmax(0, 1fr);" in _rule(APP, '.alloc-panel .allocation-legend__row')
 
     marker = _rule(COMPONENTS, '.marker')
     assert 'background-color: var(--muted)' in marker

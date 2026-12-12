@@ -79,8 +79,9 @@ def test_landing_and_overview_share_structured_allocation_legend_contract():
     for script in (LANDING, OVERVIEW):
         assert "className = 'name'" in script
         assert "className = 'value'" in script
-        assert "className = 'pct'" in script
         assert 'append(swatch, ' in script
+    assert "className = 'pct'" in LANDING
+    assert "className = 'pct'" not in OVERVIEW
 
     row = _rule(COMPONENTS, '.allocation-legend__row')
     value = _rule(COMPONENTS, '.allocation-legend .value')

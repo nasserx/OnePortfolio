@@ -171,7 +171,7 @@ def test_chart_tokens_are_visualization_only():
     assert 'var PALETTE_SIZE = 5;' in overview_js
     assert "cssVar('--chart-other'" not in overview_js
     assert "cssVar('--chart-' + i)" in overview_js
-    assert "name === 'Other Portfolios') return this.colors[4]" in overview_js
+    assert "if (grouped) return this.colors[PALETTE_SIZE - 1]" in overview_js
 
 
 def test_all_chart_consumers_use_the_official_five_roles(tokens_css):

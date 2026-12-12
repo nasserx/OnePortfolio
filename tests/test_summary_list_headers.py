@@ -36,6 +36,41 @@ def summary_client(app):
     return client
 
 
+def test_asset_history_respects_filter_ownership_and_cash_flow(summary_client, app):
+    with app.app_context():
+        uid = User.query.filter_by(username='summary-reader').one().id
+        services = Services(user_id=uid)
+        pid = next(p.id for p in services.portfolio_repo.get_all() if p.name == 'Growth')
+        services.transaction_service.add_transaction(
+            portfolio_id=pid, transaction_type='Sell', symbol='ABC', price=Decimal('20'),
+            quantity=Decimal('0.25'), fees=Decimal('0.50'), date=datetime(2024, 1, 3),
+        )
+        services.transaction_service.add_dividend(pid, 'ABC', Decimal('3'), datetime(2024, 1, 4))
+        other = User(username='other-reader', email='other-reader@example.com', is_verified=True)
+        db.session.add(other)
+        db.session.commit()
+        other_id = other.id
+
+    page = Document(summary_client.get('/transactions/?portfolio=Growth').text).root
+    banner, = page.by_class('asset-banner')
+    assert [n.text for n in banner.by_class('metric__value')] == ['10.00', '+2.00', '+3.00']
+    link, = page.by_class('asset-link')
+    href = link.attrs['href']
+    assert 'portfolio=Growth' in href
+    detail = Document(summary_client.get(href).text).root
+    banner, = detail.by_class('asset-banner')
+    assert [n.text for n in banner.by_class('metric__value')] == ['1', '10.00', '12.50', '+5.00', '+40.00%']
+    history, = detail.by_class('asset-history')
+    assert 'Cash Flow' in history.text and '$' not in history.text + banner.text
+    body, = history.find(lambda n: n.tag == 'tbody')
+    rows = body.find(lambda n: n.tag == 'tr')
+    assert [row.find(lambda n: n.tag == 'td')[5].text.strip() for row in rows] == ['+3.00', '+4.50', '-12.50']
+    assert summary_client.get(href.replace('Growth', 'Income')).status_code == 302
+    other_client = app.test_client()
+    authenticate_client(other_client, other_id)
+    assert other_client.get(href).status_code == 302
+
+
 def test_dotted_and_underscored_assets_open_their_own_records(summary_client, app):
     with app.app_context():
         user = User.query.filter_by(username='summary-reader').one()
@@ -92,8 +127,8 @@ def test_portfolio_cards_link_to_their_own_metrics_and_funding_history(summary_c
 
 
 @pytest.mark.parametrize('url,kind,identity,labels,values', [
-    ('/transactions/', 'assets', 'Asset', ['Entries', 'Purchase Cost', 'Quantity', 'Avg. Cost', 'Cumulative P&L', 'Return', 'Dividends'],
-     ['1', '12.50', '1.25', '10.00', '0.00', '0.00%', '0.00']),
+    ('/transactions/', 'assets', 'Asset', ['Quantity', 'Avg. Cost', 'Cost Basis', 'Dividends', 'Cumulative P&L', 'Return'],
+     ['1.25', '10.00', '12.50', '0.00', '0.00', '0.00%']),
 ])
 def test_one_header_with_labelled_values_and_unchanged_controls(summary_client, url, kind, identity, labels, values):
     response = summary_client.get(url)
@@ -122,13 +157,17 @@ def test_one_header_with_labelled_values_and_unchanged_controls(summary_client, 
         assert 'surface-card' in classes
         assert 'surface-row' not in classes
         toggle, = row.by_class('disclosure__toggle')
-        name, = toggle.by_class('badge--secondary')
+        link, = row.by_class('asset-link')
+        name, = link.by_class('badge--secondary')
+        assert 'asset=' in link.attrs['href']
+        extra, = row.by_class('asset-supplement')
+        assert [n.text for n in extra.by_class('metric__value')] == ['1', '12.50']
         assert name.attrs['title'] == name.text
         assert toggle.tag == 'button' and toggle.attrs['aria-expanded'] == 'false'
         panel, = row.by_class('disclosure__panel')
         assert toggle.attrs['aria-controls'] == panel.attrs['id'] and 'hidden' in panel.attrs
         assert [n.text.strip() for n in toggle.by_class('metric__label')] == labels
-        assert all('visually-hidden' in n.attrs['class'] for n in toggle.by_class('metric__label'))
+        assert all('visually-hidden' not in n.attrs['class'] for n in toggle.by_class('metric__label'))
         assert [' '.join(n.text.split()) for n in toggle.by_class('metric__value')] == values
         assert not toggle.by_class('action-menu__trigger')
         assert row.by_class('action-menu__trigger')

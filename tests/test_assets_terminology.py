@@ -124,8 +124,10 @@ def test_assets_page_uses_asset_terminology_and_historical_purchase_cost(app):
 
     # Trading profit 100 + dividends 75, divided by historical purchase cost 1000.
     assert re.search(r'Cumulative P&L\s+\+175\.00\s+Return\s+\+17\.50%', text)
-    assert '1,000.00' in text
-    assert '500.00' not in text
+    # Partial sales reduce cost basis without changing historical purchase cost.
+    assert re.search(r'Purchase Cost\s+1,000\.00', text)
+    assert re.search(r'Cost Basis\s+500\.00', text)
+    assert not re.search(r'Purchase Cost\s+500\.00', text)
     assert 'بيع جزئي' in text
     assert 'دخل عربي' in text
 

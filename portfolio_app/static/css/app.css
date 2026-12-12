@@ -955,8 +955,11 @@
   }
 
   .disclosure[data-summary-list="assets"] {
-    --summary-min-width: 68rem;
-    --summary-columns: 3rem 1.1fr 0.8fr 0.8fr 1.2fr 0.75fr 0.85fr;
+    --summary-min-width: 0;
+    --summary-actions-width: 2.75rem;
+    --summary-columns: 0.85fr 1fr 1.1fr 1fr 1.45fr 0.85fr;
+    --cell-pad-x: clamp(0.25rem, 0.65vw, 0.75rem);
+    --identity-width: clamp(10rem, 17vw, 17rem);
   }
 
   /* Only the document owns vertical scrolling. The sticky strip must be
@@ -1460,15 +1463,15 @@
      separated from the editable transaction fields. */
   .funding-dialog { --bs-modal-width: clamp(36rem, 44.5vw, 43rem); }
   .transfer-dialog { --bs-modal-width: clamp(38rem, 49vw, 47rem); }
-  :is(.funding-dialog, .transfer-dialog) .modal-dialog {
+  :is(.funding-dialog, .transfer-dialog, .asset-dialog) .modal-dialog {
     max-width: min(var(--bs-modal-width), 100% - 2rem);
     --card-pad: clamp(1.25rem, 2.5vw, 2.5rem);
     --field-height: clamp(2.875rem, 3.65vw, 3.5rem);
     --field-size: clamp(1rem, 1.55vw, 1.5rem);
   }
-  :is(.funding-dialog, .transfer-dialog) .modal-header { padding-block: calc(var(--card-pad) * 0.7); }
-  :is(.funding-dialog, .transfer-dialog) .modal-title { font-size: clamp(2rem, 3.9vw, 3.875rem); }
-  :is(.funding-dialog, .transfer-dialog) .btn-close .icon { width: 1.65rem; height: 1.65rem; }
+  :is(.funding-dialog, .transfer-dialog, .asset-dialog) .modal-header { padding-block: calc(var(--card-pad) * 0.7); }
+  :is(.funding-dialog, .transfer-dialog, .asset-dialog) .modal-title { font-size: clamp(2rem, 3.9vw, 3.875rem); }
+  :is(.funding-dialog, .transfer-dialog, .asset-dialog) .btn-close .icon { width: 1.65rem; height: 1.65rem; }
   .funding-portfolio { margin: 0; font-size: var(--field-size); overflow-wrap: anywhere; }
   .funding-modes {
     display: flex;
@@ -1488,12 +1491,12 @@
     --btn-bg-hover: var(--lime);
     cursor: default;
   }
-  :is(.funding-dialog, .transfer-dialog) :is(.form-control, .form-select) {
+  :is(.funding-dialog, .transfer-dialog, .asset-dialog) :is(.form-control, .form-select) {
     min-height: var(--field-height);
     font-size: var(--field-size);
     padding-inline-start: var(--space-4);
   }
-  :is(.funding-dialog, .transfer-dialog) textarea.form-control {
+  :is(.funding-dialog, .transfer-dialog, .asset-dialog) textarea.form-control {
     padding-block: calc((var(--field-height) - 1.4em - 2px) / 2);
     line-height: 1.4;
   }
@@ -1526,7 +1529,7 @@
   }
   .transfer-cash[hidden] + .mb-3 { margin-top: var(--space-4); }
   .transfer-cash .form-label, .transfer-cash .num { display: block; margin: 0; }
-  :is(.funding-dialog, .transfer-dialog) .modal-footer {
+  :is(.funding-dialog, .transfer-dialog, .asset-dialog) .modal-footer {
     background: transparent;
     padding-block: var(--space-5);
     flex-flow: row wrap;
@@ -1534,7 +1537,7 @@
     gap: var(--space-3);
   }
   .funding-dialog .modal-footer { padding-top: 0; border-top: 0; }
-  :is(.funding-dialog, .transfer-dialog) .modal-footer .btn {
+  :is(.funding-dialog, .transfer-dialog, .asset-dialog) .modal-footer .btn {
     font-size: var(--field-size);
     min-height: var(--field-height);
     padding-inline: 0.65em;
@@ -1551,7 +1554,7 @@
     .transfer-fields:last-child { grid-template-columns: 100%; }
     .transfer-fields .form-select { padding-inline: 0.5rem 1.65rem; background-position: right 0.4rem center; }
     .transfer-fields .form-control { padding-inline-start: 0.5rem; }
-    :is(.funding-dialog, .transfer-dialog) .modal-footer .btn { padding-inline: 0.45rem; }
+    :is(.funding-dialog, .transfer-dialog, .asset-dialog) .modal-footer .btn { padding-inline: 0.45rem; }
   }
 
   /* ======================================================================
@@ -1560,6 +1563,254 @@
 
   /* A percentage width here would resolve against a shrink-to-fit flex
      parent and force the toolbar onto a second row; a flex basis does not. */
+  .asset-dialog { --bs-modal-width: clamp(37rem, 50vw, 48rem); }
+  .asset-dialog .modal-dialog {
+    --field-size: clamp(1rem, 1.48vw, 1.45rem);
+    --field-height: clamp(2.75rem, 3.4vw, 3.25rem);
+  }
+  .asset-dialog .modal-header { align-items: start; }
+  .asset-context { font-size: var(--field-size); margin: var(--space-2) 0 0; overflow-wrap: anywhere; }
+  .asset-dialog .form-label { font-size: var(--field-size); font-weight: var(--weight-body); }
+  .asset-dialog .modal-body { padding-bottom: var(--space-2); }
+  .asset-dialog .modal-footer { border: 0; }
+  .asset-dialog .modal-footer .btn { flex: 2; }
+  .asset-dialog .modal-footer .btn-primary { flex: 3; }
+  .asset-dialog .notes-counter { font-size: var(--text-xs); }
+  .dividend-dialog .col-6 { width: 100%; }
+  .trade-dialog .tx-type-tabs {
+    border: 1px solid var(--border);
+    padding: 0;
+    gap: 0;
+    background: transparent;
+  }
+  .trade-dialog .tx-type-tab { min-height: var(--field-height); font-size: var(--field-size); }
+  .trade-dialog .tx-tab-buy.active { background: var(--lime); color: var(--pine); border-color: transparent; }
+  .trade-dialog .tx-preview {
+    border-block: 1px solid var(--border);
+    justify-content: space-between;
+    align-items: center;
+    padding-block: 0.6em;
+    font-size: var(--field-size);
+    overflow-wrap: anywhere;
+  }
+  .trade-dialog .tx-preview__label { color: var(--foreground); }
+  .trade-dialog .tx-preview__value { font: var(--weight-body) var(--text-section)/1.1 var(--font-heading); }
+  @media (min-width: 36rem) {
+    .trade-dialog #add_tx_type_group {
+      border-top: 1px solid var(--border);
+      padding-block: var(--space-4) var(--space-2);
+    }
+    #add_buysell_fields .mb-3, .trade-notes {
+      display: grid;
+      grid-template-columns: 31% minmax(0, 1fr);
+      align-items: center;
+    }
+    .trade-dialog :is(#add_buysell_fields, .trade-notes) .form-label { margin-bottom: 0; }
+    .trade-dialog :is(#add_buysell_fields, .trade-notes) :is(.notes-counter, .invalid-feedback) { grid-column: 2; }
+  }
+  @media (max-width: 35.99rem) {
+    .asset-dialog .modal-dialog { margin-inline: auto; }
+    .asset-dialog .modal-footer .btn { font-size: var(--text-sm); }
+    .asset-dialog .modal-footer { padding-block: var(--space-3); }
+  }
+
+  .asset-path, .holdings-heading, .asset-link, .asset-supplement {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    flex-wrap: wrap;
+  }
+  .asset-path { margin-bottom: var(--space-5); overflow-wrap: anywhere; }
+  .asset-path a, .asset-link, .asset-supplement a { color: inherit; text-decoration: none; }
+  .asset-path a:hover, .asset-link:hover .disclosure__name, .asset-supplement a:hover { text-decoration: underline; }
+  .asset-detail .page__title { display: flex; align-items: center; gap: 0.32em; overflow-wrap: anywhere; }
+  .asset-detail .page__title .icon {
+    flex: none;
+    width: 1.32em;
+    height: 1em;
+    padding-right: 0.28em;
+    border-right: 1px solid var(--border);
+  }
+  .asset-detail .page__actions .btn, .page:has(.transactions-page) .filter-dropdown-btn {
+    font-size: clamp(1rem, 1.35vw, 1.25rem);
+  }
+  .asset-banner {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: start;
+    row-gap: var(--space-4);
+    padding: 2.5vw 0 4.5vw;
+    border-radius: var(--radius-xl);
+    background-image: linear-gradient(150deg, var(--pine) 53%, transparent 79%), url("../art/ridge.png");
+    background-size: cover, 62% auto;
+    background-position: right bottom, right 76%;
+  }
+  .asset-detail .asset-banner {
+    background-image: linear-gradient(168deg, var(--pine) 58%, transparent 83%), url("../art/ridge.png");
+    background-position: right bottom, right 71%;
+  }
+  .asset-banner .metric { padding-inline: 2.6vw; }
+  .asset-banner .metric + .metric { border-left: 1px solid var(--border); }
+  .asset-banner .metric__label { color: inherit; font-size: clamp(1rem, 1.7vw, 1.625rem); }
+  .asset-banner .metric__value, .asset-banner .num {
+    color: inherit;
+    font: var(--weight-body) clamp(2rem, 4.45vw, 4.25rem)/1.1 var(--font-heading);
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .asset-banner .num--neg { color: var(--financial-negative); }
+  .asset-detail .asset-banner .metric { padding-inline: 2.1vw; }
+  .asset-detail .asset-banner .metric__label { font-size: clamp(0.94rem, 1.45vw, 1.5rem); }
+  .asset-detail .asset-banner .num { font-size: clamp(1.75rem, 3.6vw, 3.75rem); }
+  .holdings-heading { justify-content: space-between; margin-top: var(--space-3); }
+  .transactions-page h2 { font-weight: var(--weight-body); font-size: clamp(2rem, 4.4vw, 4.25rem); margin: 0; }
+  .holdings-heading .search-field { flex-basis: clamp(14rem, 26vw, 25rem); }
+  .holdings-heading .search-field input { font-size: clamp(1rem, 1.45vw, 1.4rem); padding-left: 2.8em; }
+  .holdings-heading .search-field .icon { font-size: 1.35rem; }
+
+  .transactions-page :is(.summary-list__sticky, .symbol-card) {
+    background: var(--background);
+    border-radius: 0;
+    box-shadow: none;
+    border-bottom: 1px solid var(--border);
+  }
+  .transactions-page .summary-list__items { gap: 0; padding-block: 0; }
+  .symbol-card .disclosure__head { background: transparent; padding-block: clamp(0.8rem, 1.45vw, 1.5rem); }
+  .symbol-card .disclosure__actions { opacity: 1; pointer-events: auto; justify-content: center; }
+  .symbol-card .action-menu__trigger .icon { transform: rotate(90deg); width: 1.5rem; height: 1.5rem; }
+  .transactions-page .summary-list__columns, .asset-history .records-table th {
+    font-size: clamp(0.73rem, 1.13vw, 1.125rem);
+    color: var(--foreground);
+    text-transform: uppercase;
+  }
+  .transactions-page .summary-list__columns .disclosure__actions { font-size: 0; }
+  .transactions-page .summary-list__columns .disclosure__identity, .asset-link { width: var(--identity-width); }
+  .asset-link { flex: none; flex-wrap: nowrap; gap: 1.5vw; }
+  .asset-link .icon { flex: none; width: clamp(2rem, 3.6vw, 3.75rem); height: auto; }
+  .asset-link .disclosure__identity { flex: 1; flex-direction: column; align-items: start; gap: 0; }
+  .asset-link .disclosure__name { font-size: clamp(1rem, 1.55vw, 1.5rem); max-width: 100%; }
+  .asset-link .disclosure__identity > .badge {
+    background: transparent;
+    border: 0;
+    padding: 0;
+    font-size: clamp(0.88rem, 1.38vw, 1.35rem);
+    font-weight: var(--weight-body);
+    line-height: 1.3;
+    max-width: 100%;
+    color: var(--muted-foreground);
+  }
+  .transactions-page .disclosure__metrics > * { text-align: right; }
+  .transactions-page :is(.summary-list__chevron-space, .disclosure__chevron) { order: 1; width: 1rem; }
+  .symbol-card .disclosure__toggle { min-height: 2.75rem; }
+  .symbol-card .disclosure__metrics :is(.metric__value, .num) {
+    font-size: clamp(0.95rem, 1.56vw, 1.5rem);
+    font-weight: var(--weight-body);
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .asset-supplement { padding: var(--space-3); gap: var(--space-6); }
+  .asset-supplement a { margin-left: auto; }
+  .asset-history .records-table { margin-top: var(--space-3); font-size: clamp(1rem, 1.45vw, 1.45rem); }
+  .asset-history .records-table .records-cell { padding: 0.92em 0.55em; }
+  .asset-history .records-table :is(.num, small) { font-size: inherit; font-weight: var(--weight-body); }
+  .asset-history .records-table .records-cell--number { text-align: right; }
+  .asset-history .record-actions { opacity: 1; pointer-events: auto; --record-action-size: 2rem; }
+  .asset-history .record-actions .icon { width: 1rem; height: 1rem; }
+  .asset-history .record-type {
+    font-size: 0.9em;
+    padding: 0.15em 0.6em;
+    border-radius: var(--radius-md);
+    background: var(--muted);
+    color: var(--foreground);
+  }
+  .asset-history .record-type--income { background: color-mix(in oklab, var(--lime) 32%, var(--background)); }
+
+  @media (min-width: 64rem) {
+    .symbol-card .disclosure__metrics .metric__label {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      clip-path: inset(50%);
+    }
+  }
+  @media (width < 64rem) {
+    .transactions-page .summary-list__sticky { display: none; }
+    .transactions-page .records-table thead {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+    .transactions-page .records-table, .transactions-page .records-table tbody { display: block; }
+    .transactions-page .records-table tbody tr {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: var(--space-3);
+      padding: var(--space-4) var(--space-2);
+      border-block-start: 1px solid var(--border);
+      align-items: baseline;
+    }
+    .transactions-page .records-table tbody .records-cell {
+      padding: 0;
+      border: 0;
+      text-align: left;
+      font-size: var(--text-sm);
+      white-space: normal;
+      overflow-wrap: anywhere;
+    }
+    .transactions-page .records-table .num { white-space: normal; }
+    .transactions-page .records-table [data-label]::before {
+      content: attr(data-label);
+      display: block;
+      font-size: var(--text-xs);
+      color: var(--muted-foreground);
+    }
+    .transactions-page .records-table .records-cell--actions { grid-area: 1 / 3; justify-self: end; width: auto; }
+    .transactions-page .records-table .record-actions {
+      width: auto;
+      --record-action-size: 2.5rem;
+      opacity: 1;
+      pointer-events: auto;
+    }
+    .transactions-page .records-table td:has(.record-note) { grid-column: 1 / -1; }
+    .transactions-page .records-table td:has(.record-note):not([title]) { display: none; }
+    .transactions-page .records-table .record-note { max-width: 100%; }
+    .transactions-page .records-table .record-type { padding-inline: 0.25rem; }
+    .symbol-card .disclosure__head { display: grid; grid-template-columns: 1fr auto; gap: var(--space-3); }
+    .asset-link { width: auto; min-width: 0; gap: var(--space-3); }
+    .symbol-card .disclosure__toggle { grid-area: 2 / 1 / auto / -1; }
+    .symbol-card .disclosure__metrics { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-3); }
+    .symbol-card .disclosure__metrics > * { text-align: left; }
+    .symbol-card .metric__label { font-size: var(--text-xs); white-space: normal; }
+  }
+  @media (max-width: 42rem) {
+    .page:has(.transactions-page) .page__actions { flex-basis: 100%; }
+    .page:has(.transactions-page) .page__actions .btn { flex: 1 1 auto; font-size: var(--text-sm); padding-inline: 0.5rem; }
+    .asset-banner, .asset-detail .asset-banner {
+      flex-direction: column;
+      gap: var(--space-2);
+      padding: var(--space-4) var(--space-4) 16vw;
+      background-size: cover, 95% auto;
+      background-image: linear-gradient(to top, transparent, var(--pine) 16vw), url("../art/ridge.png");
+      background-position: bottom right;
+    }
+    .asset-banner .metric, .asset-detail .asset-banner .metric {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 0.25rem;
+      padding: 0;
+    }
+    .asset-banner .metric + .metric { border: 0; }
+    .asset-banner .metric__value, .asset-banner .num, .asset-detail .asset-banner .num { font-size: 1.65rem; }
+    .transactions-page .records-table tbody tr { gap: var(--space-2); padding-inline: 0; }
+    .holdings-heading .search-field { flex: 1 1 100%; }
+    .symbol-card .disclosure__metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+
   .search-field {
     position: relative;
     flex: 0 1 16rem;

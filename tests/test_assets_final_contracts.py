@@ -32,7 +32,7 @@ def _rule(css, selector):
 
 
 def test_page_controls_keep_shared_nova_and_filter_contracts():
-    assert '{% block page_title %}Assets{% endblock %}' in ASSETS
+    assert '{% else %}Assets{% endif %}{% endblock %}' in ASSETS
     assert 'class="btn btn-outline-secondary filter-dropdown-btn"' in ASSETS
     assert 'class="filter-dropdown-btn__label"' in ASSETS
     assert "selected_portfolio or 'All Portfolios'" in ASSETS
@@ -61,19 +61,21 @@ def test_asset_disclosures_preserve_metrics_formatters_and_neutral_identity():
     assert 'style="--metric-columns:7"' not in ASSETS
 
     expected = (
-        ("metric('Entries')", 'item.summary.transaction_count + symbol_dividends|length'),
-        ("metric('Purchase Cost')", 'money(item.summary.total_purchase_cost)'),
-        ("metric('Quantity')", 'quantity(item.summary.total_quantity_held)'),
-        ("metric('Avg. Cost')", 'money(item.summary.average_unit_cost'),
-        ("metric('Cumulative P&L')", "money(item.summary.total_realized_earnings, tone='sign', signed=true)"),
-        ("metric('Return')", 'percent(item.summary.purchase_cost_return'),
-        ("metric('Dividends')", "money(symbol_dividend_total, tone='income', signed=true)"),
+        ("metric('Quantity', visible=true)", 'quantity(item.summary.total_quantity_held)'),
+        ("metric('Avg. Cost', visible=true)", 'money(item.summary.average_unit_cost'),
+        ("metric('Cost Basis', visible=true)", 'money(item.summary.position_cost_basis)'),
+        ("metric('Dividends', visible=true)", "money(symbol_dividend_total, tone='income', signed=true)"),
+        ("metric('Cumulative P&L', visible=true)", "money(item.summary.total_realized_earnings, tone='sign', signed=true)"),
+        ("metric('Return', visible=true)", 'percent(item.summary.purchase_cost_return'),
+        ("metric('Entries', visible=true)", 'item.summary.transaction_count + symbol_dividends|length'),
+        ("metric('Purchase Cost', visible=true)", 'money(item.summary.total_purchase_cost)'),
     )
+    rows = ASSETS.split("summary_header('assets'")[1]
     positions = []
     for label, formatter in expected:
         assert label in ASSETS
         assert formatter in ASSETS
-        positions.append(ASSETS.index(label))
+        positions.append(rows.index(label))
     assert positions == sorted(positions)
 
     badge = _rule(COMPONENTS_CSS, '.badge--secondary')
@@ -119,7 +121,7 @@ def test_transaction_and_income_rows_share_financial_table_contract():
     # Entry results remain explicitly trading-only, unlike dividend-inclusive summaries.
     assert '<th scope="col" class="records-cell records-cell--number" aria-label="Return" title="Return">Return</th>' in ASSETS
     assert '>Realized Return</th>' not in ASSETS
-    assert "metric('Return')" in ASSETS
+    assert "metric('Return', visible=true)" in ASSETS
     assert 'percent(financial.realized_trading_return)' in ASSETS
     assert '{{ record_type(transaction.transaction_type) }}' in ASSETS
     assert "{{ record_type('Dividends') }}" in ASSETS

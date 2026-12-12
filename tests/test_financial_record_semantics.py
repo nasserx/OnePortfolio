@@ -74,7 +74,7 @@ def test_record_type_css_uses_only_approved_foreground_roles():
 def test_financial_table_and_calculated_summary_terminology():
     assert '>Total Amount</th>' in ASSETS
     assert '>Total</th>' not in ASSETS
-    assert "metric('Purchase Cost')" in ASSETS
+    assert "metric('Purchase Cost', visible=true)" in ASSETS
     assert 'Total Buy Cost' not in ASSETS
     for label in ('Net Proceeds:', 'Purchase Cost:'):
         assert label in PREVIEWS

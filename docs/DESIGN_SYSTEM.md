@@ -42,6 +42,14 @@ The funding switch carries the draft to the chosen operation's original form.
 Transfers show the source's current cash when creating a transfer. The server
 still checks the full history for the transaction date and both portfolios.
 
+Assets (views 11-14) groups holdings by portfolio and symbol. The banner
+uses current cost basis, realized trading gains and dividends for the selected
+portfolio scope. Search filters the rows. Select a symbol for its full history
+and signed cash flows, or expand its figures for the compact ledger, entry
+count, purchase cost and total amounts. Purchase cost includes earlier buys
+even after a sale. The entry dialogs identify both the symbol and portfolio.
+The server continues to calculate purchase cost and net proceeds previews.
+
 The previous Nova baseline below records the pre-redesign rules. The approved
 images supersede its typography, palette, dimensions and navigation.
 

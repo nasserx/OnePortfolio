@@ -159,10 +159,7 @@ def test_one_current_color_logo_component_owns_all_visible_marks():
     expected_consumers = {
         'base.html',
         'landing.html',
-        'auth/login.html',
-        'auth/verify_code.html',
-        'auth/reauthenticate.html',
-        'errors/rate_limit.html',
+        'auth_base.html',
     }
     actual_consumers = set()
     for template in TEMPLATES.rglob('*.html'):

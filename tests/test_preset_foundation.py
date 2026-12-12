@@ -258,7 +258,7 @@ def test_icon_sprite_has_unique_consumed_symbols_and_live_aliases():
         'arrow-down-circle', 'arrow-up-circle', 'arrows-exchange', 'trash', 'filter',
         'cash-banknote', 'shield-lock', 'broadcast', 'notebook', 'calculator',
         'chart-pie', 'check', 'brand-github', 'mail', 'user', 'user-cog',
-        'user-circle', 'calendar', 'mail-check', 'refresh',
+        'user-circle', 'calendar', 'mail-check', 'refresh', 'hourglass',
     }
 
     consumers = '\n'.join(

@@ -147,9 +147,10 @@ def test_settings_forms_keep_routes_names_csrf_and_destructive_description():
     assert 'aria-describedby="delete-account-description delete-account-warning"' in template
 
 
-def test_auth_shell_is_centered_shared_surface_without_marketing_showcase():
+def test_auth_shell_shares_brand_and_responsive_landscape():
     template = _source('auth_base.html')
-    assert 'class="auth-card surface-card"' in template
+    assert 'class="auth-content"' in template
+    assert "include 'components/logo_mark.html'" in template
     assert "include 'components/icon_sprite.html'" in template
     assert 'family=Geist:' in template
     assert 'auth__showcase' not in template
@@ -157,10 +158,13 @@ def test_auth_shell_is_centered_shared_surface_without_marketing_showcase():
 
     css = APP_CSS.read_text(encoding='utf-8')
     auth = _rule(css, '.auth')
-    card = _rule(css, '.auth-card')
-    assert 'place-items: center' in auth
+    card = _rule(css, '.auth-content')
+    assert 'grid-template-columns: minmax(0, 52.2fr) minmax(0, 47.8fr)' in auth
+    assert 'auth-mountains.webp' in _rule(css, '.auth::after')
+    assert (APP_CSS.parent.parent / 'art/auth-mountains.webp').is_file()
+    assert 'place-self: center' in card
     assert 'background-color: var(--background)' in auth
-    assert 'width: min(24rem, 100%)' in card
+    assert 'width: min(79%, 36rem)' in card
     assert not re.search(r'#[0-9a-f]{3,8}\b|(?:oklch|rgba?)\(', auth + card, re.I)
 
 
@@ -195,7 +199,8 @@ def test_auth_status_and_rate_limit_use_shared_contracts_and_title_case():
     assert 'Rate Limit Reached' in rate_limit
     assert 'Slow Down for a Moment' in rate_limit
     assert 'Back Home' in rate_limit
-    assert "include 'components/logo_mark.html'" in rate_limit
+    assert "extends 'auth_base.html'" in rate_limit
+    assert "url_for('dashboard.index')" in rate_limit
 
 
 def test_scoped_templates_use_tabler_macro_without_bootstrap_icons_or_raw_svg():

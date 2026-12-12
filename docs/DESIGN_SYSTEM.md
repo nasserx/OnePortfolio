@@ -19,6 +19,11 @@ are decorative CSS backgrounds. The interactive chart and the static step
 examples use the same public sample. Preserve the existing display filters
 and all preview metrics when adapting these sections for narrow viewports.
 
+The passwordless screens use the shared split layout in views 05, 06, 17
+and 20. On phones the landscape follows the form. The verification code
+remains a single input with six decorative cells. Keep the generic message
+and never echo an email address on the verification page.
+
 The previous Nova baseline below records the pre-redesign rules. The approved
 images supersede its typography, palette, dimensions and navigation.
 

@@ -1,8 +1,3 @@
-{#
-  Authentication shell.
-
-  Restrained centered shell shared by the passwordless authentication flows.
-#}
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -43,13 +38,15 @@
 {% include 'components/icon_sprite.html' %}
 
 <div class="auth">
-
     <main class="auth__form-side">
-        <div class="auth-card surface-card">
+        <a class="brand" href="{{ url_for('dashboard.index') }}" aria-label="OnePortfolio home">
+            {% include 'components/logo_mark.html' %}
+            <span class="brand__word">OnePortfolio</span>
+        </a>
+        <div class="auth-content">
             {% block auth_content %}{% endblock %}
         </div>
     </main>
-
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"

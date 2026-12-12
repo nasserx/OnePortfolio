@@ -51,7 +51,7 @@ def test_surface_consumers_are_declared_in_templates():
     assert 'portfolio-card surface-card' in portfolios
     assert 'symbol-card surface-card' in assets
     assert 'class="empty-state surface-card"' in macros
-    assert 'class="auth-card surface-card"' in auth
+    assert 'class="auth-content"' in auth and 'surface-card' not in auth
     assert 'auth__showcase' not in auth
 
 

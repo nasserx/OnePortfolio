@@ -5,8 +5,6 @@
 {% block title %}Verification Code — OnePortfolio{% endblock %}
 {% block auth_content %}
 <header class="auth-header">
-    {% set logo_class = 'auth-logo' %}
-    {% include 'components/logo_mark.html' %}
     <h1 class="auth-title">{{ 'Verification Code' if heading == 'Verification code' else heading }}</h1>
 </header>
 {% with messages = get_flashed_messages(with_categories=true) %}
@@ -22,13 +20,20 @@
     {{ form_errors_summary(form_errors, ['code']) }}
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     <div class="field-group">
-        <label class="form-label auth-code-label" for="code">Verification Code</label>
-        <input type="text" name="code" id="code"
-               class="form-control otp-input {% if form_errors.get('code') %}is-invalid{% endif %}"
-               placeholder="000000" maxlength="6" inputmode="numeric" autocomplete="one-time-code" autofocus required {{ field_attrs('code', form_errors.get('code')) }}>
+        <div class="visually-hidden">
+            <label class="form-label auth-code-label" for="code">Verification Code</label>
+        </div>
+        <div class="auth-code">
+            <div class="auth-code__slots" aria-hidden="true">
+                {% for _ in range(6) %}<span></span>{% endfor %}
+            </div>
+            <input type="text" name="code" id="code"
+                   class="form-control otp-input {% if form_errors.get('code') %}is-invalid{% endif %}"
+                   maxlength="6" inputmode="numeric" autocomplete="one-time-code" autofocus required {{ field_attrs('code', form_errors.get('code')) }}>
+        </div>
         {{ field_error('code', form_errors.get('code')) }}
     </div>
-    <button type="submit" class="btn btn-primary w-100">{{ 'Update Email' if submit_label == 'Update email' else submit_label }}</button>
+    <button type="submit" class="btn btn-primary btn-lg btn-auth w-100">{{ 'Update Email' if submit_label == 'Update email' else submit_label }} {{ icon('arrow-right') }}</button>
 </form>
 <div class="auth-resend auth-subtitle">
     Didn’t receive the code?
@@ -37,8 +42,7 @@
         <button type="submit" class="btn btn-link">Send New Code</button>
     </form>
 </div>
-<hr class="auth-separator">
-<a href="{{ back_url }}" class="btn btn-outline-secondary btn-sm w-100">{{ icon('arrow-left') }}Back</a>
+<a href="{{ back_url }}" class="btn btn-link auth-cancel">{{ icon('arrow-left') }}Back</a>
 {% endblock %}
 {% block extra_js %}
 <script nonce="{{ csp_nonce }}">

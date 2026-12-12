@@ -97,6 +97,13 @@
     .lp-nav__actions { margin-left: auto; }
   }
 
+  /* Leave the complete wordmark visible next to the theme and sign-in controls. */
+  @media (max-width: 24rem) {
+    .lp-nav__inner { gap: var(--space-1); padding-inline: var(--space-2); }
+    .lp-nav__actions { gap: var(--space-1); }
+    .lp-nav__actions .btn { padding-inline: var(--space-2); }
+  }
+
   /* ======================================================================
      Hero
      ====================================================================== */

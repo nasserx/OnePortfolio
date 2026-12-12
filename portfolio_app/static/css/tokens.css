@@ -1,10 +1,8 @@
 /* ==========================================================================
    OnePortfolio design tokens
 
-   The canonical colour roles are a direct CSS translation of the official
-   shadcn preset b1YmpWHpo (Nova / neutral / blue charts). OnePortfolio adds
-   only four financial roles. Shared and page CSS consume the canonical roles
-   directly; Bootstrap variables below form the sole compatibility bridge.
+   The approved design/ references define the presentation. Preserve Nova
+   role names so components, Bootstrap and canvas charts share one palette.
    ========================================================================== */
 
 @layer vendor, tokens, base, components, pages, utilities;
@@ -13,37 +11,41 @@
 
 @layer tokens {
   :root {
-    /* Typography: Geist is the single application face. */
+    /* Geist for controls and data, DM Serif Display for titles. */
     --font-sans: "Geist", ui-sans-serif, system-ui, -apple-system,
                  "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-    --font-heading: var(--font-sans);
+    --font-heading: "DM Serif Display", Georgia, serif;
+    --lime: oklch(0.912 0.166 123);
+    --pine: oklch(0.299 0.056 175);
+    --engraved-ink: oklch(1 0 0);
+    --engraved-muted: oklch(0.955 0.015 125);
+    --engraved-negative: oklch(0.835 0.112 22);
+    --engraved-rule: oklch(1 0 0 / 55%);
     --font-mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
 
     --text-2xs: 0.6875rem;
-    /* Compact application sizes; Nova roles use the approved weight adjustment. */
-    --text-xs: 0.6875rem;
-    --text-sm: 0.75rem;
-    --text-md: 0.8125rem;
-    --text-lg: 0.875rem;
-    --text-xl: 1rem;
-    --text-2xl: 1.125rem;
-    --text-display: clamp(1.75rem, 1.2rem + 2vw, 2.5rem);
-    --text-section: clamp(1.125rem, 0.95rem + 0.8vw, 1.5rem);
+    /* Shared responsive type scale. */
+    --text-xs: 0.8125rem;
+    --text-sm: 0.9375rem;
+    --text-md: 1rem;
+    --text-lg: 1.125rem;
+    --text-xl: 1.25rem;
+    --text-2xl: 1.5rem;
+    --text-display: clamp(2.5rem, 5vw, 4.875rem);
+    --text-section: clamp(1.625rem, 2.9vw, 2.875rem);
     --text-detail: 0.75rem;
-    --num-sm: 0.75rem;
-    --num-lg: 0.9375rem;
-    /* Primary Book Value keeps its original responsive display size. */
-    --num-hero: clamp(2rem, 1.2rem + 2.6vw, 3.25rem);
+    --num-sm: 0.875rem;
+    --num-lg: 1.125rem;
+    --num-hero: clamp(2.5rem, 5.6vw, 5.75rem);
     --num-display: clamp(1.375rem, 1rem + 1.2vw, 1.75rem);
-    --brand-font-size: 1.125rem;
+    --brand-font-size: clamp(1.25rem, 2.1vw, 2rem);
     /* Unitless CSS-pixel sizes for Chart.js, resolved again on each draw. */
     --chart-text-size: 11;
     --chart-value-size: 14;
-    /* Keep the shared token name; the approved common weight is now 550. */
-    --weight-semibold: 550;
+    --weight-semibold: 650;
     /* Common text weight for HTML, controls and canvas labels. */
-    --weight-body: var(--weight-semibold);
-    --weight-emphasis: var(--weight-semibold);
+    --weight-body: 400;
+    --weight-emphasis: 600;
     --leading-tight: 1.2;
     --leading-snug: 1.35;
     --leading-normal: 1.5;
@@ -73,18 +75,17 @@
     --radius-4xl: calc(var(--radius) * 2.6);
     --radius-pill: 9999px;
 
-    --control-h: 2rem;
-    --control-h-sm: 1.75rem;
-    --control-pad-x: 0.625rem;
-    --row-h: 2.5rem;
-    --cell-pad-y: 0.5rem;
+    --control-h: 2.875rem;
+    --control-h-sm: 2.25rem;
+    --control-pad-x: 1rem;
+    --row-h: 3.25rem;
+    --cell-pad-y: 0.75rem;
     --cell-pad-x: 0.5rem;
-    --card-pad: 1rem;
+    --card-pad: 1.5rem;
     --sidebar-w: 15rem;
-    --sidebar-w-collapsed: 4rem;
-    --page-max: 88rem;
-    --page-pad-x: 2rem;
-    --page-pad-y: 1.75rem;
+    --page-max: 100rem;
+    --page-pad-x: clamp(1rem, 3.125vw, 3rem);
+    --page-pad-y: clamp(1.25rem, 2.25vw, 2.25rem);
 
     --dur-1: 110ms;
     --dur-2: 180ms;
@@ -100,49 +101,49 @@
   }
 
   /* ----------------------------------------------------------------------
-     Official preset contract: light
+     OnePortfolio: light
      ---------------------------------------------------------------------- */
   :root {
     color-scheme: light;
-    --background: oklch(1 0 0);
-    --foreground: oklch(0.145 0 0);
-    --card: oklch(1 0 0);
-    --card-foreground: oklch(0.145 0 0);
-    --popover: oklch(1 0 0);
-    --popover-foreground: oklch(0.145 0 0);
-    --primary: oklch(0.205 0 0);
-    --primary-foreground: oklch(0.985 0 0);
-    --secondary: oklch(0.97 0 0);
-    --secondary-foreground: oklch(0.205 0 0);
-    --muted: oklch(0.97 0 0);
-    --muted-foreground: oklch(0.556 0 0);
-    --accent: oklch(0.97 0 0);
-    --accent-foreground: oklch(0.205 0 0);
+    --background: oklch(0.978 0.006 91);
+    --foreground: oklch(0.2 0.035 177);
+    --card: oklch(0.982 0.006 91);
+    --card-foreground: oklch(0.2 0.035 177);
+    --popover: oklch(0.988 0.005 91);
+    --popover-foreground: oklch(0.2 0.035 177);
+    --primary: oklch(0.299 0.056 175);
+    --primary-foreground: oklch(0.99 0.006 91);
+    --secondary: oklch(0.938 0.019 130);
+    --secondary-foreground: oklch(0.225 0.039 175);
+    --muted: oklch(0.95 0.009 105);
+    --muted-foreground: oklch(0.444 0.026 166);
+    --accent: oklch(0.938 0.095 122);
+    --accent-foreground: oklch(0.21 0.036 175);
     --destructive: oklch(0.577 0.245 27.325);
     --destructive-foreground: oklch(0.985 0 0);
-    --border: oklch(0.922 0 0);
-    --input: oklch(0.922 0 0);
-    --ring: oklch(0.708 0 0);
+    --border: oklch(0.807 0.013 92);
+    --input: oklch(0.652 0.014 104);
+    --ring: oklch(0.46 0.085 168);
 
-    --chart-1: oklch(0.809 0.105 251.813);
-    --chart-2: oklch(0.623 0.214 259.815);
-    --chart-3: oklch(0.546 0.245 262.881);
-    --chart-4: oklch(0.488 0.243 264.376);
-    --chart-5: oklch(0.424 0.199 265.638);
+    --chart-1: oklch(0.33 0.061 173);
+    --chart-2: oklch(0.912 0.166 123);
+    --chart-3: oklch(0.709 0.061 148);
+    --chart-4: oklch(0.59 0.08 195);
+    --chart-5: oklch(0.79 0.093 83);
 
-    --sidebar: oklch(0.985 0 0);
-    --sidebar-foreground: oklch(0.145 0 0);
-    --sidebar-primary: oklch(0.205 0 0);
-    --sidebar-primary-foreground: oklch(0.985 0 0);
-    --sidebar-accent: oklch(0.97 0 0);
-    --sidebar-accent-foreground: oklch(0.205 0 0);
-    --sidebar-border: oklch(0.922 0 0);
-    --sidebar-ring: oklch(0.708 0 0);
+    --sidebar: oklch(0.978 0.006 91);
+    --sidebar-foreground: oklch(0.2 0.035 177);
+    --sidebar-primary: oklch(0.299 0.056 175);
+    --sidebar-primary-foreground: oklch(0.99 0.006 91);
+    --sidebar-accent: oklch(0.938 0.095 122);
+    --sidebar-accent-foreground: oklch(0.21 0.036 175);
+    --sidebar-border: oklch(0.807 0.013 92);
+    --sidebar-ring: oklch(0.46 0.085 168);
 
     /* OnePortfolio financial extensions: actual financial values only. */
-    --financial-positive: oklch(0.527 0.154 150.069);
+    --financial-positive: oklch(0.46 0.122 132);
     --financial-negative: oklch(0.505 0.213 27.518);
-    --financial-income: oklch(0.488 0.243 264.376);
+    --financial-income: oklch(0.427 0.08 170);
     --financial-flat: var(--muted-foreground);
 
     /* Shared state roles derived from canonical preset roles. */
@@ -157,7 +158,7 @@
     --financial-negative-soft: color-mix(in oklab, var(--financial-negative) 12%, var(--popover));
     --financial-negative-line: color-mix(in oklab, var(--financial-negative) 32%, var(--popover));
     --focus-ring-soft: color-mix(in oklch, var(--ring) 50%, transparent);
-    --surface-ring: color-mix(in oklch, var(--foreground) 10%, transparent);
+    --surface-ring: var(--border);
     --muted-half: color-mix(in oklch, var(--muted) 50%, transparent);
     /* Nova does not prescribe selection or caret roles. OnePortfolio maps
        them directly to canonical preset pairs instead of adding a palette. */
@@ -177,7 +178,7 @@
     --tab-active-background: var(--background);
     --tab-active-border: transparent;
     --shadow-tab: 0 1px 3px 0 oklch(0 0 0 / 10%), 0 1px 2px -1px oklch(0 0 0 / 10%);
-    --bg-backdrop: oklch(0 0 0 / 10%);
+    --bg-backdrop: oklch(0.13 0.021 173 / 45%);
     --shadow-menu: 0 4px 6px -1px oklch(0 0 0 / 10%), 0 2px 4px -2px oklch(0 0 0 / 10%);
     --shadow-dialog: 0 10px 15px -3px oklch(0 0 0 / 12%), 0 4px 6px -4px oklch(0 0 0 / 12%);
     --select-caret: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3e%3cpath fill='none' stroke='%23737373' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M8 9l4-4l4 4m0 6l-4 4l-4-4'/%3e%3c/svg%3e");
@@ -188,41 +189,41 @@
   @media (prefers-color-scheme: dark) {
     :root:not([data-theme="light"]) {
       color-scheme: dark;
-      --background: oklch(0.145 0 0);
-      --foreground: oklch(0.805 0 0);
-      --card: oklch(0.205 0 0);
-      --card-foreground: oklch(0.805 0 0);
-      --popover: oklch(0.205 0 0);
-      --popover-foreground: oklch(0.805 0 0);
-      --primary: oklch(0.922 0 0);
-      --primary-foreground: oklch(0.205 0 0);
-      --secondary: oklch(0.269 0 0);
-      --secondary-foreground: oklch(0.805 0 0);
-      --muted: oklch(0.269 0 0);
-      --muted-foreground: oklch(0.708 0 0);
-      --accent: oklch(0.269 0 0);
-      --accent-foreground: oklch(0.805 0 0);
+      --background: oklch(0.181 0.023 174);
+      --foreground: oklch(0.95 0.012 100);
+      --card: oklch(0.233 0.027 174);
+      --card-foreground: oklch(0.95 0.012 100);
+      --popover: oklch(0.257 0.017 174);
+      --popover-foreground: oklch(0.95 0.012 100);
+      --primary: oklch(0.914 0.156 122);
+      --primary-foreground: oklch(0.203 0.033 175);
+      --secondary: oklch(0.308 0.034 170);
+      --secondary-foreground: oklch(0.95 0.012 100);
+      --muted: oklch(0.29 0.025 170);
+      --muted-foreground: oklch(0.798 0.022 146);
+      --accent: oklch(0.36 0.053 162);
+      --accent-foreground: oklch(0.958 0.039 120);
       --destructive: oklch(0.704 0.191 22.216);
       --destructive-foreground: oklch(0.145 0 0);
-      --border: oklch(1 0 0 / 10%);
-      --input: oklch(1 0 0 / 15%);
-      --ring: oklch(0.556 0 0);
-      --chart-1: oklch(0.809 0.105 251.813);
-      --chart-2: oklch(0.623 0.214 259.815);
-      --chart-3: oklch(0.546 0.245 262.881);
-      --chart-4: oklch(0.488 0.243 264.376);
-      --chart-5: oklch(0.424 0.199 265.638);
-      --sidebar: oklch(0.205 0 0);
-      --sidebar-foreground: oklch(0.805 0 0);
-      --sidebar-primary: oklch(0.488 0.243 264.376);
-      --sidebar-primary-foreground: oklch(0.88 0 0);
-      --sidebar-accent: oklch(0.269 0 0);
-      --sidebar-accent-foreground: oklch(0.805 0 0);
-      --sidebar-border: oklch(1 0 0 / 10%);
-      --sidebar-ring: oklch(0.556 0 0);
+      --border: oklch(0.397 0.027 164);
+      --input: oklch(0.574 0.03 156);
+      --ring: oklch(0.872 0.137 122);
+      --chart-1: oklch(0.63 0.106 175);
+      --chart-2: oklch(0.912 0.166 123);
+      --chart-3: oklch(0.709 0.061 148);
+      --chart-4: oklch(0.59 0.08 195);
+      --chart-5: oklch(0.79 0.093 83);
+      --sidebar: oklch(0.181 0.023 174);
+      --sidebar-foreground: oklch(0.95 0.012 100);
+      --sidebar-primary: oklch(0.914 0.156 122);
+      --sidebar-primary-foreground: oklch(0.203 0.033 175);
+      --sidebar-accent: oklch(0.36 0.053 162);
+      --sidebar-accent-foreground: oklch(0.958 0.039 120);
+      --sidebar-border: oklch(0.397 0.027 164);
+      --sidebar-ring: oklch(0.872 0.137 122);
       --financial-positive: oklch(0.792 0.209 151.711);
       --financial-negative: oklch(0.704 0.191 22.216);
-      --financial-income: oklch(0.707 0.165 254.624);
+      --financial-income: oklch(0.817 0.11 175);
       --financial-flat: var(--muted-foreground);
       --destructive-soft: color-mix(in oklch, var(--destructive) 20%, transparent);
       --destructive-soft-hover: color-mix(in oklch, var(--destructive) 30%, transparent);
@@ -238,48 +239,48 @@
       --tab-foreground: var(--muted-foreground);
       --tab-active-background: var(--control-background);
       --tab-active-border: var(--input);
-      --bg-backdrop: oklch(0 0 0 / 10%);
+      --bg-backdrop: oklch(0.13 0.021 173 / 45%);
       --select-caret: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3e%3cpath fill='none' stroke='%23a1a1aa' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M8 9l4-4l4 4m0 6l-4 4l-4-4'/%3e%3c/svg%3e");
     }
   }
 
   :root[data-theme="dark"] {
     color-scheme: dark;
-    --background: oklch(0.145 0 0);
-    --foreground: oklch(0.805 0 0);
-    --card: oklch(0.205 0 0);
-    --card-foreground: oklch(0.805 0 0);
-    --popover: oklch(0.205 0 0);
-    --popover-foreground: oklch(0.805 0 0);
-    --primary: oklch(0.922 0 0);
-    --primary-foreground: oklch(0.205 0 0);
-    --secondary: oklch(0.269 0 0);
-    --secondary-foreground: oklch(0.805 0 0);
-    --muted: oklch(0.269 0 0);
-    --muted-foreground: oklch(0.708 0 0);
-    --accent: oklch(0.269 0 0);
-    --accent-foreground: oklch(0.805 0 0);
+    --background: oklch(0.181 0.023 174);
+    --foreground: oklch(0.95 0.012 100);
+    --card: oklch(0.233 0.027 174);
+    --card-foreground: oklch(0.95 0.012 100);
+    --popover: oklch(0.257 0.017 174);
+    --popover-foreground: oklch(0.95 0.012 100);
+    --primary: oklch(0.914 0.156 122);
+    --primary-foreground: oklch(0.203 0.033 175);
+    --secondary: oklch(0.308 0.034 170);
+    --secondary-foreground: oklch(0.95 0.012 100);
+    --muted: oklch(0.29 0.025 170);
+    --muted-foreground: oklch(0.798 0.022 146);
+    --accent: oklch(0.36 0.053 162);
+    --accent-foreground: oklch(0.958 0.039 120);
     --destructive: oklch(0.704 0.191 22.216);
     --destructive-foreground: oklch(0.145 0 0);
-    --border: oklch(1 0 0 / 10%);
-    --input: oklch(1 0 0 / 15%);
-    --ring: oklch(0.556 0 0);
-    --chart-1: oklch(0.809 0.105 251.813);
-    --chart-2: oklch(0.623 0.214 259.815);
-    --chart-3: oklch(0.546 0.245 262.881);
-    --chart-4: oklch(0.488 0.243 264.376);
-    --chart-5: oklch(0.424 0.199 265.638);
-    --sidebar: oklch(0.205 0 0);
-    --sidebar-foreground: oklch(0.805 0 0);
-    --sidebar-primary: oklch(0.488 0.243 264.376);
-    --sidebar-primary-foreground: oklch(0.88 0 0);
-    --sidebar-accent: oklch(0.269 0 0);
-    --sidebar-accent-foreground: oklch(0.805 0 0);
-    --sidebar-border: oklch(1 0 0 / 10%);
-    --sidebar-ring: oklch(0.556 0 0);
+    --border: oklch(0.397 0.027 164);
+    --input: oklch(0.574 0.03 156);
+    --ring: oklch(0.872 0.137 122);
+    --chart-1: oklch(0.63 0.106 175);
+    --chart-2: oklch(0.912 0.166 123);
+    --chart-3: oklch(0.709 0.061 148);
+    --chart-4: oklch(0.59 0.08 195);
+    --chart-5: oklch(0.79 0.093 83);
+    --sidebar: oklch(0.181 0.023 174);
+    --sidebar-foreground: oklch(0.95 0.012 100);
+    --sidebar-primary: oklch(0.914 0.156 122);
+    --sidebar-primary-foreground: oklch(0.203 0.033 175);
+    --sidebar-accent: oklch(0.36 0.053 162);
+    --sidebar-accent-foreground: oklch(0.958 0.039 120);
+    --sidebar-border: oklch(0.397 0.027 164);
+    --sidebar-ring: oklch(0.872 0.137 122);
     --financial-positive: oklch(0.792 0.209 151.711);
     --financial-negative: oklch(0.704 0.191 22.216);
-    --financial-income: oklch(0.707 0.165 254.624);
+    --financial-income: oklch(0.817 0.11 175);
     --financial-flat: var(--muted-foreground);
     --destructive-soft: color-mix(in oklch, var(--destructive) 20%, transparent);
     --destructive-soft-hover: color-mix(in oklch, var(--destructive) 30%, transparent);
@@ -295,7 +296,7 @@
     --tab-foreground: var(--muted-foreground);
     --tab-active-background: var(--control-background);
     --tab-active-border: var(--input);
-    --bg-backdrop: oklch(0 0 0 / 10%);
+    --bg-backdrop: oklch(0.13 0.021 173 / 45%);
     --select-caret: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3e%3cpath fill='none' stroke='%23a1a1aa' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M8 9l4-4l4 4m0 6l-4 4l-4-4'/%3e%3c/svg%3e");
   }
 
@@ -361,51 +362,51 @@
     --bs-form-valid-border-color: var(--border);
 
     /* Bootstrap utilities require legacy comma-separated RGB triplets. */
-    --bs-body-bg-rgb: 255, 255, 255;
-    --bs-body-color-rgb: 10, 10, 10;
-    --bs-primary-rgb: 23, 23, 23;
+    --bs-body-bg-rgb: 249, 248, 244;
+    --bs-body-color-rgb: 2, 29, 24;
+    --bs-primary-rgb: 0, 55, 45;
     --bs-secondary-rgb: 115, 115, 115;
-    --bs-success-rgb: 23, 23, 23;
+    --bs-success-rgb: 0, 55, 45;
     --bs-danger-rgb: 231, 0, 11;
-    --bs-warning-rgb: 23, 23, 23;
-    --bs-info-rgb: 23, 23, 23;
+    --bs-warning-rgb: 0, 55, 45;
+    --bs-info-rgb: 0, 55, 45;
     --bs-light-rgb: 247, 247, 247;
-    --bs-dark-rgb: 23, 23, 23;
-    --bs-link-color-rgb: 23, 23, 23;
-    --bs-link-hover-color-rgb: 23, 23, 23;
+    --bs-dark-rgb: 0, 55, 45;
+    --bs-link-color-rgb: 0, 55, 45;
+    --bs-link-hover-color-rgb: 0, 55, 45;
     --bs-info-text-emphasis: var(--foreground);
   }
 
   @media (prefers-color-scheme: dark) {
     :root:not([data-theme="light"]) {
-      --bs-body-bg-rgb: 10, 10, 10;
-      --bs-body-color-rgb: 191, 191, 191;
-      --bs-primary-rgb: 229, 229, 229;
+      --bs-body-bg-rgb: 7, 22, 17;
+      --bs-body-color-rgb: 237, 240, 231;
+      --bs-primary-rgb: 208, 248, 112;
       --bs-secondary-rgb: 161, 161, 161;
-      --bs-success-rgb: 229, 229, 229;
+      --bs-success-rgb: 208, 248, 112;
       --bs-danger-rgb: 255, 100, 103;
-      --bs-warning-rgb: 229, 229, 229;
-      --bs-info-rgb: 229, 229, 229;
+      --bs-warning-rgb: 208, 248, 112;
+      --bs-info-rgb: 208, 248, 112;
       --bs-light-rgb: 40, 40, 40;
       --bs-dark-rgb: 250, 250, 250;
-      --bs-link-color-rgb: 229, 229, 229;
-      --bs-link-hover-color-rgb: 229, 229, 229;
+      --bs-link-color-rgb: 208, 248, 112;
+      --bs-link-hover-color-rgb: 208, 248, 112;
     }
   }
 
   :root[data-theme="dark"] {
-    --bs-body-bg-rgb: 10, 10, 10;
-    --bs-body-color-rgb: 191, 191, 191;
-    --bs-primary-rgb: 229, 229, 229;
+    --bs-body-bg-rgb: 7, 22, 17;
+    --bs-body-color-rgb: 237, 240, 231;
+    --bs-primary-rgb: 208, 248, 112;
     --bs-secondary-rgb: 161, 161, 161;
-    --bs-success-rgb: 229, 229, 229;
+    --bs-success-rgb: 208, 248, 112;
     --bs-danger-rgb: 255, 100, 103;
-    --bs-warning-rgb: 229, 229, 229;
-    --bs-info-rgb: 229, 229, 229;
+    --bs-warning-rgb: 208, 248, 112;
+    --bs-info-rgb: 208, 248, 112;
     --bs-light-rgb: 40, 40, 40;
     --bs-dark-rgb: 250, 250, 250;
-    --bs-link-color-rgb: 229, 229, 229;
-    --bs-link-hover-color-rgb: 229, 229, 229;
+    --bs-link-color-rgb: 208, 248, 112;
+    --bs-link-hover-color-rgb: 208, 248, 112;
   }
   /* Compact desktop metadata never becomes tiny mobile text. */
   @media (max-width: 47.999rem) {

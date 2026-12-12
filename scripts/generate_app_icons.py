@@ -1,7 +1,7 @@
 """Generate and validate OnePortfolio brand icon derivatives.
 
 ``portfolio_app/static/icons/favicon.svg`` is the single geometric source.
-The master contains three ascending bars and an arrow on a rounded tile.
+The master contains a folded numeral one on a rounded tile.
 This script derives light/dark SVG variants, ICO frames, and installed-app
 compositions from that same vector source. A small
 standard-library scanline renderer keeps generation independent of a browser
@@ -95,7 +95,7 @@ def inspect_svg_text(source: str, source_name: str) -> dict[str, object]:
     ]
     if len(marks) != 1 or not marks[0].tag.endswith("path"):
         raise IconValidationError(
-            f"{source_name} must contain exactly one growth-symbol path"
+            f"{source_name} must contain exactly one numeral path"
         )
     if len(backgrounds) != 1 or any(not item.tag.endswith("rect") for item in backgrounds):
         raise IconValidationError(f"{source_name} has an invalid icon background")
@@ -118,24 +118,15 @@ def inspect_svg_text(source: str, source_name: str) -> dict[str, object]:
             f"{source_name} must use evenodd fill for the brand mark"
         )
     contours = _path_contours(path_data)
-    if len(contours) != 3:
-        raise IconValidationError(
-            f"{source_name} must contain three separated ascending contours"
-        )
+    if len(contours) != 1 or contours[0][:-1] != [
+        (19, 20), (35, 10), (45, 10), (45, 46),
+        (35, 54), (28, 54), (28, 26), (19, 31),
+    ]:
+        raise IconValidationError(f"{source_name} has invalid folded numeral geometry")
     tile = backgrounds[0].attrib
     if any(tile.get(key) != value for key, value in
            {"x": "2", "y": "2", "width": "60", "height": "60", "rx": "14"}.items()):
         raise IconValidationError(f"{source_name} has incorrect tile bounds")
-    bounds = [(min(x for x, y in contour), min(y for x, y in contour),
-               max(x for x, y in contour), max(y for x, y in contour))
-              for contour in contours]
-    if not (bounds[0][1] > bounds[1][1] > bounds[2][1]
-            and {bound[3] for bound in bounds} == {52}
-            and bounds[0][2] < bounds[1][0]):
-        raise IconValidationError(f"{source_name} has invalid ascending-bar geometry")
-    # The arrowhead may overhang the middle bar, but the bodies must not touch.
-    if any(x <= bounds[1][2] for x, y in contours[2] if y >= bounds[1][1]):
-        raise IconValidationError(f"{source_name} closes the second bar gap")
     points = [point for contour in contours for point in contour]
     left, right = min(x for x, y in points), max(x for x, y in points)
     top, bottom = min(y for x, y in points), max(y for x, y in points)
@@ -191,7 +182,7 @@ def logo_component_text(master_text: str) -> str:
         if element.attrib.get("data-brand-mark") == BRAND_MARK_ATTRIBUTE
     ]
     if len(marks) != 1:
-        raise IconValidationError("Master SVG must contain one growth-symbol path")
+        raise IconValidationError("Master SVG must contain one numeral path")
     path_data = marks[0].attrib["d"]
     fill_rule = marks[0].attrib.get("fill-rule")
     if fill_rule != "evenodd":
@@ -209,22 +200,19 @@ def logo_component_text(master_text: str) -> str:
 {% set brand_logo_decorative = logo_decorative|default(true) %}
 <svg
     class="brand-logo{% if brand_logo_class %} {{ brand_logo_class }}{% endif %}"
-    viewBox="2 2 60 60"
+    viewBox="19 10 26 44"
     fill="currentColor"
     focusable="false"
     {% if brand_logo_decorative %}aria-hidden="true"{% else %}role="img" aria-label="{{ logo_alt|default('OnePortfolio') }}"{% endif %}
 >
-    __MASTER_TILE__
     <path class="brand-logo__symbol" fill-rule="__MASTER_FILL_RULE__" d="__MASTER_PATH__"></path>
+    <path fill="#649681" d="M19 20L28 26L19 31ZM28 45L45 35V46L35 54H28L38 46Z"/>
+    <path fill="#407361" d="M19 20L35 10H45L28 26ZM28 26L45 17V35L36 30Z"/>
+    <path fill="#285142" d="M28 26L35 19L36 30L28 35ZM28 45L38 46L28 54Z"/>
 </svg>
 """
-    background = next(item for item in root if item.attrib.get("data-brand-background"))
-    geometry = " ".join(f'{key}="{background.attrib[key]}"' for key in
-                        ("x", "y", "width", "height", "rx"))
-    tile = f'<rect {geometry}></rect>'
-    return template.replace("__MASTER_TILE__", tile).replace("__MASTER_FILL_RULE__", fill_rule).replace(
-        "__MASTER_PATH__",
-        path_data,
+    return template.replace("__MASTER_FILL_RULE__", fill_rule).replace(
+        "__MASTER_PATH__", path_data,
     )
 
 
@@ -669,7 +657,7 @@ def validate_png(
     expected_background: str = LIGHT_ICON_BACKGROUND,
     opaque: bool = False,
 ) -> dict[str, object]:
-    """Check the tile, each bar/arrow, and both separating gaps at actual size."""
+    """Check the numeral stem, shoulder and surrounding tile at actual size."""
     width, height, mode, pixels = decode_png(path)
     if (width, height, mode) != (expected_size, expected_size, "RGBA"):
         raise IconValidationError(f"{path.name} has unexpected dimensions or format")
@@ -690,19 +678,18 @@ def validate_png(
         return pixels[min(height - 1, int(y * height / 64)) * width
                       + min(width - 1, int(x * width / 64))]
 
-    # Interiors deliberately avoid antialiased outlines. The 3.5-unit gaps
-    # retain at least half tile coverage even at the 16px fallback size.
-    for x, y in ((18, 45), (30, 43), (45, 38), (45, 18)):
+    # Check the stem and shoulder away from antialiased edges.
+    for x, y in ((34, 44), (36, 34), (38, 18), (24, 22)):
         pixel = probe(x, y)
         if pixel[3] < 240 or max(abs(pixel[c] - artwork[c]) for c in range(3)) > 48:
-            raise IconValidationError(f"{path.name} loses bar/arrow at {(x, y)}")
-    for x, y in ((24, 45), (38, 45), (8, 30), (32, 57)):
+            raise IconValidationError(f"{path.name} loses numeral at {(x, y)}")
+    for x, y in ((22, 45), (50, 45), (8, 30), (32, 57)):
         pixel = probe(x, y)
         if pixel[3] < 240 or max(abs(pixel[c] - background[c]) for c in range(3)) > 128:
             raise IconValidationError(f"{path.name} loses gap/tile at {(x, y)}")
     return {
         "file": path.name, "size": f"{width}x{height}", "mode": mode,
-        "opaque": opaque, "bar_and_gap_probes": "passed",
+        "opaque": opaque, "numeral_and_tile_probes": "passed",
         "transparent_pixels": sum(pixel[3] == 0 for pixel in pixels),
     }
 

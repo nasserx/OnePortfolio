@@ -207,6 +207,7 @@
     // Layout is not settled during DOMContentLoaded inside a flex row, so
     // the initial thumb placement waits one frame for real geometry.
     window.requestAnimationFrame(function () { moveThumb(current); });
+    if (document.fonts) document.fonts.ready.then(function () { moveThumb(current); });
     window.addEventListener('resize', function () { moveThumb(current); });
   };
 

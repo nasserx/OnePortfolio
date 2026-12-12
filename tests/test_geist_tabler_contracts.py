@@ -26,7 +26,7 @@ def _sources(root, suffixes):
 def test_all_shells_load_geist_variable_range_for_intermediate_weights():
     expected = (
         'https://fonts.googleapis.com/css2?'
-        'family=Geist:wght@400..700&display=swap'
+        'family=DM+Serif+Display&family=Geist:wght@400..700&display=swap'
     )
     for name in ('base.html', 'auth_base.html', 'landing.html'):
         source = (TEMPLATES / name).read_text(encoding='utf-8')
@@ -35,7 +35,7 @@ def test_all_shells_load_geist_variable_range_for_intermediate_weights():
 
     tokens = TOKENS.read_text(encoding='utf-8')
     assert '--font-sans: "Geist", ui-sans-serif, system-ui' in tokens
-    assert '--font-heading: var(--font-sans);' in tokens
+    assert '--font-heading: "DM Serif Display", Georgia, serif;' in tokens
     assert '--bs-body-font-family: var(--font-sans);' in tokens
 
 
@@ -100,7 +100,7 @@ def test_sprite_symbols_are_unique_and_every_reference_resolves():
     assert references == set(symbols)
 
 
-def test_authenticated_sidebar_nav_icon_references_resolve_to_sprite_symbols(app):
+def test_authenticated_navigation_labels_controls_and_icons(app):
     with app.app_context():
         user = User(
             username='sidebar_icon_contract',
@@ -119,14 +119,19 @@ def test_authenticated_sidebar_nav_icon_references_resolve_to_sprite_symbols(app
     html = response.get_data(as_text=True)
     nav = re.search(r'<nav class="sidenav__nav">(.*?)</nav>', html, re.S)
     assert nav
+    assert html.count('data-nav-open-toggle') == 1
+    assert 'aria-controls="sidenav"' in html
+    assert 'data-sidebar-toggle' in html
+    assert 'data-palette-open' in html
+    assert 'class="mobile-header"' in html
 
     symbols = set(re.findall(
         r'<symbol id="(op-icon-[a-z0-9-]+)"',
         html,
     ))
     expected = {
-        'Overview': 'op-icon-dashboard',
-        'Portfolios': 'op-icon-wallet',
+        'Overview': 'op-icon-home',
+        'Portfolios': 'op-icon-stack',
         'Assets': 'op-icon-package',
     }
 
@@ -136,7 +141,8 @@ def test_authenticated_sidebar_nav_icon_references_resolve_to_sprite_symbols(app
             nav.group(1),
             re.S,
         )
-        assert link, f'missing rendered {label} sidebar item'
+        assert link, f'missing rendered {label} navigation item'
+        assert f'aria-label="{label}"' in link.group(0)  # accessible when collapsed
         reference = re.search(r'<use href="#([^"]+)"></use>', link.group(1))
         assert reference, f'missing rendered {label} icon reference'
         assert reference.group(1) == expected_symbol

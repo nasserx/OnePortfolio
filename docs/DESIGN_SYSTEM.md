@@ -1,5 +1,23 @@
 # OnePortfolio design system
 
+## Redesign foundations
+
+The approved desktop views in `design/` define the new visual direction.
+Use pine and ivory for primary surfaces, lime for prominent actions and sage
+for complementary data. The dark theme lifts the first chart color against
+its background. DM Serif Display is the display face. Geist remains the text
+and control face. Financial labels and values keep the existing server and
+browser formatters. The currency symbols in mockups are illustrative only.
+
+The app shell uses centered links on desktop and a drawer through 62rem.
+The search trigger, keyboard shortcut, saved compact preference, theme and
+account menu remain available. The shared numeral uses the master favicon
+silhouette with additional facets in the generated inline SVG.
+The previous Nova baseline below records the pre-redesign rules. The approved
+images supersede its typography, palette, dimensions and navigation.
+
+## Historical baseline
+
 OnePortfolio keeps its Flask/Jinja structure, financial workflows, and compact
 ledger character. Its visual source of truth is the official shadcn preset
 `b1YmpWHpo`: Nova style, neutral base and theme, blue charts, Tabler icons,

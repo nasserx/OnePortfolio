@@ -45,8 +45,11 @@ Annualized returns, TWR, MWR, XIRR and external valuations are not implemented.
 - Overview totals, portfolio summaries, assets page, and Overview allocation charts based on recorded data.
 - Multi-user accounts with per-user data scoping.
 - Passwordless email-code login, registration, and account settings.
-- Responsive UI with light and dark themes using the Nova design contract,
-  Geist typography, Tabler icons, and Bootstrap runtime behavior.
+- Responsive UI with light and dark themes using the approved references in
+  `design/`, DM Serif Display headings, Geist text, Tabler icons, and Bootstrap.
+  Desktop navigation can collapse to icons. On smaller screens the menu opens
+  a drawer. The command palette remains available via search or Ctrl+K.
+  Amounts retain their original formatting without currency symbols.
 
 ## Tech Stack
 

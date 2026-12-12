@@ -12,8 +12,8 @@
     <title>{% block title %}OnePortfolio{% endblock %}</title>
 
     {% include 'components/favicon_links.html' %}
-    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
-    <meta name="theme-color" content="#0a0a0a" media="(prefers-color-scheme: dark)">
+    <meta name="theme-color" content="#f9f8f4" media="(prefers-color-scheme: light)">
+    <meta name="theme-color" content="#071611" media="(prefers-color-scheme: dark)">
 
     <script nonce="{{ csp_nonce }}">
     (function () {
@@ -29,7 +29,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400..700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Geist:wght@400..700&display=swap" rel="stylesheet">
 
     <link rel="stylesheet" href="{{ url_for('static', filename='css/tokens.css', v=ASSET_VERSION) }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/base.css', v=ASSET_VERSION) }}">

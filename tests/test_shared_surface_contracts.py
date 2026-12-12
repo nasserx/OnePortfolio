@@ -45,7 +45,7 @@ def test_surface_consumers_are_declared_in_templates():
     macros = (TEMPLATES / 'macros' / 'ui.html').read_text(encoding='utf-8')
     auth = (TEMPLATES / 'auth_base.html').read_text(encoding='utf-8')
 
-    assert 'class="hero-figure surface-card"' in index
+    assert 'class="hero-figure surface-card surface-engraved"' in index
     assert 'class="card alloc-panel"' in index
     assert 'class="ledger surface-table"' in index
     assert 'portfolio-card surface-card' in portfolios

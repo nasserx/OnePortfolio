@@ -22,6 +22,7 @@
 
   .shell {
     display: flex;
+    flex-direction: column;
     min-height: 100dvh;
     background-color: var(--background);
   }
@@ -50,13 +51,13 @@
     transition: width var(--dur-3) var(--ease-out);
   }
 
-  :root[data-sidebar="collapsed"] .sidenav { width: var(--sidebar-w-collapsed); }
+  .mobile-header { display: none; }
 
   .sidenav__brand {
     display: flex;
     align-items: center;
     gap: var(--space-2);
-    height: 2.5rem;
+    height: 3rem;
     margin-bottom: var(--space-4);
     padding: 0 var(--space-2);
   }
@@ -226,60 +227,80 @@
 
   .userchip[aria-expanded="true"] .userchip__chevron { transform: rotate(180deg); }
 
-  /* ---- collapsed state -------------------------------------------------
-     Labels collapse to zero width rather than display:none so the
-     transition has something to animate.
-     -------------------------------------------------------------------- */
-  :root[data-sidebar="collapsed"] :is(
-    .brand__word,
-    .navlink__text,
-    .nav-search__label,
-    .userchip__name,
-    .userchip__chevron,
-    .nav-search .kbd
-  ) {
-    width: 0;
-    opacity: 0;
-    pointer-events: none;
+  /* Desktop uses the same links and preferences as the mobile drawer. */
+  @media (width > 62rem) {
+    .sidenav {
+      position: relative;
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+      width: 100%;
+      height: 4.375rem;
+      padding: 0 max(var(--page-pad-x), (100% - var(--page-max)) / 2 + var(--page-pad-x));
+      border: 0;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .sidenav__brand { margin: 0; padding: 0; justify-self: start; }
+    .sidenav__collapse { color: var(--muted-foreground); }
+    .sidenav__nav {
+      grid-area: 1 / 2;
+      flex-direction: row;
+      gap: clamp(0.5rem, 2vw, 2rem);
+      overflow: visible;
+    }
+    .navlink {
+      height: 3rem;
+      font-size: clamp(1rem, 1.36vw, 1.375rem);
+      color: var(--foreground);
+    }
+    .navlink .icon { width: 1.45em; height: 1.45em; stroke-width: 1.4; }
+    .navlink.active {
+      background: transparent;
+      color: var(--foreground);
+      font-weight: var(--weight-body);
+    }
+    .navlink__text { line-height: 2.8rem; border-bottom: 2px solid transparent; }
+    .navlink.active .navlink__text { border-color: currentColor; }
+    .nav-search {
+      grid-area: 1 / 3;
+      justify-self: end;
+      justify-content: center;
+      width: 2.75rem;
+      height: 2.75rem;
+      border: 0;
+      margin: 0 8.75rem 0 0;
+      padding: 0;
+      color: var(--foreground);
+    }
+    .nav-search__label, .nav-search .kbd, .userchip__name { display: none; }
+    .sidenav__footer {
+      grid-area: 1 / 3;
+      justify-self: end;
+      flex-direction: row-reverse;
+      padding: 0;
+      margin: 0;
+      border: 0;
+    }
+    .sidenav__footer .theme-toggle { width: 2.75rem; height: 2.75rem; }
+    .nav-search .icon, .theme-toggle .icon { width: 1.6rem; height: 1.6rem; }
+    .userchip { height: 3.5rem; padding-right: 0; }
+    .userchip__chevron { width: 1.375rem; height: 1.375rem; color: inherit; }
+    :root[data-sidebar="collapsed"] .navlink__text { display: none; }
+    :root[data-sidebar="collapsed"] .navlink.active { background-color: var(--accent); }
+    :root[data-sidebar="collapsed"] .navlink:is(:hover, :focus-visible)::after {
+      content: attr(data-label);
+      position: absolute;
+      top: 100%;
+      left: 50%;
+      translate: -50% 0;
+      padding: var(--space-2) var(--space-3);
+      background-color: var(--popover);
+      border-radius: var(--radius-md);
+      font-size: var(--text-sm);
+      box-shadow: var(--shadow-menu);
+    }
   }
-
-  :root[data-sidebar="collapsed"] :is(.navlink, .nav-search, .userchip) {
-    justify-content: center;
-    padding-inline: 0;
-  }
-
-  :root[data-sidebar="collapsed"] .sidenav__brand { justify-content: center; }
-  :root[data-sidebar="collapsed"] .sidenav__collapse { display: none; }
-  :root[data-sidebar="collapsed"] .nav-search { gap: 0; }
-  :root[data-sidebar="collapsed"] .sidenav__footer { flex-direction: column; }
-  :root[data-sidebar="collapsed"] .sidenav__user { width: 100%; flex: none; }
-
-  /* Collapsed rail reveals the label on hover, so the icons stay usable
-     without forcing the user to expand the panel. */
-  :root[data-sidebar="collapsed"] .navlink { position: relative; }
-
-  :root[data-sidebar="collapsed"] .navlink::after {
-    content: attr(data-label);
-    position: absolute;
-    left: calc(100% + var(--space-3));
-    top: 50%;
-    translate: 0 -50%;
-    z-index: var(--z-sidebar);
-    padding: var(--space-1) var(--space-2);
-    border: 1px solid var(--border);
-    border-radius: var(--radius-sm);
-    background-color: var(--popover);
-    box-shadow: var(--shadow-menu);
-    color: var(--foreground);
-    font-size: var(--text-xs);
-    white-space: nowrap;
-    opacity: 0;
-    pointer-events: none;
-    transition: opacity var(--dur-1) var(--ease-out);
-  }
-
-  :root[data-sidebar="collapsed"] .navlink:hover::after,
-  :root[data-sidebar="collapsed"] .navlink:focus-visible::after { opacity: 1; }
 
   /* ---- mobile drawer --------------------------------------------------- */
   .shell__backdrop {
@@ -325,25 +346,16 @@
       visibility: visible;
     }
 
-    /* On mobile the drawer is always full-width, so collapsed rules must
-       not leak in from a desktop session's stored preference. */
-    :root[data-sidebar="collapsed"] .sidenav { width: min(17rem, 84vw); }
-
-    :root[data-sidebar="collapsed"] :is(
-      .brand__word, .navlink__text, .nav-search__label,
-      .userchip__name, .userchip__chevron
-    ) {
-      width: auto;
-      opacity: 1;
-      pointer-events: auto;
+    .sidenav__collapse { display: none !important; }
+    .mobile-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: var(--space-2) var(--page-pad-x);
+      border-bottom: 1px solid var(--border);
     }
-
-    :root[data-sidebar="collapsed"] :is(.navlink, .nav-search, .userchip) {
-      justify-content: flex-start;
-      padding-inline: var(--space-3);
-    }
-
-    :root[data-sidebar="collapsed"] .sidenav__brand { justify-content: flex-start; }
+    .sidenav__user .userchip { width: 100%; }
+    .sidenav__user .dropdown-menu { inset-inline-start: 0; }
   }
 
   /* ======================================================================
@@ -470,9 +482,18 @@
     min-width: 0;
   }
 
+  .page__actions .btn-primary {
+    font-size: clamp(1rem, 1.35vw, 1.25rem);
+    padding-inline: clamp(0.75rem, 1.65vw, 1.5rem);
+    --btn-bg: var(--lime);
+    --btn-fg: var(--pine);
+    --btn-bg-hover: color-mix(in oklab, var(--lime) 85%, white);
+  }
+
   .page__title {
-    font-size: var(--text-2xl);
-    font-weight: var(--weight-emphasis);
+    font-size: var(--text-display);
+    line-height: 1.08;
+    font-weight: var(--weight-body);
     letter-spacing: -0.02em;
   }
 
@@ -523,26 +544,34 @@
     padding: var(--space-6);
   }
 
+  .hero-figure.surface-engraved {
+    padding-bottom: clamp(5rem, 8vw, 8rem);
+  }
+
   /* The card stretches to match the allocation panel, so it always has slack
      to place. It goes below the headline group, never above it: a label that
      starts at the top edge reads as the card's title, which is what it is.
      Centring the group instead left a dead band above "Book value" and made
      the card look unfinished. */
   .hero-figure__label {
+    font-family: var(--font-sans);
     display: flex;
     align-items: center;
     gap: var(--space-2);
     margin: 0;
     color: var(--card-foreground);
-    font-size: var(--text-lg);
+    font-size: clamp(1.25rem, 2vw, 2rem);
     font-weight: var(--weight-emphasis);
   }
 
   .hero-figure__value {
+    white-space: normal;
+    font-family: var(--font-heading);
+    overflow-wrap: anywhere;
     margin-top: var(--space-2);
     color: var(--foreground);
     font-size: var(--num-hero);
-    font-weight: var(--weight-emphasis);
+    font-weight: var(--weight-body);
     line-height: 1.05;
     letter-spacing: -0.03em;
   }
@@ -554,7 +583,7 @@
     flex-wrap: wrap;
     margin-top: var(--space-3);
     color: var(--muted-foreground);
-    font-size: var(--text-xs);
+    font-size: var(--text-md);
     line-height: 1.45;
   }
 
@@ -565,14 +594,14 @@
   }
 
   .hero-figure__return-value {
-    font-size: 0.75rem;
+    font-size: var(--text-lg);
     font-weight: var(--weight-body);
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
   }
 
   .hero-figure__pnl-value {
-    font-size: 0.75rem;
+    font-size: var(--text-lg);
     font-weight: var(--weight-emphasis);
     max-width: 100%;
     overflow-wrap: anywhere;
@@ -626,6 +655,7 @@
   }
 
   /* ---- allocation panel ------------------------------------------------ */
+  .alloc-panel .card-header { flex-wrap: wrap; }
   .alloc-panel { display: flex; flex-direction: column; }
 
   .alloc-panel__body {
@@ -692,10 +722,12 @@
       flex-direction: column;
     }
 
-    .alloc-panel .segmented { display: flex; }
+    .alloc-panel .segmented { display: flex; height: auto; }
 
     .alloc-panel .segmented__option {
       flex: 1 1 50%;
+      white-space: normal;
+      min-height: 2.75rem;
       padding-inline: var(--space-2);
     }
   }

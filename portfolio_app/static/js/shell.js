@@ -129,6 +129,8 @@
     var root = document.documentElement;
 
     document.querySelectorAll('[data-sidebar-toggle]').forEach(function (button) {
+      button.setAttribute('aria-label', root.getAttribute('data-sidebar') === 'collapsed'
+        ? 'Expand navigation' : 'Collapse navigation');
       button.addEventListener('click', function () {
         var next = root.getAttribute('data-sidebar') === 'collapsed' ? 'expanded' : 'collapsed';
         root.setAttribute('data-sidebar', next);

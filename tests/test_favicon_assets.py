@@ -120,7 +120,7 @@ def test_brand_component_uses_one_neutral_current_color_mark(app):
     assert logos == [
         {
             "class": "brand-logo",
-            "viewbox": "2 2 60 60",
+            "viewbox": "19 10 26 44",
             "fill": "currentColor",
             "focusable": "false",
             "aria-hidden": "true",
@@ -143,7 +143,7 @@ def test_brand_component_honours_class_and_accessibility_overrides(app):
 
     assert logos == [{
         'class': 'brand-logo auth-logo',
-        'viewbox': '2 2 60 60',
+        'viewbox': '19 10 26 44',
         'fill': 'currentColor',
         'focusable': 'false',
         'role': 'img',
@@ -160,9 +160,10 @@ def test_every_brand_surface_uses_the_same_shared_mark(app):
     with app.test_request_context("/"):
         rendered.append(render_template("base.html"))
 
-    for html in rendered:
+    for html, expected in zip(rendered, (1, 1, 2)):
         logos = _brand_logos(html)
-        assert len(logos) == 1
+        assert len(logos) == expected
+        assert all(logo == logos[0] for logo in logos)
         assert logos[0]['class'].split()[0] == 'brand-logo'
 
     # Variant selection is a styling concern; no template may hard-code it.
@@ -190,14 +191,14 @@ def test_brand_assets_and_metadata_follow_neutral_theme_policy():
         assert not re.search(r'#(?:6A55E8|5B45E8|9D88FF)', source, re.IGNORECASE)
 
     manifest = json.loads((icon_root / 'site.webmanifest').read_text(encoding='utf-8'))
-    assert manifest['theme_color'] == '#171717'
-    assert manifest['background_color'] == '#ffffff'
+    assert manifest['theme_color'] == '#00372d'
+    assert manifest['background_color'] == '#f9f8f4'
     assert {icon['purpose'] for icon in manifest['icons']} == {'any'}
 
     for name in ('base.html', 'auth_base.html', 'landing.html'):
         source = Path('portfolio_app/templates', name).read_text(encoding='utf-8')
-        assert '<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">' in source
-        assert '<meta name="theme-color" content="#0a0a0a" media="(prefers-color-scheme: dark)">' in source
+        assert '<meta name="theme-color" content="#f9f8f4" media="(prefers-color-scheme: light)">' in source
+        assert '<meta name="theme-color" content="#071611" media="(prefers-color-scheme: dark)">' in source
 
 
 def test_platform_links_and_manifest_assets_are_versioned_and_served(app):

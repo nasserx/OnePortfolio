@@ -1,4 +1,4 @@
-"""Static conformance checks for the b1YmpWHpo Flask foundation."""
+"""Static contracts for the approved redesign and shared Nova roles."""
 
 import re
 from pathlib import Path
@@ -13,67 +13,71 @@ COMPONENTS_PATH = Path('portfolio_app/static/css/components.css')
 CSS_PATHS = tuple(Path('portfolio_app/static/css').glob('*.css'))
 
 LIGHT = {
-    'background': 'oklch(1 0 0)',
-    'foreground': 'oklch(0.145 0 0)',
-    'card': 'oklch(1 0 0)',
-    'card-foreground': 'oklch(0.145 0 0)',
-    'popover': 'oklch(1 0 0)',
-    'popover-foreground': 'oklch(0.145 0 0)',
-    'primary': 'oklch(0.205 0 0)',
-    'primary-foreground': 'oklch(0.985 0 0)',
-    'secondary': 'oklch(0.97 0 0)',
-    'secondary-foreground': 'oklch(0.205 0 0)',
-    'muted': 'oklch(0.97 0 0)',
-    'muted-foreground': 'oklch(0.556 0 0)',
-    'accent': 'oklch(0.97 0 0)',
-    'accent-foreground': 'oklch(0.205 0 0)',
+    'accent': 'oklch(0.938 0.095 122)',
+    'accent-foreground': 'oklch(0.21 0.036 175)',
+    'background': 'oklch(0.978 0.006 91)',
+    'border': 'oklch(0.807 0.013 92)',
+    'card': 'oklch(0.982 0.006 91)',
+    'card-foreground': 'oklch(0.2 0.035 177)',
+    'chart-1': 'oklch(0.33 0.061 173)',
+    'chart-2': 'oklch(0.912 0.166 123)',
+    'chart-3': 'oklch(0.709 0.061 148)',
+    'chart-4': 'oklch(0.59 0.08 195)',
+    'chart-5': 'oklch(0.79 0.093 83)',
     'destructive': 'oklch(0.577 0.245 27.325)',
-    'border': 'oklch(0.922 0 0)',
-    'input': 'oklch(0.922 0 0)',
-    'ring': 'oklch(0.708 0 0)',
-    'chart-1': 'oklch(0.809 0.105 251.813)',
-    'chart-2': 'oklch(0.623 0.214 259.815)',
-    'chart-3': 'oklch(0.546 0.245 262.881)',
-    'chart-4': 'oklch(0.488 0.243 264.376)',
-    'chart-5': 'oklch(0.424 0.199 265.638)',
-    'sidebar': 'oklch(0.985 0 0)',
-    'sidebar-foreground': 'oklch(0.145 0 0)',
-    'sidebar-primary': 'oklch(0.205 0 0)',
-    'sidebar-primary-foreground': 'oklch(0.985 0 0)',
-    'sidebar-accent': 'oklch(0.97 0 0)',
-    'sidebar-accent-foreground': 'oklch(0.205 0 0)',
-    'sidebar-border': 'oklch(0.922 0 0)',
-    'sidebar-ring': 'oklch(0.708 0 0)',
+    'foreground': 'oklch(0.2 0.035 177)',
+    'input': 'oklch(0.652 0.014 104)',
+    'muted': 'oklch(0.95 0.009 105)',
+    'muted-foreground': 'oklch(0.444 0.026 166)',
+    'popover': 'oklch(0.988 0.005 91)',
+    'popover-foreground': 'oklch(0.2 0.035 177)',
+    'primary': 'oklch(0.299 0.056 175)',
+    'primary-foreground': 'oklch(0.99 0.006 91)',
+    'ring': 'oklch(0.46 0.085 168)',
+    'secondary': 'oklch(0.938 0.019 130)',
+    'secondary-foreground': 'oklch(0.225 0.039 175)',
+    'sidebar': 'oklch(0.978 0.006 91)',
+    'sidebar-accent': 'oklch(0.938 0.095 122)',
+    'sidebar-accent-foreground': 'oklch(0.21 0.036 175)',
+    'sidebar-border': 'oklch(0.807 0.013 92)',
+    'sidebar-foreground': 'oklch(0.2 0.035 177)',
+    'sidebar-primary': 'oklch(0.299 0.056 175)',
+    'sidebar-primary-foreground': 'oklch(0.99 0.006 91)',
+    'sidebar-ring': 'oklch(0.46 0.085 168)',
 }
 
 DARK = {
-    **LIGHT,
-    'background': 'oklch(0.145 0 0)',
-    'foreground': 'oklch(0.805 0 0)',
-    'card': 'oklch(0.205 0 0)',
-    'card-foreground': 'oklch(0.805 0 0)',
-    'popover': 'oklch(0.205 0 0)',
-    'popover-foreground': 'oklch(0.805 0 0)',
-    'primary': 'oklch(0.922 0 0)',
-    'primary-foreground': 'oklch(0.205 0 0)',
-    'secondary': 'oklch(0.269 0 0)',
-    'secondary-foreground': 'oklch(0.805 0 0)',
-    'muted': 'oklch(0.269 0 0)',
-    'muted-foreground': 'oklch(0.708 0 0)',
-    'accent': 'oklch(0.269 0 0)',
-    'accent-foreground': 'oklch(0.805 0 0)',
+    'accent': 'oklch(0.36 0.053 162)',
+    'accent-foreground': 'oklch(0.958 0.039 120)',
+    'background': 'oklch(0.181 0.023 174)',
+    'border': 'oklch(0.397 0.027 164)',
+    'card': 'oklch(0.233 0.027 174)',
+    'card-foreground': 'oklch(0.95 0.012 100)',
+    'chart-1': 'oklch(0.63 0.106 175)',
+    'chart-2': 'oklch(0.912 0.166 123)',
+    'chart-3': 'oklch(0.709 0.061 148)',
+    'chart-4': 'oklch(0.59 0.08 195)',
+    'chart-5': 'oklch(0.79 0.093 83)',
     'destructive': 'oklch(0.704 0.191 22.216)',
-    'border': 'oklch(1 0 0 / 10%)',
-    'input': 'oklch(1 0 0 / 15%)',
-    'ring': 'oklch(0.556 0 0)',
-    'sidebar': 'oklch(0.205 0 0)',
-    'sidebar-foreground': 'oklch(0.805 0 0)',
-    'sidebar-primary': 'oklch(0.488 0.243 264.376)',
-    'sidebar-primary-foreground': 'oklch(0.88 0 0)',
-    'sidebar-accent': 'oklch(0.269 0 0)',
-    'sidebar-accent-foreground': 'oklch(0.805 0 0)',
-    'sidebar-border': 'oklch(1 0 0 / 10%)',
-    'sidebar-ring': 'oklch(0.556 0 0)',
+    'foreground': 'oklch(0.95 0.012 100)',
+    'input': 'oklch(0.574 0.03 156)',
+    'muted': 'oklch(0.29 0.025 170)',
+    'muted-foreground': 'oklch(0.798 0.022 146)',
+    'popover': 'oklch(0.257 0.017 174)',
+    'popover-foreground': 'oklch(0.95 0.012 100)',
+    'primary': 'oklch(0.914 0.156 122)',
+    'primary-foreground': 'oklch(0.203 0.033 175)',
+    'ring': 'oklch(0.872 0.137 122)',
+    'secondary': 'oklch(0.308 0.034 170)',
+    'secondary-foreground': 'oklch(0.95 0.012 100)',
+    'sidebar': 'oklch(0.181 0.023 174)',
+    'sidebar-accent': 'oklch(0.36 0.053 162)',
+    'sidebar-accent-foreground': 'oklch(0.958 0.039 120)',
+    'sidebar-border': 'oklch(0.397 0.027 164)',
+    'sidebar-foreground': 'oklch(0.95 0.012 100)',
+    'sidebar-primary': 'oklch(0.914 0.156 122)',
+    'sidebar-primary-foreground': 'oklch(0.203 0.033 175)',
+    'sidebar-ring': 'oklch(0.872 0.137 122)',
 }
 
 
@@ -117,10 +121,10 @@ def test_application_has_one_fixed_density_and_no_preference_runtime(tokens_css)
         assert obsolete not in combined_runtime
 
     declared = theme_tokens(tokens_css, 'light')
-    assert declared['control-h'] == '2rem'
-    assert declared['row-h'] == '2.5rem'
-    assert declared['cell-pad-y'] == '0.5rem'
-    assert declared['card-pad'] == '1rem'
+    assert declared['control-h'] == '2.875rem'
+    assert declared['row-h'] == '3.25rem'
+    assert declared['cell-pad-y'] == '0.75rem'
+    assert declared['card-pad'] == '1.5rem'
     assert "localStorage.getItem('op:theme')" in base_template
     assert "theme: 'op:theme'" in shell
     assert 'function readStored' not in shell
@@ -174,8 +178,10 @@ def test_all_chart_consumers_use_the_official_five_roles(tokens_css):
     light = theme_tokens(tokens_css, 'light')
     dark = theme_tokens(tokens_css, 'dark')
     assert '--portfolio-chart-' not in tokens_css
-    assert [light[f'chart-{i}'] for i in range(1, 6)] == [
-        dark[f'chart-{i}'] for i in range(1, 6)
+    # Lift pine against the dark card while retaining the four other swatches.
+    assert light['chart-1'] != dark['chart-1']
+    assert [light[f'chart-{i}'] for i in range(2, 6)] == [
+        dark[f'chart-{i}'] for i in range(2, 6)
     ]
 
     allowed = ('allocation-legend', 'swatch')
@@ -243,8 +249,8 @@ def test_icon_sprite_has_unique_consumed_symbols_and_live_aliases():
     symbols = re.findall(r'id="op-icon-([^"]+)"', sprite)
     assert len(symbols) == len(set(symbols))
     assert set(symbols) == {
-        'dashboard', 'wallet', 'package', 'search', 'chevron-left',
-        'chevron-up', 'chevron-right', 'chevron-down', 'settings', 'logout',
+        'home', 'wallet', 'package', 'search', 'chevron-left',
+        'stack', 'chevron-right', 'chevron-down', 'settings', 'logout',
         'moon', 'sun', 'menu', 'x',
         'circle-check', 'alert-circle', 'alert-triangle', 'info-circle',
         'arrow-up-right', 'arrow-right', 'plus',

@@ -81,7 +81,8 @@ def test_chart_switcher_is_the_shared_neutral_segmented_control():
     selected = _rule(COMPONENTS, '.segmented__option[aria-selected="true"]')
     contract = track + option + selected
     assert 'background-color: var(--muted)' in track
-    assert 'color: var(--foreground)' in selected
+    assert 'color: var(--primary-foreground)' in selected
+    assert 'background-color: var(--primary)' in _rule(COMPONENTS, '.segmented__thumb')
     assert not re.search(r'--financial-|--(?:portfolio-)?chart-', contract)
 
 

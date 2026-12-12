@@ -30,7 +30,7 @@ def rule(css, selector):
 def test_roles_do_not_conflate_titles_headers_and_descriptions():
     # Colour-token helpers flatten :root blocks; typography has a separate
     # responsive override, tested explicitly in the Phase 4 size contract.
-    assert re.search(r'--text-sm:\s*([^;]+)', TOKENS)[1] == '0.75rem'
+    assert re.search(r'--text-sm:\s*([^;]+)', TOKENS)[1] == '0.9375rem'
     for source, selector, color in (
         (CSS, '.panel__title', 'card-foreground'),
         (CSS, '.table thead th', 'foreground'),
@@ -112,8 +112,8 @@ def test_record_actions_reserve_space_and_reveal_on_hover_focus_or_touch():
 def test_dialog_alert_and_empty_recipes_keep_distinct_surface_and_type_roles():
     assert 'border-bottom: 0' in rule(CSS, '.modal-header')
     title = rule(CSS, '.modal-title')
-    assert 'font-size: var(--text-lg)' in title
-    assert 'font-weight: var(--weight-emphasis)' in title
+    assert 'font-size: var(--text-section)' in title
+    assert 'font-weight: var(--weight-body)' in title
     assert 'var(--muted-half)' in rule(CSS, '.modal-footer')
     assert 'column-reverse' in CSS
     assert 'min-height: 0' in rule(CSS, '.modal-dialog-scrollable .modal-content > form')

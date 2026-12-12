@@ -134,10 +134,10 @@ def test_book_value_pnl_value_sizes_preserve_label_size_and_wrapping():
     assert '.hero-figure__pnl-label' not in css
     block = css.split('.hero-figure__realized {', 1)[1].split('}', 1)[0]
     assert 'flex-wrap: wrap' in block
-    assert 'font-size: var(--text-xs)' in block
+    assert 'font-size: var(--text-md)' in block
     for selector in ('.hero-figure__pnl-value', '.hero-figure__return-value'):
         value_rule = css.split(selector + ' {', 1)[1].split('}', 1)[0]
-        assert 'font-size: 0.75rem;' in value_rule
+        assert 'font-size: var(--text-lg);' in value_rule
     assert re.search(
         r'@media \(max-width: 47\.999rem\)\s*\{\s*'
         r'\.hero-figure__pnl-value,\s*\.hero-figure__return-value\s*'

@@ -31,6 +31,13 @@ The ring counts portfolios in scope, including those grouped into a single
 slice. Legend totals refer to the current chart basis. The ledger retains
 dividends, returns and asset links alongside cash and net contributions.
 
+Portfolios (views 08–10) shows book value on each card. Open cards reveal
+their own contributions, cash, cost basis and funding history, newest first.
+The first portfolio opens by default. Multiple histories can remain open.
+The funding switch carries the draft to the chosen operation's original form.
+Transfers show the source's current cash when creating a transfer. The server
+still checks the full history for the transaction date and both portfolios.
+
 The previous Nova baseline below records the pre-redesign rules. The approved
 images supersede its typography, palette, dimensions and navigation.
 

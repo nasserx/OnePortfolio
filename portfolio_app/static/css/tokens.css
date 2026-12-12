@@ -16,6 +16,7 @@
                  "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
     --font-heading: "DM Serif Display", Georgia, serif;
     --lime: oklch(0.912 0.166 123);
+    --sage: oklch(0.766 0.052 146);
     --pine: oklch(0.299 0.056 175);
     --engraved-ink: oklch(1 0 0);
     --engraved-muted: oklch(0.955 0.015 125);

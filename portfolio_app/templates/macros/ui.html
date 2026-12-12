@@ -122,9 +122,9 @@
   Compact summary metrics live inside the disclosure button. Formula help is
   intentionally limited to the Overview, not these dense summary strips.
 #}
-{%- macro metric(label) -%}
+{%- macro metric(label, visible=false) -%}
   <span class="metric">
-    <span class="metric__label visually-hidden">{{ label }}</span>
+    <span class="metric__label{% if not visible %} visually-hidden{% endif %}">{{ label }}</span>
     <span class="metric__value">{{ caller() }}</span>
   </span>
 {%- endmacro -%}

@@ -83,8 +83,8 @@ def test_concise_page_vocabulary_is_separate_from_precise_domain_names(ledger, a
         assert '>Realized P&amp;L</th>' in html
     elif url == '/portfolios/':
         assert 'Return' not in page.labels
-    if url == '/portfolios/':
-        assert 'Book Value' not in page.labels
+        assert 'Book Value' in page.labels
+        assert '1,025.00' in page.labels
         assert '1,000.00' in page.labels
         assert '925.00' in page.labels
         assert '100.00' in page.labels

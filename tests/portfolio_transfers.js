@@ -27,6 +27,7 @@ const document = {
 };
 const source = document.getElementById('transfer_source_portfolio_id');
 source.options = [option('', 'Select Portfolio'), option('7', 'ETFs'), option('8', 'Crypto'), option('9', 'Stocks')];
+source.options[1].dataset = {cash: '9,000.00', fullCash: '9,000.00'};
 const destination = document.getElementById('transfer_destination_portfolio_id');
 const context = vm.createContext({document, Date, window: {
     OnePortfolioNumeric: {restoreValue(field, value) { field.value = value; }},
@@ -44,6 +45,8 @@ action('create', {source_portfolio_id: 7});
 equal(document.getElementById('transferForm').action, '/portfolios/transfers/add');
 equal(source.value, '7');
 equal(source.disabled, true);
+equal(document.getElementById('transfer_cash').hidden, false);
+equal(document.getElementById('transfer_cash_value').textContent, '9,000.00');
 equal(document.getElementById('transfer_source_picker').hidden, true);
 equal(document.getElementById('transfer_source_context').hidden, false);
 equal(document.getElementById('transfer_context_source').value, '7');
@@ -61,6 +64,7 @@ equal(document.getElementById('transfer_date').value, '2024-01-02');
 equal(document.getElementById('transfer_notes').value, 'exact notes');
 equal(document.getElementById('transferModalTitle').textContent, 'Edit Transfer');
 equal(source.disabled, false);
+equal(document.getElementById('transfer_cash').hidden, true);
 equal(document.getElementById('transfer_context_source').disabled, true);
 equal(document.getElementById('transfer_source_picker').hidden, false);
 equal(document.getElementById('transfer_source_context').hidden, true);

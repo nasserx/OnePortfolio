@@ -59,11 +59,41 @@ def test_dotted_and_underscored_assets_open_their_own_records(summary_client, ap
         assert target is panel
 
 
+def test_portfolio_cards_link_to_their_own_metrics_and_funding_history(summary_client):
+    response = summary_client.get('/portfolios/')
+    assert response.status_code == 200
+    doc = Document(response.get_data(as_text=True)).root
+    main, = doc.by_class('shell__main')
+    assert 'sticky-page-toolbar' in main.attrs['class'].split()
+    deck, = main.by_class('portfolio-deck')
+    assert deck.attrs['role'] == 'list'
+    cards = deck.by_class('portfolio-card')
+    assert len(cards) == 2
+    for card in cards:
+        assert card.attrs['role'] == 'listitem'
+        toggle, = card.by_class('portfolio-card__toggle')
+        assert toggle.tag == 'button' and toggle.attrs['aria-expanded'] == 'false'
+        name, = toggle.by_class('portfolio-card__name')
+        assert name.attrs['title'] == name.text
+        assert toggle.by_class('portfolio-card__value')[0].text == '1,000.00'
+        assert card.by_class('action-menu__trigger') and not toggle.by_class('action-menu__trigger')
+        panel, = main.find(lambda n: n.attrs.get('id') == toggle.attrs['aria-controls'])
+        assert 'hidden' in panel.attrs
+        assert panel.find(lambda n: n.tag == 'h2')[0].text == name.text
+        assert [n.text for n in panel.by_class('metric__label')] == ['Net Contributions', 'Cash', 'Cost Basis']
+        assert [n.text.strip() for n in panel.by_class('metric__value')] == ['1,000.00', '987.50', '12.50']
+        assert 'Entries 1' in panel.by_class('funding-title')[0].text
+        tools, = panel.by_class('portfolio-tools')
+        for action in ('deposit', 'withdraw'):
+            button, = tools.by_class(f'js-{action}-funds-btn')
+            assert button.attrs['data-portfolio-id'] == toggle.attrs['data-disclosure']
+        assert panel.find(lambda n: n.tag == 'table')
+        assert all(n.attrs['scope'] == 'col' for n in panel.find(lambda n: n.tag == 'th'))
+
+
 @pytest.mark.parametrize('url,kind,identity,labels,values', [
     ('/transactions/', 'assets', 'Asset', ['Entries', 'Purchase Cost', 'Quantity', 'Avg. Cost', 'Cumulative P&L', 'Return', 'Dividends'],
      ['1', '12.50', '1.25', '10.00', '0.00', '0.00%', '0.00']),
-    ('/portfolios/', 'portfolios', 'Portfolio', ['Entries', 'Net Contributions', 'Cash', 'Cost Basis'],
-     ['1', '1,000.00', '987.50', '12.50']),
 ])
 def test_one_header_with_labelled_values_and_unchanged_controls(summary_client, url, kind, identity, labels, values):
     response = summary_client.get(url)
@@ -231,7 +261,8 @@ def test_all_groups_and_records_are_rendered_without_pagination(summary_client, 
         assert 'pagination-bar' not in html and 'PAGE_SIZE' not in html
         counts = []
         for group in groups:
-            panel, = group.by_class('disclosure__panel')
+            button, = group.find(lambda n: 'data-disclosure' in n.attrs)
+            panel, = doc.find(lambda n: n.attrs.get('id') == button.attrs['aria-controls'])
             assert 'hidden' in panel.attrs  # Unlimited rows do not force expansion.
             for body in panel.find(lambda n: n.tag == 'tbody'):
                 rows = body.find(lambda n: n.tag == 'tr')
@@ -257,7 +288,8 @@ def test_empty_expanded_content_retains_inline_feedback_and_disclosure(app, url)
     doc = Document(response.get_data(as_text=True)).root
     row, = doc.by_class('disclosure__item')
     assert 'surface-card' in row.attrs['class']
-    panel, = row.by_class('disclosure__panel')
+    button, = row.find(lambda n: 'data-disclosure' in n.attrs)
+    panel, = doc.find(lambda n: n.attrs.get('id') == button.attrs['aria-controls'])
     assert 'hidden' in panel.attrs
     empty, = panel.by_class('inline-empty')
     assert not panel.find(lambda n: n.tag == 'table')

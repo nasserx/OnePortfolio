@@ -99,7 +99,7 @@ def test_transfer_menu_and_context_are_scoped_and_non_destructive(pair, app):
     assert [menu.index(label) for label in labels] == sorted(menu.index(label) for label in labels)
     assert '#op-icon-arrows-exchange' in menu
     transfer = menu.split('data-transfer-action="create"', 1)[1].split('</button>', 1)[0]
-    assert '#op-icon-arrow-up-circle' not in transfer
+    assert '#op-icon-withdraw' not in transfer
     assert 'PRIVATE PORTFOLIO' not in html
     modal = html.split('id="transferModal"', 1)[1].split('id="deleteTransferModal"', 1)[0]
     assert 'id="transfer_source_picker" hidden' in modal

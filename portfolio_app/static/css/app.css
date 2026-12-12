@@ -1198,6 +1198,359 @@
     padding-inline-start: calc((var(--control-h) - var(--record-action-size)) / 2);
   }
 
+  /* Portfolio summaries share the existing disclosure state and ledger. */
+  .portfolios-page button {
+    scroll-margin-block-start: calc(var(--page-toolbar-top) + var(--page-header-height, 0px) + var(--space-2));
+  }
+  .portfolio-deck {
+    --deck-gap: clamp(0.75rem, 1.2vw, 1.25rem);
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: calc((100% - 2 * var(--deck-gap)) / 3);
+    gap: var(--deck-gap);
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+  }
+  .portfolio-deck::-webkit-scrollbar { display: none; }
+  .portfolio-card {
+    --paper: var(--pine);
+    --ink: var(--engraved-ink);
+    container-type: inline-size;
+    scroll-snap-align: start;
+    box-shadow: none;
+    background: var(--paper);
+    color: var(--ink);
+  }
+  .portfolio-card:nth-child(3n+2) {
+    --paper: var(--lime);
+    --ink: var(--pine);
+  }
+  .portfolio-card:nth-child(3n) {
+    --paper: var(--sage);
+    --ink: var(--pine);
+  }
+  .portfolio-card__toggle {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    width: 100%;
+    height: 100%;
+    min-height: 56cqi;
+    padding: 3.5cqi 6cqi 20cqi;
+    border: 0;
+    border-radius: inherit;
+    background: var(--paper);
+    color: inherit;
+    font-size: clamp(1rem, 4.4cqi, 1.375rem);
+    text-align: start;
+    line-height: 1.1;
+    isolation: isolate;
+  }
+  .portfolio-card__toggle::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: auto 0 0;
+    height: 34cqi;
+    background: url("../art/ridge.png") right bottom / 100% auto no-repeat;
+    mask-image: linear-gradient(158deg, transparent 37%, black 62%);
+    transition: transform var(--dur-3) var(--ease-out);
+    transform-origin: bottom;
+  }
+  .portfolio-card:nth-child(3n+2) .portfolio-card__toggle::before,
+  .portfolio-card:nth-child(3n) .portfolio-card__toggle::before {
+    background-image: url("../art/range.webp");
+    background-size: 168% auto;
+    mix-blend-mode: multiply;
+    filter: grayscale(0.6);
+    mask-image: linear-gradient(161deg, transparent 42%, black 60%);
+  }
+  .portfolio-card:nth-child(3n) .portfolio-card__toggle::before {
+    background-size: 190% auto;
+    background-position: 87% bottom;
+    filter: grayscale(0.5) brightness(1.22);
+  }
+  .portfolio-card__toggle:hover::before { transform: scale(1.045); }
+  .portfolio-card__toggle:focus-visible { outline: 3px solid var(--ink); outline-offset: -5px; }
+  .portfolio-card__name,
+  .portfolio-card__value.num {
+    font: var(--weight-body) 9.5cqi/1.1 var(--font-heading);
+    letter-spacing: -0.02em;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    max-width: 100%;
+    color: inherit;
+  }
+  .portfolio-card__name {
+    max-width: calc(100% - 2.75rem);
+    margin-bottom: 2cqi;
+  }
+  .portfolio-card__value.num { font-size: 12.25cqi; }
+  .portfolio-card__toggle[aria-expanded="true"]::after {
+    content: "";
+    position: absolute;
+    bottom: 0;
+    left: 6cqi;
+    width: 14cqi;
+    height: 0.25rem;
+    background-color: var(--ink);
+    border-radius: var(--radius-sm) var(--radius-sm) 0 0;
+  }
+  .portfolio-card__actions {
+    position: absolute;
+    top: 3cqi;
+    right: 3cqi;
+  }
+  .portfolio-card__actions .btn-icon {
+    --btn-fg: var(--ink);
+    --btn-bg-hover: color-mix(in oklab, var(--ink) 12%, transparent);
+    width: 2.75rem;
+    height: 2.75rem;
+  }
+  .portfolio-card__actions .btn-icon .icon { transform: rotate(90deg); width: 1.7rem; height: 1.7rem; }
+  .portfolio-paging {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    align-self: end;
+    gap: var(--space-1);
+    margin-top: var(--space-1);
+  }
+  .portfolio-paging .btn { width: 2.75rem; height: 2.75rem; }
+  .portfolio-paging:not([hidden]) + .portfolio-panels:has(> :not([hidden])) { margin-top: -2.75rem; }
+  .portfolio-paging:not([hidden]) + .portfolio-panels .portfolio-detail .portfolio-detail__header {
+    padding-right: 6rem;
+  }
+  .portfolio-detail {
+    border-top: 0;
+    padding-block: clamp(1rem, 1.9vw, 2rem);
+    font-size: clamp(1rem, 1.35vw, 1.375rem);
+  }
+  .portfolio-detail__header, .portfolio-tools, .funding-title {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+  }
+  .portfolio-detail__header {
+    gap: var(--space-3) 3vw;
+    margin-bottom: clamp(1rem, 1.7vw, 1.75rem);
+  }
+  .portfolio-detail h2 {
+    font-size: var(--text-display);
+    line-height: 1.1;
+    overflow-wrap: anywhere;
+  }
+  .portfolio-tools {
+    position: relative;
+    padding-inline-start: 3vw;
+    gap: 1.5vw;
+  }
+  .portfolio-tools::before {
+    content: "";
+    position: absolute;
+    inset: 0 auto 0 0;
+    border-left: 1px solid var(--border);
+  }
+  .portfolio-tools .btn {
+    min-height: 2.75rem;
+    padding: 0.45em 1.15em;
+    font-size: inherit;
+    font-weight: var(--weight-body);
+    gap: 0.65em;
+  }
+  .portfolio-tools .icon, .funding-modes .icon { width: 1.35em; height: 1.35em; }
+  .portfolio-totals {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    padding-block: clamp(0.85rem, 1.1vw, 1.25rem);
+    border-block: 1px solid var(--border);
+  }
+  .portfolio-totals .metric { padding-inline: var(--space-2); }
+  .portfolio-totals .metric + .metric { border-left: 1px solid var(--border); padding-left: 3.25vw; }
+  .portfolio-totals .metric__label, .portfolio-detail .records-table th,
+  :is(.funding-dialog, .transfer-dialog) .form-label {
+    font-size: clamp(0.75rem, 1.15vw, 1.125rem);
+    font-weight: var(--weight-emphasis);
+    color: var(--foreground);
+    text-transform: uppercase;
+    letter-spacing: 0.045em;
+    white-space: normal;
+  }
+  .portfolio-totals .metric__value,
+  .portfolio-totals .num, .transfer-cash .num {
+    font: var(--weight-body) var(--text-section)/1.16 var(--font-heading);
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  .funding-title {
+    margin-block: 1.5vw 0.6vw;
+    justify-content: space-between;
+    color: var(--muted-foreground);
+    font-size: var(--text-sm);
+  }
+  .funding-title h3 { color: var(--foreground); font-size: var(--text-section); }
+  .portfolio-detail .records-table { font-size: inherit; }
+  .portfolio-detail .records-table .records-cell { padding: 0.5em 0.6em; }
+  .portfolio-detail .records-table .records-cell--number { text-align: right; }
+  .portfolio-detail .records-table :is(small, .record-type) { color: inherit; }
+  .portfolio-detail .records-table .record-type { font-weight: var(--weight-body); }
+  .portfolio-detail .records-table .num { font-size: inherit; font-weight: var(--weight-body); }
+  .portfolio-detail .records-cell--actions { font-size: var(--text-sm); }
+  .portfolio-detail .record-actions { --record-action-size: 2rem; padding: 0; }
+  .portfolio-detail .record-actions .icon { width: 1rem; height: 1rem; }
+  @media (max-width: 62rem) {
+    .portfolio-deck { grid-auto-columns: calc((100% - var(--deck-gap)) / 2); }
+    .portfolio-tools { padding-left: 0; }
+    .portfolio-tools::before { display: none; }
+    .portfolio-detail__header { flex-direction: column; align-items: start; }
+    .portfolio-paging:not([hidden]) + .portfolio-panels .portfolio-detail .portfolio-detail__header { padding-right: 0; }
+    .portfolio-paging:not([hidden]) + .portfolio-panels .portfolio-detail h2 { max-width: calc(100% - 6rem); }
+    .portfolio-detail { padding-top: var(--space-2); }
+    .funding-title { margin-block: var(--space-4) var(--space-2); }
+  }
+  @media (max-width: 42rem) {
+    .portfolio-deck { grid-auto-columns: min(91%, 27rem); }
+    .portfolio-deck:has(> :only-child) { grid-auto-columns: 100%; }
+    .portfolio-tools { width: 100%; }
+    .portfolio-tools .btn { flex: 1; padding-inline: 0.25rem; font-size: var(--text-sm); gap: 0.25rem; }
+    .portfolio-totals { grid-template-columns: minmax(0,1fr); gap: var(--space-2); }
+    .portfolio-totals .metric, .portfolio-totals .metric + .metric {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      border: 0;
+      padding: 0;
+    }
+    .portfolio-totals .metric__value, .portfolio-totals .num { font-size: var(--text-xl); }
+    .portfolio-detail .records-table { display: block; }
+    .portfolio-detail .records-table thead { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
+    .portfolio-detail .records-table tbody { display: block; }
+    .portfolio-detail .records-table tr {
+      display: grid;
+      grid-template-columns: minmax(0,1fr) auto;
+      align-items: center;
+      padding: var(--space-2) 0;
+      border-top: 1px solid var(--border);
+    }
+    .portfolio-detail .records-table td.records-cell { padding: 0; border: 0; white-space: normal; min-width: 0; }
+    .portfolio-detail .records-table td:first-child { font-size: var(--text-xs); color: var(--muted-foreground); }
+    .portfolio-detail .records-table td:nth-child(2) { grid-row: 1; grid-column: 1; font-weight: var(--weight-emphasis); }
+    .portfolio-detail .records-table td:nth-child(3) { grid-column: 1; grid-row: 3; }
+    .portfolio-detail .records-table td.records-cell--number { grid-column: 2; grid-row: 1; }
+    .portfolio-detail .records-table .num { overflow-wrap: anywhere; white-space: normal; }
+    .portfolio-detail .records-table td.records-cell--actions { grid-column: 2; grid-row: 2 / 4; width: auto; justify-self: end; }
+    .portfolio-detail .record-actions { --record-action-size: 2.65rem; width: auto; opacity: 1; pointer-events: auto; }
+    .portfolio-detail .record-note { max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
+  }
+
+  @media (max-width: 23.5rem) {
+    .page:has(.portfolios-page) .page__header { gap: var(--space-2); }
+    .page:has(.portfolios-page) .page__title { font-size: 2.1rem; }
+    .page:has(.portfolios-page) .page__actions .btn { font-size: var(--text-sm); padding-inline: var(--space-2); }
+  }
+
+  /* Funding and transfer forms share controls, with the cash context
+     separated from the editable transaction fields. */
+  .funding-dialog { --bs-modal-width: clamp(36rem, 44.5vw, 43rem); }
+  .transfer-dialog { --bs-modal-width: clamp(38rem, 49vw, 47rem); }
+  :is(.funding-dialog, .transfer-dialog) .modal-dialog {
+    max-width: min(var(--bs-modal-width), 100% - 2rem);
+    --card-pad: clamp(1.25rem, 2.5vw, 2.5rem);
+    --field-height: clamp(2.875rem, 3.65vw, 3.5rem);
+    --field-size: clamp(1rem, 1.55vw, 1.5rem);
+  }
+  :is(.funding-dialog, .transfer-dialog) .modal-header { padding-block: calc(var(--card-pad) * 0.7); }
+  :is(.funding-dialog, .transfer-dialog) .modal-title { font-size: clamp(2rem, 3.9vw, 3.875rem); }
+  :is(.funding-dialog, .transfer-dialog) .btn-close .icon { width: 1.65rem; height: 1.65rem; }
+  .funding-portfolio { margin: 0; font-size: var(--field-size); overflow-wrap: anywhere; }
+  .funding-modes {
+    display: flex;
+    margin: 0 var(--card-pad) var(--space-4);
+    border: 1px solid var(--input);
+    border-radius: var(--radius-lg);
+  }
+  .funding-modes .btn {
+    flex: 1;
+    font-size: var(--field-size);
+    min-height: var(--field-height);
+    padding-inline: var(--space-1);
+  }
+  .funding-modes [aria-pressed="true"] {
+    --btn-bg: var(--lime);
+    --btn-fg: var(--pine);
+    --btn-bg-hover: var(--lime);
+    cursor: default;
+  }
+  :is(.funding-dialog, .transfer-dialog) :is(.form-control, .form-select) {
+    min-height: var(--field-height);
+    font-size: var(--field-size);
+    padding-inline-start: var(--space-4);
+  }
+  :is(.funding-dialog, .transfer-dialog) textarea.form-control {
+    padding-block: calc((var(--field-height) - 1.4em - 2px) / 2);
+    line-height: 1.4;
+  }
+  :is(.funding-dialog, .transfer-dialog) [data-numeric] {
+    font: var(--weight-body) clamp(1.65rem, 2.5vw, 2.5rem)/1.1 var(--font-heading);
+  }
+  .funding-dialog .modal-body { padding-bottom: var(--space-3); }
+  .funding-dialog .notes-counter { font-size: var(--text-xs); }
+  .date-field { position: relative; }
+  .date-field .icon {
+    position: absolute;
+    inset: calc(100% - var(--field-height) / 2 - 0.65em) var(--space-4) auto auto;
+    width: 1.3em;
+    height: 1.3em;
+    font-size: var(--field-size);
+    pointer-events: none;
+  }
+  .date-field .form-control { padding-right: 2.75rem; }
+  .date-field:has(.is-invalid) .icon { display: none; }
+  .transfer-fields {
+    display: grid;
+    align-items: start;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--space-4) var(--card-pad);
+  }
+  .transfer-cash {
+    border-block: 1px solid var(--border);
+    padding-block: var(--space-3);
+    margin-block: var(--space-5) var(--space-3);
+  }
+  .transfer-cash[hidden] + .mb-3 { margin-top: var(--space-4); }
+  .transfer-cash .form-label, .transfer-cash .num { display: block; margin: 0; }
+  :is(.funding-dialog, .transfer-dialog) .modal-footer {
+    background: transparent;
+    padding-block: var(--space-5);
+    flex-flow: row wrap;
+    justify-content: space-between;
+    gap: var(--space-3);
+  }
+  .funding-dialog .modal-footer { padding-top: 0; border-top: 0; }
+  :is(.funding-dialog, .transfer-dialog) .modal-footer .btn {
+    font-size: var(--field-size);
+    min-height: var(--field-height);
+    padding-inline: 0.65em;
+  }
+  .funding-dialog .modal-footer .btn { flex: 2; }
+  .funding-dialog .modal-footer .btn-primary { flex: 3; }
+  .transfer-dialog .modal-footer .btn { min-width: 27%; }
+  .transfer-dialog .modal-footer .btn-primary { min-width: 44%; }
+  @media (max-width: 23rem) {
+    .transfer-fields { grid-template-columns: 100%; }
+  }
+  @media (max-width: 36rem) {
+    .transfer-fields { gap: var(--space-3); }
+    .transfer-fields:last-child { grid-template-columns: 100%; }
+    .transfer-fields .form-select { padding-inline: 0.5rem 1.65rem; background-position: right 0.4rem center; }
+    .transfer-fields .form-control { padding-inline-start: 0.5rem; }
+    :is(.funding-dialog, .transfer-dialog) .modal-footer .btn { padding-inline: 0.45rem; }
+  }
+
   /* ======================================================================
      6. ASSETS TOOLBAR
      ====================================================================== */

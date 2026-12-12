@@ -90,14 +90,12 @@ def test_portfolios_page_renders_funding_metrics_and_log(app):
     assert '>Withdraw<' in html
     assert '+1,000.00' in html
     assert '-250.00' in html
-    assert '<h5 class="modal-title" id="depositFundsModalTitle">Deposit</h5>' in html
-    assert '<h5 class="modal-title" id="withdrawFundsModalTitle">Withdraw</h5>' in html
-    assert '<label for="deposit_portfolio_name" class="form-label">Portfolio</label>' in html
-    assert 'id="deposit_portfolio_name" readonly' in html
-    assert '<label for="withdraw_portfolio_name" class="form-label">Portfolio</label>' in html
-    assert 'id="withdraw_portfolio_name" readonly' in html
-    assert 'deposit_portfolio_title' not in html
-    assert 'withdraw_portfolio_title' not in html
+    for kind in ('deposit', 'withdraw'):
+        assert f'id="{kind}FundsModalTitle">Funding Entry' in html
+        assert f'data-funding-mode="{kind}" aria-pressed="true"' in html
+        assert f'data-funding-mode="{kind}" aria-pressed="false"' in html
+        assert f'<span id="{kind}_portfolio_name"></span> portfolio.' in html
+        assert f"document.getElementById('{kind}_portfolio_name').textContent" in html
     assert 'Record Deposit' in html
     assert 'Record Withdraw' in html
     assert 'Available To Withdraw' not in html

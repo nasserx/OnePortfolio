@@ -63,10 +63,12 @@ def test_disclosure_has_neutral_hover_and_keyboard_focus_on_the_toggle():
     assert 'background-color: var(--muted)' in expanded
     assert 'outline: 2px solid var(--ring)' in _rule(app, '.disclosure__toggle:focus-visible')
 
-    for template in ('portfolios.html', 'assets.html'):
-        source = (TEMPLATES / template).read_text(encoding='utf-8')
-        assert '<button type="button" class="disclosure__toggle"' in source
-        assert 'disclosure__head' in source
+    assets = (TEMPLATES / 'assets.html').read_text(encoding='utf-8')
+    assert '<button type="button" class="disclosure__toggle"' in assets
+    assert 'disclosure__head' in assets
+    portfolios = (TEMPLATES / 'portfolios.html').read_text(encoding='utf-8')
+    assert '<button type="button" class="portfolio-card__toggle"' in portfolios
+    assert 'outline: 3px solid var(--ink)' in _rule(app, '.portfolio-card__toggle:focus-visible')
 
 
 def test_table_edges_use_one_canonical_separator_layer():

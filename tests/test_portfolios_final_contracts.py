@@ -38,11 +38,12 @@ def test_page_header_action_and_empty_state_keep_shared_workflows():
 def test_disclosures_keep_behavior_hooks_and_shared_surface_contracts():
     assert 'class="disclosure enter" aria-label="Portfolio List"' in TEMPLATE
     assert 'portfolio-card surface-card' in TEMPLATE
-    assert 'disclosure__toggle' in TEMPLATE
-    assert 'aria-expanded="false" aria-controls="{{ panel_id }}"' in TEMPLATE
+    assert 'portfolio-card__toggle' in TEMPLATE
+    assert 'aria-expanded="false" aria-controls="events-{{ item.portfolio.id }}"' in TEMPLATE
     assert 'data-disclosure="{{ item.portfolio.id }}"' in TEMPLATE
-    assert "{{ marker(item.portfolio.name) }}" in TEMPLATE
-    assert "{{ icon('chevron-right', class='disclosure__chevron') }}" in TEMPLATE
+    assert 'aria-labelledby="portfolio-title-{{ item.portfolio.id }}"' in TEMPLATE
+    assert 'portfolio-card__name' in TEMPLATE
+    assert 'portfolio-tools' in TEMPLATE
     assert "filename='js/summary_lists.js'" in TEMPLATE
 
     marker = _rule(COMPONENTS_CSS, '.marker')
@@ -52,11 +53,12 @@ def test_disclosures_keep_behavior_hooks_and_shared_surface_contracts():
 
 def test_existing_summary_metrics_and_formatters_are_preserved():
     expected = (
-        ("metric('Entries')", 'item.events|length'),
-        ("metric('Net Contributions')", 'money(item.net_contributions)'),
-        ("metric('Cash')", 'money(item.cash_balance)'),
-        ("metric('Cost Basis')", 'money(item.position_cost_basis)'),
+        ("Book Value", "money(item.book_value, class='portfolio-card__value')"),
+        ("metric('Net Contributions', visible=true)", 'money(item.net_contributions)'),
+        ("metric('Cash', visible=true)", 'money(item.cash_balance)'),
+        ("metric('Cost Basis', visible=true)", 'money(item.position_cost_basis)'),
     )
+    assert 'item.events|length' in TEMPLATE
     positions = []
     for label, formatter in expected:
         assert label in TEMPLATE
@@ -143,15 +145,15 @@ def test_disclosure_paint_uses_canonical_roles_without_chart_or_raw_colors():
 
 
 def test_responsive_and_accessible_portfolio_structure_remains_present():
-    assert '--summary-min-width: 48rem' in _rule(APP_CSS, '.disclosure')
-    assert 'min-width: var(--summary-min-width)' in _rule(APP_CSS, '.summary-list__track')
     assert 'data-summary-list="portfolios"' in TEMPLATE
     assert 'role="listitem"' in TEMPLATE
-    assert '.disclosure__toggle {' in APP_CSS
-    assert 'min-width: 0' in _rule(APP_CSS, '.disclosure__toggle')
-    assert 'badge badge--secondary' in TEMPLATE
-    assert 'text-overflow: ellipsis' in _rule(APP_CSS, '.disclosure__identity > .badge')
-    assert 'flex-shrink: 1' in _rule(APP_CSS, '.portfolio-card .disclosure__identity > .badge')
+    assert 'scroll-snap-type: x mandatory' in _rule(APP_CSS, '.portfolio-deck')
+    assert 'overflow-x: auto' in _rule(APP_CSS, '.portfolio-deck')
+    assert 'aria-label="Previous portfolios"' in TEMPLATE
+    assert 'aria-label="Next portfolios"' in TEMPLATE
+    assert 'overflow-wrap: anywhere' in _rule(APP_CSS, '.portfolio-card__name,\n  .portfolio-card__value.num')
+    assert 'aria-pressed=' in TEMPLATE
+    assert "funding_header('deposit')" in TEMPLATE and "funding_header('withdraw')" in TEMPLATE
     assert 'role="row"' not in TEMPLATE  # Native table semantics own the ledger.
     assert 'aria-labelledby="depositFundsModalTitle"' in TEMPLATE
     assert 'aria-labelledby="withdrawFundsModalTitle"' in TEMPLATE

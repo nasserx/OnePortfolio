@@ -117,6 +117,61 @@ for (const [list, key] of [['assets', 'txOpen'], ['portfolios', 'portfoliosOpen'
     eq(empty.panel.hidden, false);
 }
 
+// Portfolio cards open independent panels below a horizontally paged list.
+function portfolioDeck(saved) {
+    const storage = new Map();
+    const href = 'https://example.test/portfolios/';
+    if (saved) {
+        storage.set('portfoliosOpen', JSON.stringify(saved));
+        storage.set('portfoliosOpenRef', href);
+    }
+    const deck = new Region(300, 600);
+    deck.getBoundingClientRect = () => ({left: 0, right: 300});
+    deck.scrollTo = ({left}) => { deck.scrollLeft = left; };
+    const controls = {querySelectorAll: () => [new Region(), new Region()]};
+    const order = [];
+    const panels = {};
+    const buttons = ['1', '2'].map((id, i) => {
+        panels[id] = {hidden: true, parentElement: {prepend() { order.unshift(id); }}};
+        return {
+            dataset: {disclosure: id},
+            closest() { return this; },
+            getAttribute(name) { return name === 'aria-controls' ? id : this.expanded; },
+            setAttribute(name, value) { this.expanded = value; },
+            getBoundingClientRect: () => ({left: i * 300 - deck.scrollLeft, right: (i + 1) * 300 - deck.scrollLeft}),
+        };
+    });
+    const listeners = [];
+    const root = {
+        dataset: {summaryList: 'portfolios'}, style: {setProperty() {}}, closest: () => null,
+        querySelector: name => ({'.portfolio-deck': deck, '.portfolio-paging': controls})[name],
+        querySelectorAll: () => buttons,
+        addEventListener(name, fn) { if (name === 'click') listeners.push(fn); },
+    };
+    vm.runInNewContext(source, {
+        window: {location: {href}, addEventListener() {}},
+        document: {referrer: href, querySelectorAll: () => [root], getElementById: id => panels[id]},
+        sessionStorage: {
+            getItem: key => storage.get(key), setItem: (key, value) => storage.set(key, value),
+            removeItem: key => storage.delete(key),
+        },
+    });
+    return {panels, order, deck, storage, click: i => listeners.forEach(fn => fn({target: buttons[i]}))};
+}
+const portfolios = portfolioDeck();
+eq(portfolios.panels[1].hidden, false);
+eq(portfolios.panels[2].hidden, true);
+portfolios.click(1);
+eq(portfolios.order, ['2', '1']);
+eq(portfolios.storage.get('portfoliosOpen'), '["1","2"]');
+eq(portfolios.deck.scrollLeft, 300);
+portfolios.click(1);
+eq(portfolios.panels[2].hidden, true);
+eq(portfolios.deck.scrollLeft, 0);
+eq(portfolioDeck(['1', '2']).deck.scrollLeft, 300);
+eq(portfolioDeck(['99']).panels[1].hidden, false);
+eq(portfolioDeck([]).panels[1].hidden, true);
+
 const f = fixture();
 eq(f.header.tabIndex, 0);
 eq(f.body.tabIndex, 0);

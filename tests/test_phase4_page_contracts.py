@@ -30,9 +30,10 @@ class Elements(HTMLParser):
 def test_typography_preserves_brand_and_removes_lightweight_overrides():
     components = source('static/css/components.css')
     brand = re.search(r'\.brand\s*\{([^}]+)', components)[1]
-    assert 'font-weight: var(--weight-semibold)' in brand
+    assert 'font-family: var(--font-heading)' in brand
+    assert 'font-weight: var(--weight-body)' in brand
     assert 'font-size: var(--brand-font-size)' in brand
-    assert 'letter-spacing: -0.02em' in brand
+    assert 'letter-spacing: -0.027em' in brand
     tokens = source('static/css/tokens.css')
     assert '--brand-font-size: clamp(1.25rem, 2.1vw, 2rem);' in tokens
     assert '--weight-semibold: 650;' in tokens

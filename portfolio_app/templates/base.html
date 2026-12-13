@@ -65,10 +65,7 @@
     <aside class="sidenav" id="sidenav" aria-label="Main navigation">
 
         <div class="sidenav__brand">
-            <a class="brand" href="{{ url_for('dashboard.index') }}">
-                {% include 'components/logo_mark.html' %}
-                <span class="brand__word">OnePortfolio</span>
-            </a>
+            {% include 'components/logo_mark.html' %}
             <button type="button" class="icon-button sidenav__collapse"
                     data-sidebar-toggle aria-label="Collapse navigation">
                 {{ icon('chevron-left') }}
@@ -143,10 +140,7 @@
     <!-- ══ Main ══════════════════════════════════════════════════════════ -->
     <div class="shell__main{% block main_class %}{% endblock %}">
         <div class="mobile-header">
-            <a class="brand" href="{{ url_for('dashboard.index') }}">
-                {% include 'components/logo_mark.html' %}
-                <span class="brand__word">OnePortfolio</span>
-            </a>
+            {% include 'components/logo_mark.html' %}
             <button type="button" class="icon-button page__menu"
                     data-nav-open-toggle aria-controls="sidenav" aria-expanded="false"
                     aria-label="Open navigation">

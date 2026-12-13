@@ -48,28 +48,10 @@ class _IconLinkParser(HTMLParser):
             })
 
 
-class _BrandLogoParser(HTMLParser):
-    def __init__(self):
-        super().__init__()
-        self.logos = []
-
-    def handle_starttag(self, tag, attrs):
-        values = dict(attrs)
-        classes = (values.get("class") or "").split()
-        if tag == "svg" and "brand-logo" in classes:
-            self.logos.append(values)
-
-
 def _icons(html):
     parser = _IconLinkParser()
     parser.feed(html)
     return parser.icons
-
-
-def _brand_logos(html):
-    parser = _BrandLogoParser()
-    parser.feed(html)
-    return parser.logos
 
 
 def test_every_rendered_head_uses_the_shared_favicon_declarations(app):
@@ -113,42 +95,14 @@ def test_favicon_declaration_order_selects_one_theme_variant():
     assert len({icon["href"] for icon in EXPECTED_ICONS}) == len(EXPECTED_ICONS)
 
 
-def test_brand_component_uses_one_neutral_current_color_mark(app):
+def test_wordmark_has_one_accessible_home_link(app):
     with app.test_request_context("/"):
-        logos = _brand_logos(render_template("components/logo_mark.html"))
-
-    assert logos == [
-        {
-            "class": "brand-logo",
-            "viewbox": "19 10 26 44",
-            "fill": "currentColor",
-            "focusable": "false",
-            "aria-hidden": "true",
-        }
-    ]
-    css = Path('portfolio_app/static/css/components.css').read_text(encoding='utf-8')
-    brand_rule = re.search(r'\.brand-logo\s*\{([^}]*)\}', css).group(1)
-    assert 'color: inherit' in brand_rule
-    assert not re.search(r'background|border|box-shadow|padding|mask', brand_rule)
-
-
-def test_brand_component_honours_class_and_accessibility_overrides(app):
-    with app.test_request_context("/"):
-        logos = _brand_logos(render_template(
-            "components/logo_mark.html",
-            logo_class="auth-logo",
-            logo_decorative=False,
-            logo_alt="OnePortfolio",
-        ))
-
-    assert logos == [{
-        'class': 'brand-logo auth-logo',
-        'viewbox': '19 10 26 44',
-        'fill': 'currentColor',
-        'focusable': 'false',
-        'role': 'img',
-        'aria-label': 'OnePortfolio',
-    }]
+        wordmark = render_template("components/logo_mark.html")
+    assert wordmark.count('<a ') == 1
+    assert 'aria-label="OnePortfolio home"' in wordmark
+    assert 'href="/"' in wordmark
+    assert '<span class="brand__one">One</span>Portfolio' in wordmark
+    assert re.sub('<[^>]+>', '', wordmark).strip() == 'OnePortfolio'
 
 
 def test_every_brand_surface_uses_the_same_shared_mark(app):
@@ -160,17 +114,13 @@ def test_every_brand_surface_uses_the_same_shared_mark(app):
     with app.test_request_context("/"):
         rendered.append(render_template("base.html"))
 
-    # The public page repeats the shared header mark in its footer.
-    for html, expected in zip(rendered, (2, 1, 2)):
-        logos = _brand_logos(html)
-        assert len(logos) == expected
-        assert all(logo == logos[0] for logo in logos)
-        assert logos[0]['class'].split()[0] == 'brand-logo'
+        wordmark = render_template("components/logo_mark.html")
 
-    # Variant selection is a styling concern; no template may hard-code it.
-    for name in ("base.html", "auth_base.html", "landing.html"):
-        source = Path("portfolio_app/templates", name).read_text(encoding="utf-8")
-        assert "logo_surface" not in source
+    # Landing header and footer, login, then desktop and mobile navigation.
+    for html, expected in zip(rendered, (2, 1, 2)):
+        assert html.count(wordmark) == expected
+        assert html.count('class="brand"') == expected
+        assert 'brand-logo' not in html
 
 
 def test_brand_assets_and_metadata_follow_neutral_theme_policy():

@@ -39,10 +39,7 @@
 
 <div class="auth">
     <main class="auth__form-side">
-        <a class="brand" href="{{ url_for('dashboard.index') }}" aria-label="OnePortfolio home">
-            {% include 'components/logo_mark.html' %}
-            <span class="brand__word">OnePortfolio</span>
-        </a>
+        {% include 'components/logo_mark.html' %}
         <div class="auth-content">
             {% block auth_content %}{% endblock %}
         </div>

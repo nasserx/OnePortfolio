@@ -112,6 +112,7 @@
     color-scheme: light;
     --background: oklch(0.978 0.006 91);
     --foreground: oklch(0.2 0.035 177);
+    --wordmark-accent: #16745c;
     --card: oklch(0.982 0.006 91);
     --card-foreground: oklch(0.2 0.035 177);
     --popover: oklch(0.988 0.005 91);
@@ -196,6 +197,7 @@
       color-scheme: dark;
       --background: oklch(0.181 0.023 174);
       --foreground: oklch(0.95 0.012 100);
+      --wordmark-accent: var(--lime);
       --card: oklch(0.233 0.027 174);
       --card-foreground: oklch(0.95 0.012 100);
       --popover: oklch(0.257 0.017 174);
@@ -253,6 +255,7 @@
     color-scheme: dark;
     --background: oklch(0.181 0.023 174);
     --foreground: oklch(0.95 0.012 100);
+    --wordmark-accent: var(--lime);
     --card: oklch(0.233 0.027 174);
     --card-foreground: oklch(0.95 0.012 100);
     --popover: oklch(0.257 0.017 174);

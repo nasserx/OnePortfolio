@@ -1748,33 +1748,21 @@
     font-weight: var(--weight-emphasis);
   }
 
-  .brand-logo {
-    display: block;
-    flex: none;
-    width: 1.625rem;
-    height: 2.75rem;
-    color: inherit;
-  }
-
   .brand {
-    display: flex;
+    display: inline-flex;
     align-items: center;
-    gap: var(--space-2);
-    min-width: 0;
+    min-height: 2.75rem;
     color: var(--foreground);
+    font-family: var(--font-heading);
     font-size: var(--brand-font-size);
-    font-weight: var(--weight-semibold);
-    letter-spacing: -0.02em;
+    font-weight: var(--weight-body);
+    line-height: 1;
+    letter-spacing: -0.027em;
     white-space: nowrap;
   }
 
   .brand:hover { color: var(--foreground); }
-
-  .brand__word {
-    overflow: hidden;
-    white-space: nowrap;
-    transition: opacity var(--dur-2) var(--ease-out);
-  }
+  .brand__one { color: var(--wordmark-accent); }
 
 }
 

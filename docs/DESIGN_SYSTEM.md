@@ -23,7 +23,8 @@ different precision or a currency symbol.
 | Type | DM Serif Display for headings and headline figures. Geist for controls, supporting text and tabular values. Keep numbers aligned by column. |
 | Artwork | Landscapes and illustrations live in [static/art](../portfolio_app/static/art/). Keep decorative art separate from labels, figures and interactive targets. |
 | Icons | Use Tabler symbols through [macros/icons.html](../portfolio_app/templates/macros/icons.html). Supply an accessible name for icon-only controls. |
-| Brand | [favicon.svg](../portfolio_app/static/icons/favicon.svg) supplies the numeral geometry. Use the [icon generator](../scripts/generate_app_icons.py) to maintain its variants. |
+| Wordmark | Use the shared [OnePortfolio home link](../portfolio_app/templates/components/logo_mark.html) in DM Serif Display, without an adjacent symbol. `One` is green on light surfaces and lime on dark surfaces. `Portfolio` uses the foreground color. This treatment supersedes the numeral in the screen references. |
+| Browser and device icons | [favicon.svg](../portfolio_app/static/icons/favicon.svg) supplies the three ascending bars. The [icon generator](../scripts/generate_app_icons.py) maintains the browser and installed-app variants independently of the wordmark. |
 | Themes | Support explicit light and dark modes and the system preference. Keep financial gains, losses, income and neutral values distinct from ordinary interface feedback. |
 
 ### Styles and layout

@@ -1,4 +1,4 @@
-"""Integrity contracts for the folded numeral brand assets."""
+"""Integrity contracts for the ascending-bar browser and device icons."""
 
 from __future__ import annotations
 
@@ -14,7 +14,6 @@ ROOT = Path(__file__).resolve().parents[1]
 ICONS = ROOT / 'portfolio_app' / 'static' / 'icons'
 TEMPLATES = ROOT / 'portfolio_app' / 'templates'
 CSS_ROOT = ROOT / 'portfolio_app' / 'static' / 'css'
-COMPONENT_CSS = CSS_ROOT / 'components.css'
 GENERATOR_PATH = ROOT / 'scripts' / 'generate_app_icons.py'
 
 _SPEC = importlib.util.spec_from_file_location('generate_app_icons', GENERATOR_PATH)
@@ -36,7 +35,7 @@ def _svg_elements(svg_path=ICONS / 'favicon.svg'):
 def _logo_css_rules():
     """Return every CSS rule capable of targeting a visible brand element."""
     logo_selector = re.compile(
-        r'(?<![\w-])\.(?:brand-logo|auth-logo|brand)(?![\w-])'
+        r'(?<![\w-])\.(?:brand__one|brand)(?![\w-])'
     )
     for path in CSS_ROOT.glob('*.css'):
         source = path.read_text(encoding='utf-8')
@@ -46,7 +45,7 @@ def _logo_css_rules():
                 yield path, selectors.strip(), declarations
 
 
-def test_master_is_clean_vector_numeral_on_tile():
+def test_master_is_clean_vector_growth_symbol_on_tile():
     source = (ICONS / 'favicon.svg').read_text(encoding='utf-8')
     root, paths, backgrounds = _svg_elements()
     info = GENERATOR.inspect_svg(ICONS / 'favicon.svg')
@@ -60,7 +59,11 @@ def test_master_is_clean_vector_numeral_on_tile():
     contours = GENERATOR._path_contours(info['path_data'])
     bounds = [(min(x for x, y in c), min(y for x, y in c),
                max(x for x, y in c), max(y for x, y in c)) for c in contours]
-    assert bounds == [(19, 10, 45, 54)]
+    assert len(bounds) == 3
+    assert bounds[0][1] > bounds[1][1] > bounds[2][1]
+    assert {b[3] for b in bounds} == {52}
+    assert bounds[0][2] < bounds[1][0]
+    # The arrowhead extends left above the second bar, never into its body.
     assert all(2 < x < 62 and 2 < y < 62 for c in contours for x, y in c)
     assert not re.search(r'<(?:image|mask|clipPath|filter|metadata)\b|base64', source)
 
@@ -104,7 +107,7 @@ def test_ico_frames_match_the_canonical_geometry_at_small_sizes(tmp_path):
         assert GENERATOR.validate_png(path, size)['transparent_pixels'] > 0
 
 
-def test_reference_sizes_keep_numeral_and_tile_clear_in_both_themes(tmp_path):
+def test_reference_sizes_keep_bars_and_tile_clear_in_both_themes(tmp_path):
     for name, artwork, background in (
         ('light', '#FFFFFF', '#000000'), ('dark', '#000000', '#FFFFFF'),
     ):
@@ -132,30 +135,7 @@ def test_manifest_references_generated_assets_without_new_platform_claims():
         ).is_file()
 
 
-def test_one_current_color_logo_component_owns_all_visible_marks():
-    component = (TEMPLATES / 'components' / 'logo_mark.html').read_text(
-        encoding='utf-8',
-    )
-    css = COMPONENT_CSS.read_text(encoding='utf-8')
-    brand_rule = re.search(r'\.brand-logo\s*\{([^}]*)\}', css).group(1)
-    master_path = _svg_elements()[1][0].attrib['d']
-    assert component.count('<svg') == 1
-    assert component.count('<path') == 4
-    assert '<img' not in component
-    assert '<rect' not in component
-    assert 'brand-logo' in component
-    assert 'fill="currentColor"' in component
-    assert 'viewBox="19 10 26 44"' in component
-    assert 'fill-rule="evenodd"' in component
-    assert f'd="{master_path}"' in component
-    assert 'color: inherit' in brand_rule
-    assert not re.search(
-        r'background|border|box-shadow|padding|mask',
-        brand_rule,
-    )
-    assert 'financial-' not in brand_rule
-    assert 'chart-' not in brand_rule
-
+def test_one_shared_wordmark_owns_all_home_links():
     expected_consumers = {
         'base.html',
         'landing.html',
@@ -167,18 +147,15 @@ def test_one_current_color_logo_component_owns_all_visible_marks():
         relative = template.relative_to(TEMPLATES).as_posix()
         if "include 'components/logo_mark.html'" in source:
             actual_consumers.add(relative)
-        if template.name not in {'icon_sprite.html', 'logo_mark.html'}:
-            assert 'oneportfolio-growth' not in source
+        assert 'oneportfolio-growth' not in source
+        if relative != 'components/logo_mark.html':
+            assert 'class="brand"' not in source
     assert actual_consumers == expected_consumers
 
 
-def test_tile_is_vector_owned_without_extra_css_decoration():
-    """Only the generated SVG owns geometry; CSS selects semantic colours."""
+def test_wordmark_has_no_graphic_or_extra_css_decoration():
     component = (TEMPLATES / 'components' / 'logo_mark.html').read_text(encoding='utf-8')
-    assert '<rect' not in component
-    assert not re.search(r'<(?:image|mask|filter|use)\b', component)
-    css = COMPONENT_CSS.read_text(encoding='utf-8')
-    assert '.brand-logo > rect' not in css
+    assert not re.search(r'<(?:svg|img|picture|canvas)\b', component)
 
     forbidden_properties = re.compile(
         r'(?m)^\s*(?:background(?:-\w+)?|border(?:-\w+)?|box-shadow|'
@@ -204,7 +181,7 @@ def test_generator_has_no_browser_or_per_size_geometry():
     assert 'MASTER_SVG = ICONS_DIR / "favicon.svg"' in source
     assert 'render_app_icon_png_bytes(' in source
     assert 'app_icon_composition' not in source
-    assert 'generate_logo_component()' in source
+    assert 'logo_mark.html' not in source
     assert 'oneportfolio-growth' in source
     assert '"--validate-only"' in source
 
@@ -213,21 +190,13 @@ def test_validate_only_contract_accepts_current_generated_assets():
     GENERATOR.validate()
 
 
-def test_visible_logo_component_is_an_exact_generated_master_derivative():
-    master = (ICONS / 'favicon.svg').read_text(encoding='utf-8')
-    component = (TEMPLATES / 'components' / 'logo_mark.html').read_text(
-        encoding='utf-8',
-    )
-    assert component == GENERATOR.logo_component_text(master)
-
-
 @pytest.mark.parametrize('old,new', [
     ('rx="14"', 'rx="0"'),
-    ('H45V46', 'H35V46'),
-    ('M19 20', 'M0 20'),
-    ('L35 54', 'L35 51'),
+    ('H39.5V24', 'H35V24'),
+    ('M13 43', 'M0 43'),
+    ('V52H26Z', 'V51H26Z'),
 ])
-def test_validation_rejects_broken_tile_or_numeral(old, new):
+def test_validation_rejects_broken_tile_gap_bounds_or_baseline(old, new):
     master = (ICONS / 'favicon.svg').read_text(encoding='utf-8')
     assert old in master
     with pytest.raises(GENERATOR.IconValidationError):

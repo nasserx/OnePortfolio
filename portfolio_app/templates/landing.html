@@ -64,10 +64,7 @@
 
 <header class="lp-nav">
     <div class="lp-shell lp-nav__inner">
-        <a href="{{ url_for('dashboard.index') }}" class="brand" aria-label="OnePortfolio home">
-            {% include 'components/logo_mark.html' %}
-            <span class="brand__word">OnePortfolio</span>
-        </a>
+        {% include 'components/logo_mark.html' %}
 
         <nav class="lp-nav__links" aria-label="Sections">
             <a href="#product">{{ icon('stack') }} Product</a>
@@ -281,10 +278,7 @@
 
 <footer class="lp-footer">
     <div class="lp-shell lp-footer__inner">
-        <a href="{{ url_for('dashboard.index') }}" class="brand" aria-label="OnePortfolio home">
-            {% include 'components/logo_mark.html' %}
-            <span class="brand__word">OnePortfolio</span>
-        </a>
+        {% include 'components/logo_mark.html' %}
         <nav class="lp-footer__links" aria-label="Footer">
             <a href="#product">Product</a>
             <a href="#how">How It Works</a>

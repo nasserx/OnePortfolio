@@ -242,7 +242,9 @@
     }, TOAST_DISMISS_MS);
 
     // Reading a message should not race a timer.
-    element.addEventListener('mouseenter', function () { window.clearTimeout(timer); });
+    function pause() { window.clearTimeout(timer); }
+    element.addEventListener('mouseenter', pause);
+    element.addEventListener('focusin', pause);
   };
 
   Toasts.show = function (message, type) {

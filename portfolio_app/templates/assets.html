@@ -52,9 +52,10 @@
             <span class="filter-dropdown-btn__label">{{ selected_portfolio or 'All Portfolios' }}</span>
             {{ icon('chevron-down', class='filter-dropdown-btn__chevron') }}
         </button>
-        <ul class="dropdown-menu">
+        <ul class="dropdown-menu portfolio-options">
             <li>
                 <a class="dropdown-item {% if not selected_portfolio %}active{% endif %}"
+                   {% if not selected_portfolio %}aria-current="page"{% endif %}
                    href="{{ url_for('transactions.transaction_list') }}">All Portfolios</a>
             </li>
             {% if portfolios %}
@@ -62,6 +63,7 @@
             {% for portfolio in portfolios %}
             <li>
                 <a class="dropdown-item {% if selected_portfolio == portfolio.name %}active{% endif %}"
+                   {% if selected_portfolio == portfolio.name %}aria-current="page"{% endif %}
                    href="{{ url_for('transactions.transaction_list', portfolio=portfolio.name) }}">{{ portfolio.name }}</a>
             </li>
             {% endfor %}
@@ -263,7 +265,7 @@
                     </a>
 
                     <div class="disclosure__actions row-actions">
-                        {% call action_menu('Actions for ' ~ item.symbol ~ ' in ' ~ item.portfolio.name) %}
+                        {% call action_menu('Actions for ' ~ item.symbol ~ ' in ' ~ item.portfolio.name, item.symbol, item.portfolio.name) %}
                         <li>
                             <button type="button" class="dropdown-item js-add-transaction-btn"
                                 data-portfolio-id="{{ item.portfolio.id }}"

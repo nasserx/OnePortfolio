@@ -53,7 +53,7 @@
                     {{ money(item.book_value, class='portfolio-card__value') }}
                 </button>
                 <div class="portfolio-card__actions">
-                    {% call action_menu('Actions for portfolio ' ~ item.portfolio.name) %}
+                    {% call action_menu('Actions for portfolio ' ~ item.portfolio.name, item.portfolio.name) %}
                     <li>
                         <button type="button" class="dropdown-item js-rename-portfolio-btn"
                                 data-portfolio-id="{{ item.portfolio.id }}"

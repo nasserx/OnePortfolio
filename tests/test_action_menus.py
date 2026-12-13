@@ -205,6 +205,34 @@ def test_action_menus_render_the_expected_entity_actions(app):
     assert 'class="btn btn-primary js-add-symbol-btn"' in rendered['/transactions/'][0]
 
 
+def test_shared_menus_identify_the_entity_and_current_portfolio(app):
+    from tests._html import Document
+
+    with app.app_context():
+        user_id = _seed_user()
+        ids = _seed_activity(user_id)
+    client = app.test_client()
+    authenticate_client(client, user_id)
+    for path, selection in (
+        ('/', 'All Portfolios'),
+        (f"/?portfolio_id={ids['portfolio_id']}", 'Growth'),
+        ('/transactions/', 'All Portfolios'),
+        ('/transactions/?portfolio=Growth', 'Growth'),
+    ):
+        doc = Document(client.get(path).text).root
+        options, = doc.by_class('portfolio-options')
+        current, = options.find(lambda node: node.attrs.get('aria-current') == 'page')
+        assert current.text.strip() == selection
+        assert 'active' in current.attrs['class'].split()
+        account, = doc.by_class('sidenav__user')
+        assert account.by_class('dropdown-header')[0].text.strip() == 'action_menu_user'
+        assert account.by_class('dropdown-item--danger')[0].text.strip() == 'Sign Out'
+        if path.startswith('/transactions/'):
+            actions, = doc.by_class('action-menu__menu')
+            header, = actions.by_class('dropdown-header')
+            assert header.text.split() == ['AAPL', 'Growth']
+
+
 def test_action_menu_triggers_keep_bootstrap_and_accessibility_contracts(app):
     rendered, _ids = _render_pages(app)
     menus = rendered['/portfolios/'][1] + rendered['/transactions/'][1]
@@ -229,7 +257,7 @@ def test_action_menu_triggers_keep_bootstrap_and_accessibility_contracts(app):
 def test_action_menus_share_viewport_safe_popper_positioning():
     source = MAIN_JS.read_text(encoding='utf-8')
 
-    assert "querySelectorAll('.action-menu__trigger')" in source
+    assert "querySelectorAll('[data-bs-toggle=\"dropdown\"]')" in source
     assert "boundary: 'viewport'" in source
     assert "strategy: 'fixed'" in source
 
@@ -345,10 +373,10 @@ def test_remove_items_keep_destructive_presentation(app):
 
     css = COMPONENTS_CSS.read_text(encoding='utf-8')
     dropdown_item_rule = css.split('.dropdown-item {', 1)[1].split('}', 1)[0]
-    assert 'font-size: var(--text-sm);' in dropdown_item_rule
-    assert 'line-height: var(--leading-normal);' in dropdown_item_rule
-    assert 'gap: 0.375rem;' in dropdown_item_rule
-    assert 'padding: var(--space-1) 0.375rem;' in dropdown_item_rule
+    assert 'font-size: var(--menu-text);' in dropdown_item_rule
+    assert 'line-height: var(--leading-snug);' in dropdown_item_rule
+    assert 'gap: var(--space-3);' in dropdown_item_rule
+    assert 'padding: var(--space-2) var(--space-3);' in dropdown_item_rule
     assert 'border-radius: var(--radius-md);' in dropdown_item_rule
     assert '.dropdown-item--danger { color: var(--destructive); }' in css
     assert '.dropdown-item--danger:hover,' in css

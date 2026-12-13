@@ -86,16 +86,18 @@ def test_card_dialog_tabs_and_menu_use_recipe_radius_tiers():
     assert 'border-radius: var(--radius-md)' in trigger
 
     menu = _rule(css, '.dropdown-menu')
-    assert 'border-radius: var(--radius-lg)' in menu
+    assert 'border-radius: var(--radius-xl)' in menu
     item = _rule(css, '.dropdown-item')
     assert 'border-radius: var(--radius-md)' in item
-    assert 'gap: 0.375rem' in item
-    assert 'font-size: var(--text-sm)' in item
-    assert 'cursor: default' in item
+    assert 'gap: var(--space-3)' in item
+    assert 'font-size: var(--menu-text)' in item
+    assert 'cursor: pointer' in item
     menu_geometry = re.findall(r'(?m)^  \.dropdown-menu\s*\{([^}]*)\}', css)[-1]
-    assert 'min-width: 8rem' in menu_geometry
+    assert 'min-width: min(13rem, 100vw - 2rem)' in menu_geometry
+    assert 'overflow-y: auto' in menu_geometry
+    assert 'min-height: var(--menu-row-h)' in item
     divider = _rule(css, '.dropdown-divider')
-    assert 'margin: var(--space-1) calc(-1 * var(--space-1))' in divider
+    assert 'margin: var(--menu-pad) var(--space-2)' in divider
 
 
 def test_tooltip_help_error_and_financial_delta_follow_nova_recipes():
@@ -105,12 +107,12 @@ def test_tooltip_help_error_and_financial_delta_follow_nova_recipes():
     assert '--bs-tooltip-opacity: 1' in tooltip_root
     assert 'opacity: 1 !important' not in tooltip_root
     tooltip = _rule(css, '.tooltip .tooltip-inner')
-    assert 'max-width: 20rem' in tooltip
-    assert 'padding: 0.375rem var(--space-3)' in tooltip
-    assert 'border-radius: var(--radius-md)' in tooltip
+    assert 'max-width: min(24rem, 100vw - 2rem)' in tooltip
+    assert 'padding: var(--space-2) var(--space-3)' in tooltip
+    assert 'border-radius: var(--radius-lg)' in tooltip
     assert 'background-color: var(--foreground)' in tooltip
     assert 'color: var(--background)' in tooltip
-    assert 'font-size: var(--text-xs)' in tooltip
+    assert 'font-size: 0.875rem' in tooltip
     assert 'box-shadow' not in tooltip
 
     arrow = re.findall(r'(?m)^  \.tooltip \.tooltip-arrow::before\s*\{([^}]*)\}', css)[-1]

@@ -14,7 +14,7 @@
             <span class="filter-dropdown-btn__label">{{ selected_portfolio.name if selected_portfolio else 'All Portfolios' }}</span>
             {{ icon('chevron-down', class='filter-dropdown-btn__chevron') }}
         </button>
-        <ul class="dropdown-menu dropdown-menu-end">
+        <ul class="dropdown-menu dropdown-menu-end portfolio-options">
             <li><a class="dropdown-item{% if not selected_portfolio %} active{% endif %}"
                    {% if not selected_portfolio %}aria-current="page"{% endif %}
                    href="{{ url_for('dashboard.index') }}">All Portfolios</a></li>

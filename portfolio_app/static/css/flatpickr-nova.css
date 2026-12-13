@@ -3,7 +3,7 @@
    or specificity escalation. Flatpickr continues to own all behavior. */
 
 .op-flatpickr.flatpickr-calendar {
-  --calendar-cell: 1.75rem;
+  --calendar-cell: min(2.5rem, (100vw - 2rem) / 7);
   width: calc(7 * var(--calendar-cell) + 1rem);
   padding: var(--space-2);
   z-index: var(--z-datepicker);
@@ -13,7 +13,7 @@
   box-shadow: var(--shadow-menu), 0 0 0 1px var(--surface-ring);
   color: var(--popover-foreground);
   font-family: var(--font-sans);
-  font-size: var(--text-sm);
+  font-size: var(--text-md);
   color-scheme: light;
 }
 
@@ -23,8 +23,7 @@
   overflow-y: auto;
 }
 
-/* Flatpickr retains its six-week layout and all date behavior. Translate
-   Calendar's 28px cells, p-2 and mt-2 week rhythm without vendor geometry. */
+/* Keep all seven columns in the viewport, including on narrow phones. */
 .op-flatpickr .flatpickr-days,
 .op-flatpickr .dayContainer {
   width: calc(7 * var(--calendar-cell));
@@ -32,13 +31,13 @@
   max-width: calc(7 * var(--calendar-cell));
 }
 
-.op-flatpickr .dayContainer { padding: 0; row-gap: var(--space-2); }
+.op-flatpickr .dayContainer { padding: 0; row-gap: var(--space-1); }
 .op-flatpickr .flatpickr-months { position: relative; margin-bottom: var(--space-4); }
 .op-flatpickr .flatpickr-month { height: var(--calendar-cell); }
 .op-flatpickr .flatpickr-current-month {
   height: var(--calendar-cell);
   padding: 0;
-  font-size: var(--text-sm);
+  font-size: var(--text-md);
   font-weight: var(--weight-emphasis);
   line-height: var(--calendar-cell);
 }
@@ -109,6 +108,26 @@
   background-color: var(--popover);
   color: var(--popover-foreground);
   font-weight: var(--weight-body);
+}
+
+/* Override Flatpickr's unlayered menulist appearance for native pickers. */
+@supports (appearance: base-select) and selector(::picker(select)) {
+  .op-flatpickr .flatpickr-current-month .flatpickr-monthDropdown-months {
+    appearance: base-select;
+    display: inline-flex;
+    align-items: center;
+    vertical-align: middle;
+    gap: var(--space-1);
+    line-height: var(--leading-snug);
+  }
+  .op-flatpickr .flatpickr-current-month .flatpickr-monthDropdown-months option {
+    padding: var(--space-2) var(--space-3);
+    line-height: var(--leading-snug);
+  }
+  .op-flatpickr .flatpickr-current-month .flatpickr-monthDropdown-months option:is(:hover, :focus-visible, :checked) {
+    background-color: var(--accent);
+    color: var(--accent-foreground);
+  }
 }
 
 .op-flatpickr .numInputWrapper span { border-color: var(--border); }

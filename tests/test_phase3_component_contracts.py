@@ -132,7 +132,7 @@ def test_keyboard_focus_survives_forced_colors():
 
 
 def test_calendar_distinguishes_today_selected_outside_and_disabled_days():
-    assert '--calendar-cell: 1.75rem' in CALENDAR
+    assert '--calendar-cell: min(2.5rem, (100vw - 2rem) / 7)' in CALENDAR
     assert 'var(--muted)' in rule(CALENDAR, '.op-flatpickr .flatpickr-day.today')
     outside = rule(CALENDAR, '.op-flatpickr .flatpickr-day.nextMonthDay')
     assert 'var(--muted-foreground)' in outside

@@ -59,6 +59,19 @@ Update Email uses the same layout with Security selected and real navigation
 links back to each tab. Expired recent authentication still uses the shared
 sign-in layout. Keep permanent deletion separate from the send-code step.
 
+Shared menus use the same type, 44px minimum row height, inset separators and
+keyboard focus across account actions, portfolios, assets and filters. Entity
+menus identify their target. The current portfolio has a check and aria-current.
+Enter or Space opens the list on that selection, Home and End move to the ends,
+and typing finds an item. Menus scroll within the viewport on short screens.
+
+The command palette and supported native select pickers use the same row scale.
+Browsers without customizable select support retain the platform picker.
+Flatpickr owns date changes. Its month selector handles its own keyboard input
+so confirming a month cannot be mistaken for entering a year. Escape dismisses
+formula help. Destructive dialogs keep their warnings, and notifications stay
+available while their close button has keyboard focus.
+
 The previous Nova baseline below records the pre-redesign rules. The approved
 images supersede its typography, palette, dimensions and navigation.
 

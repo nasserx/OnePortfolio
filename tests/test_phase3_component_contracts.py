@@ -91,18 +91,12 @@ def test_button_hover_and_press_cannot_erase_keyboard_focus():
     assert 'var(--control-invalid-ring)' in rule(CSS, '.btn-outline-danger:focus-visible')
 
 
-def test_record_actions_reserve_space_and_reveal_on_hover_focus_or_touch():
+def test_summary_actions_reveal_on_hover_focus_or_touch():
     resting = rule(CSS, '.row-actions')
     assert 'opacity: 0' in resting and 'pointer-events: none' in resting
     assert 'display: inline-flex' in resting
-    glyph = rule(CSS, '.record-actions .btn-sm .icon')
-    assert 'width: 0.75rem' in glyph and 'height: 0.75rem' in glyph
-    assert '--record-action-size: 1.5rem' in rule(CSS, '.record-actions')
-    buttons = rule(CSS, '.record-actions .btn-icon.btn-sm')
-    for dimension in ('width', 'height', 'min-height'):
-        assert f'{dimension}: var(--record-action-size)' in buttons
-    reveal = re.search(r'\.records-table tr:hover \.record-actions:not\(\[data-dialog-return="idle"\]\),[^{]*\{([^}]+)', CSS)[1]
-    assert '.record-actions:not([data-dialog-return]):has(:focus-visible),' in CSS
+    reveal = re.search(r'\.disclosure__head:hover > \.disclosure__actions,[^{]*\{([^}]+)', CSS)[1]
+    assert '.disclosure__head:has(:focus-visible) > .disclosure__actions,' in CSS
     assert '.row-actions:focus-within' not in CSS
     touch = rule(CSS.split('@media (hover: none)', 1)[1], '.row-actions')
     for state in (reveal, touch):
@@ -165,4 +159,4 @@ def test_rendered_dialog_close_icons_keep_accessible_names_and_vendor_ownership(
             assert 'aria-hidden="true"' in button
             assert '#op-icon-x' in button
         count += len(buttons)
-    assert count == 17
+    assert count == 15

@@ -10,7 +10,7 @@
 {% set _with_vals = (form_values.get('portfolios_withdraw', {}) if form_values else {}) %}
 {% set _ev_errs = (form_errors.get('portfolio_event_edit', {}) if form_errors else {}) %}
 {% set _ev_vals = (form_values.get('portfolio_event_edit', {}) if form_values else {}) %}
-{% from 'macros/ui.html' import money, metric, empty_state, action_menu, record_actions, record_type, record_note_cell %}
+{% from 'macros/ui.html' import money, metric, empty_state, action_menu, history_heading, history_all, history_choice, record_type, record_note_cell %}
 {% from 'macros/icons.html' import icon %}
 
 
@@ -104,7 +104,7 @@
         </div>
         <div class="portfolio-panels">
             {% for item in portfolio_details %}
-            <section class="disclosure__panel portfolio-detail" id="events-{{ item.portfolio.id }}"
+            <section class="disclosure__panel portfolio-detail" data-history id="events-{{ item.portfolio.id }}"
                      aria-labelledby="portfolio-title-{{ item.portfolio.id }}" hidden>
                 <div class="portfolio-detail__header">
                     <h2 id="portfolio-title-{{ item.portfolio.id }}">{{ item.portfolio.name }}</h2>
@@ -128,26 +128,34 @@
                     {% call metric('Cash', visible=true) %}{{ money(item.cash_balance) }}{% endcall %}
                     {% call metric('Cost Basis', visible=true) %}{{ money(item.position_cost_basis) }}{% endcall %}
                 </div>
-                <div class="funding-title">
-                    <h3>Funding History</h3>
-                    <span>Entries <span class="num">{{ item.events|length }}</span></span>
-                </div>
+                {{ history_heading('Funding History', item.events|length, item.portfolio) }}
                 {% if item.events %}
                 <div class="table-responsive">
                     <table class="table records-table">
                         <caption class="visually-hidden">Entries for {{ item.portfolio.name }}</caption>
                         <thead>
                             <tr>
+                                <th scope="col" class="records-cell history-choice">{{ history_all() }}</th>
                                 <th scope="col" class="records-cell">Date</th>
                                 <th scope="col" class="records-cell">Type</th>
                                 <th scope="col" class="records-cell">Notes</th>
                                 <th scope="col" class="records-cell records-cell--number">Total Amount</th>
-                                <th scope="col" class="records-cell records-cell--actions">Actions</th>
                             </tr>
                         </thead>
                         <tbody>
                             {% for event in item.events|reverse %}
                             <tr>
+                                {% set entry_label = event.event_type ~ ' entry on ' ~ event.date_short %}
+                                {% if event.transfer %}
+                                {{ history_choice('transfer', event.id, event.event_type, entry_label ~ ' with ' ~ event.counterparty,
+                                    {'data-transfer': event.transfer|tojson|forceescape}) }}
+                                {% else %}
+                                {{ history_choice('event', event.id, event.event_type, entry_label,
+                                    {'data-event': {
+                                        'id': event.id, 'type': event.event_type, 'amount': event.amount_delta|abs|decimal_text,
+                                        'notes': event.notes or '', 'date': event.date_short
+                                    }|tojson|forceescape}) }}
+                                {% endif %}
                                 <td class="records-cell"><small>{{ event.date_short }}</small></td>
                                 <td class="records-cell">
                                     {{ record_type(event.event_type) }}
@@ -156,22 +164,6 @@
                                 {{ record_note_cell(event.notes) }}
                                 <td class="records-cell records-cell--number">
                                     {{ money(event.amount_delta, tone='sign', signed=true) }}
-                                </td>
-                                <td class="records-cell records-cell--actions">
-                                    {% set entry_label = event.event_type ~ ' entry on ' ~ event.date_short %}
-                                    {% if event.transfer %}
-                                    {{ record_actions(entry_label,
-                                        {'data-transfer-action': 'edit', 'data-transfer': event.transfer|tojson|forceescape},
-                                        {'data-transfer-action': 'delete', 'data-transfer': {'id': event.id}|tojson|forceescape}) }}
-                                    {% else %}
-                                    {{ record_actions(entry_label,
-                                        {'data-event': {
-                                            'id': event.id, 'type': event.event_type, 'amount': event.amount_delta|abs|decimal_text,
-                                            'notes': event.notes or '', 'date': event.date_short
-                                        }|tojson|forceescape},
-                                        {'data-event-id': event.id, 'data-event-type': event.event_type},
-                                        'js-edit-portfolio-event-btn', 'js-delete-portfolio-event-btn') }}
-                                    {% endif %}
                                 </td>
                             </tr>
                             {% endfor %}
@@ -476,43 +468,11 @@
     </div>
 </div>
 
-<!-- ── Remove Portfolio Event Modal ──────────────────────────────── -->
-<div class="modal fade" id="deletePortfolioEventModal" tabindex="-1"
-     aria-labelledby="deletePortfolioEventModalTitle" aria-describedby="deletePortfolioEventDescription">
-    <div class="modal-dialog">
-        <div class="modal-content">
-            <form method="POST" id="deletePortfolioEventForm" novalidate>
-                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                <input type="hidden" name="mutation_token" value="{{ mutation_token() }}">
-                <div class="modal-header">
-                    <h5 class="modal-title" id="deletePortfolioEventModalTitle">
-                        {{ icon('trash', class='modal-title-icon') }}
-                        Remove Funding Entry
-                    </h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close">{{ icon('x') }}</button>
-                </div>
-                <div class="modal-body">
-                    {{ form_error() }}
-                    <p id="deletePortfolioEventDescription">Remove this <span class="text-emphasis" id="delete_event_type_name"></span> entry?</p>
-                    <div class="alert alert-warning mb-0">
-                        {{ icon('alert-triangle') }}
-                        This will reverse the effect on Net Contributions and Cash.
-                    </div>
-                </div>
-                <div class="modal-footer">
-                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
-                    <button type="submit" class="btn btn-danger">
-                        {{ icon('trash') }}Remove
-                    </button>
-                </div>
-            </form>
-        </div>
-    </div>
-</div>
-
+{% include 'partials/remove_entries_modal.html' %}
 {% endblock %}
 
 {% block extra_js %}
+<script src="{{ url_for('static', filename='js/history_selection.js', v=ASSET_VERSION) }}"></script>
 <script src="{{ url_for('static', filename='js/summary_lists.js', v=ASSET_VERSION) }}"></script>
 <script src="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/flatpickr.min.js"
         integrity="sha384-5JqMv4L/Xa0hfvtF06qboNdhvuYXUku9ZrhZh3bSk8VXF0A/RuSLHpLsSV9Zqhl6"
@@ -623,7 +583,7 @@ function deletePortfolio(id, name) {
     window.OnePortfolioDialogs.show(document.getElementById('deletePortfolioModal'));
 }
 
-// ── Edit / Delete Portfolio Event ─────────────────────────────────
+// ── Edit Portfolio Event ─────────────────────────────────
 function portfolioEventTypeLabel(type) {
     if (type === 'Initial' || type === 'Deposit') return 'Deposit';
     if (type === 'Withdrawal') return 'Withdraw';
@@ -641,12 +601,11 @@ function editPortfolioEvent(id, type, amount, notes, date) {
     window.OnePortfolioDialogs.show(document.getElementById('editPortfolioEventModal'));
 }
 
-function deletePortfolioEvent(id, type) {
-    window.OnePortfolioForms.prepare('deletePortfolioEventModal');
-    document.getElementById('deletePortfolioEventForm').action = `/portfolios/events/delete/${id}`;
-    document.getElementById('delete_event_type_name').textContent = portfolioEventTypeLabel(type) || 'portfolio';
-    window.OnePortfolioDialogs.show(document.getElementById('deletePortfolioEventModal'));
-}
+document.addEventListener('history:edit', event => {
+    if (!event.target.dataset.event) return;
+    const row = JSON.parse(event.target.dataset.event);
+    editPortfolioEvent(row.id, row.type, row.amount, row.notes, row.date);
+});
 
 // ── Re-open modal after server-side validation errors ────────────
 (function reopenModalFromServerErrors() {
@@ -735,27 +694,6 @@ function deletePortfolioEvent(id, type) {
             const id = parseInt(delPortfolioBtn.getAttribute('data-portfolio-id') || '0', 10);
             const name = delPortfolioBtn.getAttribute('data-name') || '';
             if (id) deletePortfolio(id, name);
-            return;
-        }
-
-        // Edit event
-        const editEvBtn = ev.target && ev.target.closest ? ev.target.closest('.js-edit-portfolio-event-btn') : null;
-        if (editEvBtn) {
-            ev.preventDefault();
-            try {
-                const ev_data = JSON.parse(editEvBtn.getAttribute('data-event') || '{}');
-                editPortfolioEvent(ev_data.id, ev_data.type, ev_data.amount, ev_data.notes, ev_data.date);
-            } catch (e) {}
-            return;
-        }
-
-        // Delete event
-        const delEvBtn = ev.target && ev.target.closest ? ev.target.closest('.js-delete-portfolio-event-btn') : null;
-        if (delEvBtn) {
-            ev.preventDefault();
-            const id = parseInt(delEvBtn.getAttribute('data-event-id') || '0', 10);
-            const type = delEvBtn.getAttribute('data-event-type') || '';
-            if (id) deletePortfolioEvent(id, type);
             return;
         }
 

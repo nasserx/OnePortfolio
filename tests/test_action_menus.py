@@ -319,10 +319,10 @@ def test_action_items_preserve_dispatch_classes_and_payloads(app):
     assert asset.item('Remove').attrs['data-dividend-count'] == '1'
 
 
-def test_record_rows_expose_two_named_icon_buttons_with_exact_payloads(app):
+def test_history_rows_share_actions_with_exact_edit_payloads(app):
     rendered, ids = _render_pages(app)
     expected = {
-        'Deposit entry on 2024-01-01': ('portfolio-event', 'event', 'event_id'),
+        'Deposit entry on 2024-01-01': ('event', 'event', 'event_id'),
         'Buy entry for AAPL on 2024-01-02': ('transaction', 'tx', 'transaction_id'),
         'dividend income entry for AAPL on 2024-01-04': ('dividend', 'div', 'income_id'),
     }
@@ -330,31 +330,28 @@ def test_record_rows_expose_two_named_icon_buttons_with_exact_payloads(app):
     for html, _ in rendered.values():
         for table in Document(html).root.by_class('records-table'):
             assert not table.by_class('action-menu')
-            action_header = table.find(lambda n: n.tag == 'th')[-1]
-            assert 'records-cell--actions' in action_header.attrs['class'].split()
+            assert not table.find(lambda n: n.tag == 'button')
+            header = table.find(lambda n: n.tag == 'th')[0]
+            assert header.find(lambda n: 'data-history-all' in n.attrs)[0].attrs['aria-label'] == 'Select all entries'
             for row in table.find(lambda n: n.tag == 'tbody')[0].find(lambda n: n.tag == 'tr'):
-                cell = row.find(lambda n: n.tag == 'td')[-1]
-                assert 'records-cell--actions' in cell.attrs['class'].split()
-                group, = cell.by_class('record-actions')
-                edit, remove = group.find(lambda n: n.tag == 'button')
-                assert 'row-actions' in group.attrs['class'].split()
-                assert group.attrs['role'] == 'group'
-                label = group.attrs['aria-label']
+                choice, = row.find(lambda n: 'data-history-item' in n.attrs)
+                assert choice.tag == 'input' and choice.attrs['type'] == 'checkbox'
+                label = choice.attrs['aria-label'].split('Select ')[1]
                 hook, attr, id_key = expected[label]
                 found.append(label)
-                for button, verb, glyph in ((edit, 'Edit', 'edit'), (remove, 'Remove', 'trash')):
-                    assert button.attrs['aria-label'] == button.attrs['title'] == verb
-                    assert button.attrs['type'] == 'button' and 'data-bs-toggle' not in button.attrs
-                    assert not button.text.strip()
-                    assert [n.attrs['href'] for n in button.find(lambda n: n.tag == 'use')] == ['#op-icon-' + glyph]
-                assert 'btn-danger' in remove.attrs['class'].split()
-                assert 'js-edit-' + hook + '-btn' in edit.attrs['class'].split()
-                assert 'js-delete-' + hook + '-btn' in remove.attrs['class'].split()
-                payload = json.loads(edit.attrs['data-' + attr])
+                assert choice.attrs['value'] == f'{hook}:{ids[id_key]}'
+                payload = json.loads(choice.attrs['data-' + attr])
                 assert payload['id'] == ids[id_key]
                 if attr == 'tx':
                     assert payload['notes'] == 'A "quote", an apostrophe \' & <tag>'
-                assert remove.attrs['data-' + attr + '-id'] == str(ids[id_key])
+        for group in Document(html).root.by_class('history-actions'):
+            assert group.attrs['role'] == 'group' and 'hidden' in group.attrs
+            edit, remove, clear = group.find(lambda n: n.tag == 'button')
+            for button, verb, glyph in ((edit, 'Edit', 'edit'), (remove, 'Remove', 'trash')):
+                assert button.text.strip() == verb and button.attrs['type'] == 'button'
+                assert [n.attrs['href'] for n in button.find(lambda n: n.tag == 'use')] == ['#op-icon-' + glyph]
+            assert 'btn-danger' in remove.attrs['class'].split()
+            assert clear.attrs['aria-label'] == 'Clear selection'
     assert sorted(found) == sorted(expected)
 
 
@@ -370,14 +367,11 @@ def test_existing_delegated_dispatch_still_owns_every_menu_action():
     sources = {
         'portfolios.html': {
             'js-rename-portfolio-btn', 'js-deposit-funds-btn', 'js-withdraw-funds-btn',
-            'js-delete-portfolio-btn', 'js-edit-portfolio-event-btn',
-            'js-delete-portfolio-event-btn',
+            'js-delete-portfolio-btn',
         },
         'assets.html': {
             'js-add-transaction-btn', 'js-add-dividend-btn',
-            'js-delete-symbol-btn', 'js-edit-transaction-btn',
-            'js-delete-transaction-btn', 'js-edit-dividend-btn',
-            'js-delete-dividend-btn',
+            'js-delete-symbol-btn',
         },
     }
 

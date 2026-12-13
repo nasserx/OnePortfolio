@@ -631,16 +631,13 @@ class ModalAjaxHandler {
             { modalId: 'depositFundsModal',         formSelector: '#depositFundsForm' },
             { modalId: 'withdrawFundsModal',        formSelector: '#withdrawFundsForm' },
             { modalId: 'transferModal',             formSelector: '#transferForm' },
-            { modalId: 'deleteTransferModal',       formSelector: '#deleteTransferForm' },
             { modalId: 'editPortfolioEventModal',   formSelector: '#editPortfolioEventForm' },
             { modalId: 'addSymbolModal',            formSelector: 'form[action$="/symbols/add"]' },
             // Delete-confirm dialogs share this owner so every workflow uses
             // the same modal-body error banner and submit lifecycle.
-            { modalId: 'deletePortfolioEventModal', formSelector: '#deletePortfolioEventForm' },
             { modalId: 'deletePortfolioModal',      formSelector: '#deletePortfolioForm' },
-            { modalId: 'deleteTransactionModal',    formSelector: '#deleteTransactionForm' },
+            { modalId: 'removeEntriesModal',        formSelector: '#removeEntriesForm' },
             { modalId: 'deleteSymbolModal',         formSelector: '#deleteSymbolForm' },
-            { modalId: 'deleteDividendModal',       formSelector: '#deleteDividendForm' },
         ];
 
         modalForms.forEach(({ modalId, formSelector }) => {

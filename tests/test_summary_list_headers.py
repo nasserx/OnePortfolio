@@ -64,8 +64,8 @@ def test_asset_history_respects_filter_ownership_and_cash_flow(summary_client, a
     assert 'Cash Flow' in history.text and '$' not in history.text + banner.text
     body, = history.find(lambda n: n.tag == 'tbody')
     rows = body.find(lambda n: n.tag == 'tr')
-    assert [row.find(lambda n: n.tag == 'td')[5].text.strip() for row in rows] == ['+3.00', '+4.50', '-12.50']
-    assert [row.find(lambda n: n.tag == 'td')[6].text.strip() for row in rows] == ['3.00', '4.50', '12.50']
+    assert [row.find(lambda n: n.attrs.get('data-label') == 'Cash Flow')[0].text.strip() for row in rows] == ['+3.00', '+4.50', '-12.50']
+    assert [row.find(lambda n: n.attrs.get('data-label') == 'Total Amount')[0].text.strip() for row in rows] == ['3.00', '4.50', '12.50']
     assert history.by_class('entry-count')[0].text == '3 Entries'
     assert not page.by_class('records-table')
     assert not page.find(lambda n: 'data-tx' in n.attrs or 'data-div' in n.attrs)
@@ -121,7 +121,7 @@ def test_portfolio_cards_link_to_their_own_metrics_and_funding_history(summary_c
         assert panel.find(lambda n: n.tag == 'h2')[0].text == name.text
         assert [n.text for n in panel.by_class('metric__label')] == ['Net Contributions', 'Cash', 'Cost Basis']
         assert [n.text.strip() for n in panel.by_class('metric__value')] == ['1,000.00', '987.50', '12.50']
-        assert 'Entries 1' in panel.by_class('funding-title')[0].text
+        assert '1 Entry' in panel.by_class('history-heading')[0].text
         tools, = panel.by_class('portfolio-tools')
         for action in ('deposit', 'withdraw'):
             button, = tools.by_class(f'js-{action}-funds-btn')
@@ -218,12 +218,7 @@ def test_shared_geometry_sticky_ownership_and_fixed_menu_escape():
     assert 'grid-template-columns: var(--summary-columns)' in rule('.disclosure__metrics')
     assert '--summary-actions-width: 4rem' in rule('.disclosure')
     assert 'width: var(--summary-actions-width)' in rule('.disclosure__actions')
-    action_cell = rule('.disclosure__panel .records-cell--actions')
-    assert 'width: calc(var(--summary-actions-width) + 2 * var(--space-3))' in action_cell
-    assert 'padding-inline: var(--space-3)' in action_cell
-    record_actions = rule('.disclosure__panel .record-actions')
-    assert 'width: var(--summary-actions-width)' in record_actions
-    assert 'padding-inline-start: calc((var(--control-h) - var(--record-action-size)) / 2)' in record_actions
+    assert '.disclosure__panel .record-actions' not in css
     assert 'min-width: var(--summary-min-width)' in rule('.summary-list__track')
     assert 'padding:' not in rule('.summary-list__track')
     assert '.summary-list__chevron-space' not in css

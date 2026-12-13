@@ -76,8 +76,8 @@ def test_all_record_notes_keep_full_text_and_edit_payloads(app, notes):
             assert all(isinstance(child, str) for child in preview.children)
             assert cell.attrs.get('title') == (notes or None)
         for attribute in payloads:
-            button, = doc.find(lambda node: node.tag == 'button' and attribute in node.attrs)
-            assert json.loads(button.attrs[attribute])['notes'] == notes
+            choice, = doc.find(lambda node: 'data-history-item' in node.attrs and attribute in node.attrs)
+            assert json.loads(choice.attrs[attribute])['notes'] == notes
 
     with app.app_context():
         for model, record_id, stored_notes in records:

@@ -197,10 +197,8 @@ window.OnePortfolioDialogs.show(modal, pageAction); flush();
 eq(overlays.blocked(), false); eq((modal.listeners['hidden.bs.modal'] || []).length, 0);
 modal.removeEventListener('show.bs.modal', cancelShow);
 
-// Returning from a pointer-opened record dialog must keep focus without
-// pinning its actions. Keyboard-opened dialogs retain the normal focus cue.
-const recordRow = add(content, 'tr');
-const recordGroup = add(recordRow, 'div', {class: 'record-actions'});
+// Pointer and keyboard users both return to the shared toolbar.
+const recordGroup = add(content, 'div', {class: 'history-actions'});
 const recordButton = add(recordGroup, 'button');
 recordButton.addEventListener('click', () => window.OnePortfolioDialogs.show(modal));
 function returnToRecord(detail) {
@@ -210,17 +208,7 @@ function returnToRecord(detail) {
     eq(document.activeElement, recordButton);
 }
 returnToRecord(1);
-eq(recordGroup.getAttribute('data-dialog-return'), 'idle');
-recordRow.emit('pointermove');
-eq(recordGroup.getAttribute('data-dialog-return'), 'hover');
-recordButton.emit('keydown', {key: 'Tab'});
-eq(recordGroup.getAttribute('data-dialog-return'), null);
-returnToRecord(1);
-recordButton.emit('blur');
-recordRow.emit('pointermove');
-eq(recordGroup.getAttribute('data-dialog-return'), null);
 returnToRecord(0);
-eq(recordGroup.getAttribute('data-dialog-return'), null);
 
 let activations = 0; pageAction.addEventListener('click', () => { activations++; });
 palette.open(openNav); input.value = 'create'; input.emit('input');

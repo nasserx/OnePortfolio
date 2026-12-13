@@ -38,7 +38,7 @@ for (const value of ['-1', '.', 'NaN', '1x2']) equal(context.rules.fees.validate
 // Execute the production edit-population functions against minimal DOM stubs.
 const assets = read('portfolio_app/templates/assets.html');
 let start = assets.indexOf('function editTransaction(');
-let end = assets.indexOf('// Submit handling for #deleteTransactionForm', start);
+let end = assets.indexOf('// Submit handling for #deleteSymbolForm', start);
 vm.runInContext(assets.slice(start, end), context);
 start = assets.indexOf('function openEditDividendModal(');
 end = assets.indexOf('// ModalAjaxHandler in static/js/main.js is the sole submit owner here too.', start);

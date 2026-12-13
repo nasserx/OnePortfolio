@@ -8,6 +8,10 @@ ROOT = Path(__file__).resolve().parents[1]
 TEMPLATE = (
     ROOT / 'portfolio_app' / 'templates' / 'portfolios.html'
 ).read_text(encoding='utf-8')
+TEMPLATE = TEMPLATE.replace(
+    "{% include 'partials/remove_entries_modal.html' %}",
+    (ROOT / 'portfolio_app/templates/partials/remove_entries_modal.html').read_text(encoding='utf-8'),
+)
 APP_CSS = (ROOT / 'portfolio_app' / 'static' / 'css' / 'app.css').read_text(
     encoding='utf-8'
 )
@@ -95,7 +99,7 @@ def test_action_menus_and_dialogs_use_clear_title_case_contracts():
     for label in (
         'Rename', 'Deposit', 'Withdraw', 'Remove',
         'Edit', 'New Portfolio', 'Rename Portfolio',
-        'Edit Funding Entry', 'Remove Funding Entry', 'Save Changes',
+        'Edit Funding Entry', 'Remove Selected Entries', 'Save Changes',
     ):
         assert label in TEMPLATE
 
@@ -104,7 +108,7 @@ def test_action_menus_and_dialogs_use_clear_title_case_contracts():
     assert TEMPLATE.count('<span>Remove</span>') == 1
     assert TEMPLATE.count("{{ icon('trash') }}Remove") == 2
     assert 'aria-describedby="deletePortfolioDescription"' in TEMPLATE
-    assert 'aria-describedby="deletePortfolioEventDescription"' in TEMPLATE
+    assert 'aria-describedby="removeEntriesDescription"' in TEMPLATE
     assert 'bi-' not in TEMPLATE
 
 
@@ -112,7 +116,7 @@ def test_portfolio_forms_preserve_layout_and_max_uses_exact_server_amount():
     for form_id in (
         'depositFundsForm', 'withdrawFundsForm', 'renamePortfolioForm',
         'deletePortfolioForm', 'editPortfolioEventForm',
-        'deletePortfolioEventForm',
+        'removeEntriesForm',
     ):
         assert f'id="{form_id}"' in TEMPLATE
     assert TEMPLATE.count('name="csrf_token"') == 7

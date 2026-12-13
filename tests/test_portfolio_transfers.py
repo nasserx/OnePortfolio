@@ -292,15 +292,12 @@ def test_history_counts_labels_api_and_withdrawal_max(pair, app):
     authenticate_client(client, pair.uid)
     html = client.get('/portfolios/').get_data(as_text=True)
     assert 'Transfer Out' in html and 'Transfer In' in html
-    buttons = Document(html).root.find(lambda n: n.attrs.get('data-transfer-action') in ('edit', 'delete'))
-    assert len(buttons) == 4  # Both the outgoing and incoming records open the same transfer.
-    for button in buttons:
-        action = button.attrs['data-transfer-action']
-        assert button.tag == 'button' and button.attrs['type'] == 'button'
-        assert button.attrs['aria-label'] == ('Edit' if action == 'edit' else 'Remove')
-        assert not button.text.strip()
-        assert json.loads(button.attrs['data-transfer'])['id'] == row.id
-    assert sorted(b.attrs['data-transfer-action'] for b in buttons) == ['delete', 'delete', 'edit', 'edit']
+    choices = Document(html).root.find(lambda n: 'data-history-item' in n.attrs and 'data-transfer' in n.attrs)
+    assert len(choices) == 2
+    assert {choice.attrs['data-entry-type'] for choice in choices} == {'Transfer Out', 'Transfer In'}
+    for choice in choices:
+        assert choice.attrs['type'] == 'checkbox' and choice.attrs['value'] == f'transfer:{row.id}'
+        assert json.loads(choice.attrs['data-transfer'])['id'] == row.id
     assert 'From Portfolio' in html and 'To Portfolio' in html
     payload = client.get('/api/portfolio-summary').json
     source = next(r for r in payload['portfolio_summary'] if r['id'] == pair.a)

@@ -11,6 +11,10 @@ ASSETS = (ROOT / 'portfolio_app' / 'templates' / 'assets.html').read_text(
 PORTFOLIOS = (
     ROOT / 'portfolio_app' / 'templates' / 'portfolios.html'
 ).read_text(encoding='utf-8')
+ASSETS = ASSETS.replace(
+    "{% include 'partials/remove_entries_modal.html' %}",
+    (ROOT / 'portfolio_app/templates/partials/remove_entries_modal.html').read_text(encoding='utf-8'),
+)
 APP_CSS = (ROOT / 'portfolio_app' / 'static' / 'css' / 'app.css').read_text(
     encoding='utf-8'
 )
@@ -97,15 +101,10 @@ def test_portfolio_caption_and_history_actions_are_not_clipped():
                         'white-space: normal', 'overflow-wrap: anywhere'):
         assert declaration in caption
 
-    panel = _rule(APP_CSS, '.asset-history .records-table')
+    panel = _rule(APP_CSS, '[data-history] .records-table')
     assert 'font-size: clamp(1rem,' in panel
-    # The pair must size independently of the single menu trigger above it.
-    actions = _rule(APP_CSS, '.transactions-page .record-actions')
-    assert 'width: max-content' in actions
-    assert '--record-action-size: 2.5rem' in actions
-    assert 'opacity: 1' in actions and 'pointer-events: auto' in actions
-    icon = _rule(APP_CSS, '.transactions-page .record-actions .icon')
-    assert 'width: 1.25rem' in icon and 'height: 1.25rem' in icon
+    assert 'min-height: 2.75rem' in _rule(APP_CSS, '.history-actions .btn')
+    assert 'display: none' in _rule(APP_CSS, '.history-heading > .history-check')
 
 
 def test_asset_groups_use_card_surfaces_and_distinct_summary_states():
@@ -158,13 +157,13 @@ def test_transaction_and_income_rows_share_financial_table_contract():
 
 def test_asset_actions_use_short_remove_controls_and_explicit_dialog_titles():
     assert ASSETS.count('<span>Remove</span>') == 1
-    assert ASSETS.count("{{ icon('trash') }}Remove") == 3
+    assert ASSETS.count("{{ icon('trash') }}Remove") == 2
     for forbidden in ('Remove Asset</span>', 'Remove Entry</span>', 'Remove Dividends</span>'):
         assert forbidden not in ASSETS
-    for title in ('Remove Asset Entry', 'Remove Asset', 'Remove Dividends'):
+    for title in ('Remove Selected Entries', 'Remove Asset'):
         assert title in ASSETS
     assert ASSETS.count('dropdown-item--danger') == 1
-    assert ASSETS.count('class="btn btn-danger"') == 3
+    assert ASSETS.count('class="btn btn-danger"') == 2
 
 
 def test_asset_dialogs_keep_forms_fields_and_transaction_semantics():
@@ -172,14 +171,13 @@ def test_asset_dialogs_keep_forms_fields_and_transaction_semantics():
         "url_for('transactions.symbol_add')",
         "url_for('transactions.transaction_add')",
         'id="editTransactionForm"',
-        'id="deleteTransactionForm"',
+        'id="removeEntriesForm"',
         'id="deleteSymbolForm"',
         "url_for('transactions.dividend_add')",
         'id="editDividendForm"',
-        'id="deleteDividendForm"',
     ):
         assert form_contract in ASSETS
-    assert ASSETS.count('name="csrf_token"') == 8
+    assert ASSETS.count('name="csrf_token"') == 7
     for name in (
         'symbol_portfolio_id', 'symbol_ticker', 'portfolio_id',
         'transaction_type', 'symbol', 'price', 'quantity', 'fees', 'date',

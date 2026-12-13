@@ -461,6 +461,15 @@ resolves `asset` only within that list. Entry History identifies a portfolio
 and symbol together. The search text stays in the URL fragment. The original
 server-side ownership checks remain authoritative for mutations.
 
+Both history tables submit one signed `POST /portfolios/history/remove`.
+`HistoryRemovalForm` accepts distinct typed IDs from one portfolio and, for
+asset entries, one symbol. `HistoryService` resolves the entire selection
+through owner-scoped repositories. It replays the remaining trade quantities
+and validates the proposed daily cash balances in each affected portfolio,
+including the opposite end of every transfer, before deleting any record.
+The receipt and per-record audit rows commit with the removal. The original
+single-entry endpoints remain available.
+
 See [user-facing placement](DOMAIN_AND_CALCULATIONS.md#user-facing-placement)
 for the relationship between display labels and financial identifiers.
 The cumulative-capital policy changes summary semantics explicitly;

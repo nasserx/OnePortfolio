@@ -62,7 +62,7 @@ def _page(app, ledger, url):
 
 @pytest.mark.parametrize('url,labels', [
     ('/', ['Book Value', 'Return', 'Net Contributions', 'Cash', 'Dividends', 'Cumulative P&L']),
-    ('/portfolios/', ['Entries', 'Net Contributions', 'Cash', 'Cost Basis']),
+    ('/portfolios/', ['Funding History', '1 Entry', 'Net Contributions', 'Cash', 'Cost Basis']),
     ('/transactions/', ['3 Entries', 'Purchase Cost', 'Quantity', 'Avg. Cost',
                        'Cumulative P&L', 'Return', 'Dividends', 'Realized P&L']),
 ])

@@ -101,7 +101,7 @@ def test_transfer_menu_and_context_are_scoped_and_non_destructive(pair, app):
     transfer = menu.split('data-transfer-action="create"', 1)[1].split('</button>', 1)[0]
     assert '#op-icon-withdraw' not in transfer
     assert 'PRIVATE PORTFOLIO' not in html
-    modal = html.split('id="transferModal"', 1)[1].split('id="deleteTransferModal"', 1)[0]
+    modal = html.split('id="transferModal"', 1)[1].split('</form>', 1)[0]
     assert 'id="transfer_source_picker" hidden' in modal
     assert re.search(r'id="transfer_source_portfolio_id"[^>]*disabled', modal)
     assert 'id="transfer_context_source" type="hidden" name="source_portfolio_id"' in modal

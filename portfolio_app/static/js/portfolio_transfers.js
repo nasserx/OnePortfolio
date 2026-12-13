@@ -53,12 +53,9 @@
         event.preventDefault();
         event.stopPropagation();
         const data = JSON.parse(button.dataset.transfer || '{}');
-        if (button.dataset.transferAction === 'delete') {
-            window.OnePortfolioForms.prepare('deleteTransferModal');
-            document.getElementById('deleteTransferForm').action = `/portfolios/transfers/delete/${data.id}`;
-            window.OnePortfolioDialogs.show(document.getElementById('deleteTransferModal'));
-        } else {
-            openTransfer(data);
-        }
+        openTransfer(data);
+    });
+    document.addEventListener('history:edit', event => {
+        if (event.target.dataset.transfer) openTransfer(JSON.parse(event.target.dataset.transfer));
     });
 })();

@@ -23,8 +23,13 @@ unrealized gains.
   search for a symbol and open its row to see Entry History. Use the adjacent
   menu to buy, sell, record dividends or remove a tracked asset.
 - **Entry History** shows cash flows, fees and sale results for individual
-  records. Edit or remove an entry here. Returning through Assets restores
-  the portfolio filter and search.
+  records. Returning through Assets restores the portfolio filter and search.
+- **Selecting entries** works the same in Funding History and Entry History.
+  Select one row to edit or remove it, or several to remove them together.
+  The header checkbox selects the whole table. Press Escape to clear the
+  selection. A removal either succeeds in full or leaves every entry in place.
+  Removing a transfer affects both portfolios. Removing all entries for a
+  symbol keeps the asset tracked.
 - **Settings** shows profile and verification details, email sign-in and
   account controls. Sign-in and registration use an emailed one-time code.
 

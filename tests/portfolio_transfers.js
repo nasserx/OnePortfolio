@@ -3,6 +3,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
+let edit;
 const elements = new Map();
 function option(value, textContent) {
     return {value, textContent, cloneNode() { return option(value, textContent); }};
@@ -23,7 +24,7 @@ const document = {
         if (!elements.has(id)) elements.set(id, element(id));
         return elements.get(id);
     },
-    addEventListener(name, fn) { if (name === 'click') click = fn; },
+    addEventListener(name, fn) { if (name === 'click') click = fn; if (name === 'history:edit') edit = fn; },
 };
 const source = document.getElementById('transfer_source_portfolio_id');
 source.options = [option('', 'Select Portfolio'), option('7', 'ETFs'), option('8', 'Crypto'), option('9', 'Stocks')];
@@ -38,6 +39,7 @@ vm.runInContext(fs.readFileSync(path.join(__dirname, '../portfolio_app/static/js
 let checks = 0;
 const equal = (actual, expected) => { assert.equal(actual, expected); checks++; };
 function action(kind, data) {
+    if (kind === 'edit') return edit({target: {dataset: {transfer: JSON.stringify(data)}}});
     click({target: {closest() { return {dataset: {transferAction: kind, transfer: JSON.stringify(data)}}; }},
         preventDefault() {}, stopPropagation() {}});
 }
@@ -77,9 +79,6 @@ destination.value = '9';
 source.value = '7';
 source.handlers.change();
 equal(destination.value, '9');
-action('delete', {id: 42});
-equal(document.getElementById('deleteTransferForm').action, '/portfolios/transfers/delete/42');
-equal(shown, 'deleteTransferModal');
 action('create', {source_portfolio_id: 8});
 equal(document.getElementById('transfer_amount').value, '');
 equal(document.getElementById('transfer_notes').value, '');

@@ -31,8 +31,8 @@ from tests.test_financial_snapshots import _assert_consumers
 
 
 def _payloads(html, attribute):
-    buttons = Document(html).root.find(lambda n: n.tag == 'button' and attribute in n.attrs)
-    return [json.loads(button.attrs[attribute]) for button in buttons]
+    choices = Document(html).root.find(lambda n: 'data-history-item' in n.attrs and attribute in n.attrs)
+    return [json.loads(choice.attrs[attribute]) for choice in choices]
 
 
 def _forms(value):

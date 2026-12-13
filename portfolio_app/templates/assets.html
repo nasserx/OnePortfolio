@@ -10,7 +10,7 @@
 {% set _div_edit_vals = (form_values.get('dividend_edit', {}) if form_values else {}) %}
 {% set _div_add_errs = (form_errors.get('dividend_add', {}) if form_errors else {}) %}
 {% set _div_edit_errs = (form_errors.get('dividend_edit', {}) if form_errors else {}) %}
-{% from 'macros/ui.html' import money, percent, quantity, metric, empty_state, action_menu, record_actions, record_type, record_note_cell, summary_header %}
+{% from 'macros/ui.html' import money, percent, quantity, metric, empty_state, action_menu, history_heading, history_all, history_choice, record_type, record_note_cell, summary_header %}
 {% from 'macros/icons.html' import icon %}
 
 {% set unavailable_portfolio = selected_portfolio and selected_portfolio not in portfolios|map(attribute='name') %}
@@ -94,6 +94,7 @@
         <caption class="visually-hidden">Asset Entries for {{ item.symbol }} in {{ item.portfolio.name }}</caption>
         <thead>
             <tr>
+                <th scope="col" class="records-cell history-choice">{{ history_all() }}</th>
                 <th scope="col" class="records-cell">Date</th>
                 <th scope="col" class="records-cell">Type</th>
                 <th scope="col" class="records-cell records-cell--number">Quantity</th>
@@ -104,7 +105,6 @@
                 <th scope="col" class="records-cell records-cell--number">Realized P&amp;L</th>
                 <th scope="col" class="records-cell records-cell--number" aria-label="Return" title="Return">Return</th>
                 <th scope="col" class="records-cell">Notes</th>
-                <th scope="col" class="records-cell records-cell--actions">Actions</th>
             </tr>
         </thead>
         <tbody>
@@ -113,6 +113,18 @@
             {% if entry.transaction_type is defined %}
             {% set transaction = entry %}
             <tr>
+                {{ history_choice('transaction', transaction.id, transaction.transaction_type, transaction.transaction_type ~ ' entry for ' ~ item.symbol ~ ' on ' ~ transaction.date_short,
+                    {'data-tx': {
+                        'id': transaction.id,
+                        'portfolioId': transaction.portfolio_id,
+                        'type': transaction.transaction_type,
+                        'symbol': transaction.symbol or '',
+                        'price': transaction.price|decimal_text,
+                        'quantity': transaction.quantity|decimal_text,
+                        'fees': transaction.fees|decimal_text,
+                        'notes': transaction.notes or '',
+                        'dateShort': transaction.date_short
+                    }|tojson|forceescape, 'data-tx-id': transaction.id}) }}
                 <td class="records-cell"><small>{{ transaction.date_short }}</small></td>
                 <td class="records-cell">
                     {{ record_type(transaction.transaction_type) }}
@@ -135,25 +147,15 @@
                     <td class="records-cell records-cell--number" data-label="Return"><span class="num num--flat">—</span></td>
                 {% endif %}
                 {{ record_note_cell(transaction.notes) }}
-                <td class="records-cell records-cell--actions">
-                    {{ record_actions(transaction.transaction_type ~ ' entry for ' ~ item.symbol ~ ' on ' ~ transaction.date_short,
-                        {'data-tx': {
-                            'id': transaction.id,
-                            'portfolioId': transaction.portfolio_id,
-                            'type': transaction.transaction_type,
-                            'symbol': transaction.symbol or '',
-                            'price': transaction.price|decimal_text,
-                            'quantity': transaction.quantity|decimal_text,
-                            'fees': transaction.fees|decimal_text,
-                            'notes': transaction.notes or '',
-                            'dateShort': transaction.date_short
-                        }|tojson|forceescape},
-                        {'data-tx-id': transaction.id}, 'js-edit-transaction-btn', 'js-delete-transaction-btn') }}
-                </td>
             </tr>
             {% else %}
             {% set div = entry %}
             <tr>
+                {{ history_choice('dividend', div.id, 'Dividends', 'dividend income entry for ' ~ item.symbol ~ ' on ' ~ div.date_short,
+                    {'data-div': {
+                        'id': div.id, 'portfolioId': div.portfolio_id, 'amount': div.amount|decimal_text,
+                        'dateShort': div.date_short, 'notes': div.notes or ''
+                    }|tojson|forceescape, 'data-div-id': div.id}) }}
                 <td class="records-cell"><small>{{ div.date_short }}</small></td>
                 <td class="records-cell">
                     {{ record_type('Dividends') }}
@@ -166,14 +168,6 @@
                 <td class="records-cell records-cell--number" data-label="Realized P&amp;L"><span class="num num--flat">—</span></td>
                 <td class="records-cell records-cell--number" data-label="Return"><span class="num num--flat">—</span></td>
                 {{ record_note_cell(div.notes) }}
-                <td class="records-cell records-cell--actions">
-                    {{ record_actions('dividend income entry for ' ~ item.symbol ~ ' on ' ~ div.date_short,
-                        {'data-div': {
-                            'id': div.id, 'portfolioId': div.portfolio_id, 'amount': div.amount|decimal_text,
-                            'dateShort': div.date_short, 'notes': div.notes or ''
-                        }|tojson|forceescape},
-                        {'data-div-id': div.id}, 'js-edit-dividend-btn', 'js-delete-dividend-btn') }}
-                </td>
             </tr>
             {% endif %}
             {% endfor %}
@@ -204,13 +198,10 @@
         {% call metric('Cumulative P&L', visible=true) %}{{ money(item.summary.total_realized_earnings, tone='sign', signed=true) }}{% endcall %}
         {% call metric('Return', visible=true) %}{{ percent(item.summary.purchase_cost_return) }}{% endcall %}
     </section>
-    <section class="asset-history">
+    <section class="asset-history" data-history>
         {% set symbol_dividends = dividends_by_symbol.get((item.portfolio.id, item.symbol), []) %}
         {% set count = item.summary.transaction_count + symbol_dividends|length %}
-        <div class="history-heading">
-            <h2>Entry History</h2>
-            <span class="entry-count">{{ count }} {{ 'Entry' if count == 1 else 'Entries' }}</span>
-        </div>
+        {{ history_heading('Entry History', count, item.portfolio, item.symbol) }}
         {{ entries(item, symbol_dividends) }}
     </section>
     {% elif unavailable_portfolio %}
@@ -590,40 +581,6 @@
     </div>
 </div>
 
-<!-- Remove Asset Entry Modal -->
-<div class="modal fade" id="deleteTransactionModal" tabindex="-1"
-     aria-labelledby="deleteTransactionModalTitle" aria-describedby="deleteTransactionDescription">
-    <div class="modal-dialog">
-        <div class="modal-content">
-            <form method="POST" id="deleteTransactionForm" novalidate>
-                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                <input type="hidden" name="mutation_token" value="{{ mutation_token() }}">
-                <div class="modal-header">
-                    <h5 class="modal-title" id="deleteTransactionModalTitle">
-                        {{ icon('trash', class='modal-title-icon') }}
-                        Remove Asset Entry
-                    </h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close">{{ icon('x') }}</button>
-                </div>
-                <div class="modal-body">
-                    {{ form_error() }}
-                    <p id="deleteTransactionDescription">{{ MESSAGES['CONFIRM_REMOVE_TRANSACTION'] }}</p>
-                    <div class="alert alert-warning">
-                        {{ icon('alert-triangle') }}
-                        This will recalculate average unit costs for this asset.
-                    </div>
-                </div>
-                <div class="modal-footer">
-                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
-                    <button type="submit" class="btn btn-danger">
-                        {{ icon('trash') }}Remove
-                    </button>
-                </div>
-            </form>
-        </div>
-    </div>
-</div>
-
 <!-- Remove Asset Modal -->
 <div class="modal fade" id="deleteSymbolModal" tabindex="-1"
      aria-labelledby="deleteSymbolModalTitle" aria-describedby="deleteSymbolDescription">
@@ -770,39 +727,11 @@
     </div>
 </div>
 
-<!-- Remove Dividends Modal -->
-<div class="modal fade" id="deleteDividendModal" tabindex="-1"
-     aria-labelledby="deleteDividendModalTitle" aria-describedby="deleteDividendDescription">
-    <div class="modal-dialog">
-        <div class="modal-content">
-            <form method="POST" id="deleteDividendForm" novalidate>
-                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                <input type="hidden" name="mutation_token" value="{{ mutation_token() }}">
-                <div class="modal-header">
-                    <h5 class="modal-title" id="deleteDividendModalTitle">
-                        {{ icon('trash', class='modal-title-icon') }}
-                        Remove Dividends
-                    </h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close">{{ icon('x') }}</button>
-                </div>
-                <div class="modal-body">
-                    {{ form_error() }}
-                    <p id="deleteDividendDescription">{{ MESSAGES['CONFIRM_REMOVE_DIVIDEND'] }}</p>
-                </div>
-                <div class="modal-footer">
-                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
-                    <button type="submit" class="btn btn-danger">
-                        {{ icon('trash') }}Remove
-                    </button>
-                </div>
-            </form>
-        </div>
-    </div>
-</div>
-
+{% include 'partials/remove_entries_modal.html' %}
 {% endblock %}
 
 {% block extra_js %}
+<script src="{{ url_for('static', filename='js/history_selection.js', v=ASSET_VERSION) }}"></script>
 <script src="{{ url_for('static', filename='js/summary_lists.js', v=ASSET_VERSION) }}"></script>
 <script src="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/flatpickr.min.js"
         integrity="sha384-5JqMv4L/Xa0hfvtF06qboNdhvuYXUku9ZrhZh3bSk8VXF0A/RuSLHpLsSV9Zqhl6"
@@ -887,10 +816,6 @@ function openAddSymbolModal() {
 
                 const modalEl = document.getElementById('addTransactionModal');
                 if (modalEl) window.OnePortfolioDialogs.show(modalEl);
-            }
-
-            if (which === 'deleteTransactionModal' && payload && payload.tx_id) {
-                deleteTransaction(payload.tx_id);
             }
 
             if (which === 'deleteSymbolModal') {
@@ -1085,18 +1010,6 @@ function editTransaction(id, portfolioId, type, symbol, price, quantity, fees, n
     window.OnePortfolioDialogs.show(document.getElementById('editTransactionModal'));
 }
 
-// Submit handling for #deleteTransactionForm is wired by ModalAjaxHandler
-// (main.js) so the error banner renders identically to every other
-// delete modal in the app — alert-danger banner with the warning icon,
-// injected at the top of .modal-body. This wrapper just sets the form
-// action for the row the user clicked and shows the modal.
-window.deleteTransaction = function(id) {
-    window.OnePortfolioForms.prepare('deleteTransactionModal');
-    var form = document.getElementById('deleteTransactionForm');
-    form.action = '/transactions/delete/' + id;
-    window.OnePortfolioDialogs.show(document.getElementById('deleteTransactionModal'));
-};
-
 // Submit handling for #deleteSymbolForm is wired by ModalAjaxHandler
 // (main.js). This wrapper just primes the hidden inputs + warning copy
 // for the row the user clicked, then opens the modal.
@@ -1257,32 +1170,20 @@ window.openDeleteSymbolModal = function(portfolioId, portfolioName, symbol, txCo
     });
 })();
 
+document.addEventListener('history:edit', event => {
+    const { tx, div } = event.target.dataset;
+    if (tx) {
+        const row = JSON.parse(tx);
+        editTransaction(row.id, row.portfolioId, row.type, row.symbol, row.price, row.quantity, row.fees, row.notes, row.dateShort);
+    } else if (div) {
+        const row = JSON.parse(div);
+        openEditDividendModal(row.id, row.amount, row.dateShort, row.notes);
+    }
+});
+
 // Ensure header action buttons let Bootstrap close the menu after a selection.
 (function wireHeaderActionButtons() {
     document.addEventListener('click', function(ev) {
-        const editBtn = ev.target && ev.target.closest ? ev.target.closest('.js-edit-transaction-btn') : null;
-        if (editBtn) {
-            ev.preventDefault();
-
-            try {
-                const payload = editBtn.getAttribute('data-tx') || '{}';
-                const tx = JSON.parse(payload);
-                editTransaction(tx.id, tx.portfolioId, tx.type, tx.symbol, tx.price, tx.quantity, tx.fees, tx.notes, tx.dateShort);
-            } catch (e) {
-                // Fallback: do nothing (keeps page functional)
-            }
-            return;
-        }
-
-        const delTxBtn = ev.target && ev.target.closest ? ev.target.closest('.js-delete-transaction-btn') : null;
-        if (delTxBtn) {
-            ev.preventDefault();
-
-            const id = parseInt(delTxBtn.getAttribute('data-tx-id') || '0', 10);
-            if (id) deleteTransaction(id);
-            return;
-        }
-
         const addBtn = ev.target && ev.target.closest ? ev.target.closest('.js-add-transaction-btn') : null;
         if (addBtn) {
             ev.preventDefault();
@@ -1316,26 +1217,6 @@ window.openDeleteSymbolModal = function(portfolioId, portfolioName, symbol, txCo
             openStandaloneDividendModal(portfolioId, symbol);
         }
 
-        // Edit dividend button
-        const editDivBtn = ev.target && ev.target.closest ? ev.target.closest('.js-edit-dividend-btn') : null;
-        if (editDivBtn) {
-            ev.preventDefault();
-
-            try {
-                const payload = editDivBtn.getAttribute('data-div') || '{}';
-                const div = JSON.parse(payload);
-                openEditDividendModal(div.id, div.amount, div.dateShort, div.notes);
-            } catch (e) { /* noop */ }
-        }
-
-        // Delete dividend button
-        const delDivBtn = ev.target && ev.target.closest ? ev.target.closest('.js-delete-dividend-btn') : null;
-        if (delDivBtn) {
-            ev.preventDefault();
-
-            const divId = parseInt(delDivBtn.getAttribute('data-div-id') || '0', 10);
-            if (divId) deleteDividend(divId);
-        }
     });
 })();
 
@@ -1390,15 +1271,5 @@ function openEditDividendModal(id, amount, dateShort, notes) {
 // stopImmediatePropagation() on invalid input. The same shared controller
 // resets inline/general feedback on hidden.bs.modal.
 
-// Submit handling for #deleteDividendForm is wired by ModalAjaxHandler
-// (main.js). This wrapper just sets the form action for the row the
-// user clicked and shows the modal.
-window.deleteDividend = function(id) {
-    window.OnePortfolioForms.prepare('deleteDividendModal');
-    var form = document.getElementById('deleteDividendForm');
-    if (!form) return;
-    form.action = '/transactions/dividends/delete/' + id;
-    window.OnePortfolioDialogs.show(document.getElementById('deleteDividendModal'));
-};
 </script>
 {% endblock %}

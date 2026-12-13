@@ -107,11 +107,24 @@ An unavailable portfolio filter offers View All Assets. Keep this distinct
 from a valid portfolio with no assets and preserve the scope until the user
 chooses another view.
 Entry History shows the entry count, signed cash flows, total amounts and
-the edit and remove controls for individual records. Purchase cost includes earlier buys
+sale results. Purchase cost includes earlier buys
 even after a sale. The entry dialogs identify both the symbol and portfolio.
 The [numeric editor](NUMERIC_INPUTS.md#exact-advisory-previews) previews Purchase
 Cost and Net Proceeds locally. The server supplies retained fees for edits and
 validates the final operation.
+
+### Shared history controls
+
+Funding History and Entry History use the same heading, native checkboxes,
+selected-row treatment and confirmation dialog. The header checkbox shows
+partial selection and moves beside the title when the table stacks. Select a
+row or press Space on its checkbox. One selection exposes Edit and Remove,
+multiple selections expose Remove only. The count and controls stay above
+the rows while scrolling. Clear selection or Escape resets the table.
+Switching portfolios clears the previous selection.
+
+Use the history macros in `macros/ui.html` and `history_selection.js`.
+Keep the entity menus separate from actions on financial records.
 
 ### Settings · 15–19
 

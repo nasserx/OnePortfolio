@@ -1,0 +1,38 @@
+<div class="modal fade" id="removeEntriesModal" tabindex="-1"
+     aria-labelledby="removeEntriesModalTitle" aria-describedby="removeEntriesDescription">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form method="POST" id="removeEntriesForm" action="{{ url_for('portfolios.remove_history') }}" novalidate>
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="hidden" name="mutation_token" value="{{ mutation_token() }}">
+                <input type="hidden" name="portfolio_id">
+                <input type="hidden" name="symbol">
+                <input type="hidden" name="entries">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="removeEntriesModalTitle">
+                        {{ icon('trash', class='modal-title-icon') }}
+                        Remove Selected Entries
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close">{{ icon('x') }}</button>
+                </div>
+                <div class="modal-body">
+                    {{ form_error() }}
+                    <div id="removeEntriesDescription">
+                        <p class="text-break" data-history-question></p>
+                        <p data-history-types></p>
+                        <div class="alert alert-warning mb-0">
+                            {{ icon('alert-triangle') }}
+                            <span><span data-history-warning></span> This cannot be undone.</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-danger">
+                        {{ icon('trash') }}Remove
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>

@@ -123,23 +123,22 @@ def test_every_brand_surface_uses_the_same_shared_mark(app):
         assert 'brand-logo' not in html
 
 
-def test_brand_assets_and_metadata_follow_neutral_theme_policy():
+def test_brand_assets_and_metadata_follow_browser_themes():
     icon_root = Path('portfolio_app/static/icons')
     expected = {
-        'favicon.svg': '#FFFFFF',
-        'favicon-light.svg': '#FFFFFF',
-        'favicon-dark.svg': '#000000',
+        'favicon.svg': ('#011B16', '#16745C'),
+        'favicon-light.svg': ('#011B16', '#16745C'),
+        'favicon-dark.svg': ('#F0EFE6', '#CDF46E'),
     }
-    for name, colour in expected.items():
+    for name, (ink, accent) in expected.items():
         source = (icon_root / name).read_text(encoding='utf-8')
-        assert f'data-brand-mark="oneportfolio-growth" fill="{colour}"' in source
+        assert f'data-brand-mark="oneportfolio-o" fill="{ink}"' in source
+        assert f'data-brand-mark="allocation" fill="{accent}"' in source
         assert 'viewBox="0 0 64 64"' in source
-        assert source.count('<path ') == 1
-        assert source.count('<rect') == 1
-        assert 'data-brand-background' in source
+        assert source.count('<path ') == 2
+        assert '<rect' not in source
         assert '<mask' not in source
         assert '<image' not in source
-        assert not re.search(r'#(?:6A55E8|5B45E8|9D88FF)', source, re.IGNORECASE)
 
     manifest = json.loads((icon_root / 'site.webmanifest').read_text(encoding='utf-8'))
     assert manifest['theme_color'] == '#00372d'

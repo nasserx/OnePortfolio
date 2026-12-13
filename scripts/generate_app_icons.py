@@ -1,7 +1,7 @@
 """Generate and validate OnePortfolio brand icon derivatives.
 
 ``portfolio_app/static/icons/favicon.svg`` is the single geometric source.
-The master contains three ascending bars and an arrow on a rounded tile.
+The master contains the O and its separate upper-right allocation segment.
 This script derives light/dark SVG variants, ICO frames, and installed-app
 compositions from that same vector source. A small
 standard-library scanline renderer keeps generation independent of a browser
@@ -26,23 +26,18 @@ from xml.etree import ElementTree as ET
 ROOT = Path(__file__).resolve().parents[1]
 ICONS_DIR = ROOT / "portfolio_app" / "static" / "icons"
 MASTER_SVG = ICONS_DIR / "favicon.svg"
-DEFAULT_SURFACE_ARTWORK = "#FFFFFF"
-LIGHT_SURFACE_ARTWORK = "#FFFFFF"
-DARK_SURFACE_ARTWORK = "#000000"
-LIGHT_ICON_BACKGROUND = "#000000"
-DARK_ICON_BACKGROUND = "#FFFFFF"
+# sRGB equivalents of the wordmark foreground and accent in each theme.
+LIGHT_COLORS = ("#011B16", "#16745C")
+DARK_COLORS = ("#F0EFE6", "#CDF46E")
+APP_BACKGROUND = "#F9F8F4"
 SVG_VARIANTS = {
-    ICONS_DIR / "favicon-light.svg": LIGHT_SURFACE_ARTWORK,
-    ICONS_DIR / "favicon-dark.svg": DARK_SURFACE_ARTWORK,
-}
-SVG_ARTWORK_COLORS = {
-    MASTER_SVG: DEFAULT_SURFACE_ARTWORK,
-    **SVG_VARIANTS,
+    ICONS_DIR / "favicon-light.svg": LIGHT_COLORS,
+    ICONS_DIR / "favicon-dark.svg": DARK_COLORS,
 }
 TARGET_SURFACES = {
-    MASTER_SVG: (LIGHT_ICON_BACKGROUND,),
-    ICONS_DIR / "favicon-light.svg": (LIGHT_ICON_BACKGROUND,),
-    ICONS_DIR / "favicon-dark.svg": (DARK_ICON_BACKGROUND,),
+    MASTER_SVG: ("#FFFFFF", APP_BACKGROUND),
+    ICONS_DIR / "favicon-light.svg": ("#FFFFFF", APP_BACKGROUND),
+    ICONS_DIR / "favicon-dark.svg": ("#383D3B", "#071611"),
 }
 APP_PNGS = {
     "apple-touch-icon.png": 180,
@@ -51,8 +46,7 @@ APP_PNGS = {
 }
 ICO_SIZES = (16, 32, 48)
 REFERENCE_SIZES = (16, 18, 20, 24, 32, 48, 180, 192, 512)
-BRAND_MARK_ATTRIBUTE = "oneportfolio-growth"
-BRAND_BACKGROUND_ATTRIBUTE = "oneportfolio-icon-background"
+MARK_PARTS = ("oneportfolio-o", "allocation")
 SUPERSAMPLE = 4
 
 
@@ -81,103 +75,47 @@ def inspect_svg_text(source: str, source_name: str) -> dict[str, object]:
             f"{source_name} must use the canonical 0 0 64 64 viewBox"
         )
 
-    children = list(root)
-    marks = [
-        element
-        for element in root.iter()
-        if element.attrib.get("data-brand-mark") == BRAND_MARK_ATTRIBUTE
-    ]
-    backgrounds = [
-        element
-        for element in root.iter()
-        if element.attrib.get("data-brand-background") == BRAND_BACKGROUND_ATTRIBUTE
-    ]
-    if len(marks) != 1 or not marks[0].tag.endswith("path"):
-        raise IconValidationError(
-            f"{source_name} must contain exactly one growth-symbol path"
-        )
-    if len(backgrounds) != 1 or any(not item.tag.endswith("rect") for item in backgrounds):
-        raise IconValidationError(f"{source_name} has an invalid icon background")
-    expected_children = 2 if backgrounds else 1
-    if len(children) != expected_children:
-        raise IconValidationError(f"{source_name} contains decorative geometry")
-    if any(
-        attribute in element.attrib
-        for element in root.iter()
-        for attribute in ("transform", "mask", "clip-path", "filter", "style")
-    ):
-        raise IconValidationError(
-            f"{source_name} must not use transforms, masks, clips, filters, or styles"
-        )
-    path_data = marks[0].attrib.get("d", "")
-    if not path_data or len(path_data) > 500:
-        raise IconValidationError(f"{source_name} has invalid brand path geometry")
-    if marks[0].attrib.get("fill-rule") != "evenodd":
-        raise IconValidationError(
-            f"{source_name} must use evenodd fill for the brand mark"
-        )
-    contours = _path_contours(path_data)
-    if len(contours) != 3:
-        raise IconValidationError(
-            f"{source_name} must contain three separated ascending contours"
-        )
-    tile = backgrounds[0].attrib
-    if any(tile.get(key) != value for key, value in
-           {"x": "2", "y": "2", "width": "60", "height": "60", "rx": "14"}.items()):
-        raise IconValidationError(f"{source_name} has incorrect tile bounds")
-    bounds = [(min(x for x, y in contour), min(y for x, y in contour),
-               max(x for x, y in contour), max(y for x, y in contour))
-              for contour in contours]
-    if not (bounds[0][1] > bounds[1][1] > bounds[2][1]
-            and {bound[3] for bound in bounds} == {52}
-            and bounds[0][2] < bounds[1][0]):
-        raise IconValidationError(f"{source_name} has invalid ascending-bar geometry")
-    # The arrowhead may overhang the middle bar, but the bodies must not touch.
-    if any(x <= bounds[1][2] for x, y in contours[2] if y >= bounds[1][1]):
-        raise IconValidationError(f"{source_name} closes the second bar gap")
-    points = [point for contour in contours for point in contour]
-    left, right = min(x for x, y in points), max(x for x, y in points)
-    top, bottom = min(y for x, y in points), max(y for x, y in points)
-    if not (10 <= left < right <= 54 and 9 <= top < bottom <= 54
-            and abs((left + right) / 2 - 32) <= 1
-            and abs((top + bottom) / 2 - 32) <= 1):
-        raise IconValidationError(f"{source_name} lacks centred artwork and safe area")
-    return {
-        "width": root.attrib.get("width"),
-        "height": root.attrib.get("height"),
-        "viewBox": view_box,
-        "viewBox_parts": view_box_parts,
-        "preserveAspectRatio": root.attrib.get("preserveAspectRatio"),
-        "artwork_fill": marks[0].attrib.get("fill"),
-        "background_fill": backgrounds[0].attrib.get("fill") if backgrounds else None,
-        "background_rect": backgrounds[0].attrib if backgrounds else None,
-        "path_data": path_data,
-        "fill_rule": marks[0].attrib.get("fill-rule"),
-        "contour_count": len(contours),
-        "element_count": sum(1 for _ in root.iter()),
-    }
+    if (len(root) != 2 or any(not part.tag.endswith("}path") or len(part)
+                              for part in root)
+            or tuple(part.get("data-brand-mark") for part in root) != MARK_PARTS):
+        raise IconValidationError(f"{source_name} must contain only the O and allocation paths")
+    if any(key in element.attrib for element in root.iter()
+           for key in ("transform", "mask", "clip-path", "filter", "style", "stroke", "opacity")):
+        raise IconValidationError(f"{source_name} must use plain filled paths")
+
+    colors = tuple(part.get("fill", "") for part in root)
+    if colors not in (LIGHT_COLORS, DARK_COLORS):
+        raise IconValidationError(f"{source_name} has incorrect wordmark colors")
+
+    paths = tuple(part.get("d", "") for part in root)
+    # Each break is four viewBox units wide, one pixel at 16px.
+    for data, bounds, ends in zip(paths, ((2, 1, 62, 63), (34, 1, 62, 28)),
+                                  (((30, 1), (30, 7), (62, 32), (46, 32)),
+                                   ((34, 1), (34, 7), (62, 28), (46, 28)))):
+        if not data.endswith("Z") or len(data) > 500:
+            raise IconValidationError(f"{source_name} has invalid path data")
+        contours = _path_contours(data)
+        if len(contours) != 1 or not all(point in contours[0] for point in ends):
+            raise IconValidationError(f"{source_name} has incorrect segment breaks")
+        xs, ys = zip(*contours[0])
+        if (min(xs), min(ys), max(xs), max(ys)) != bounds:
+            raise IconValidationError(f"{source_name} has incorrect segment bounds")
+    return {"viewBox": view_box, "colors": colors, "paths": paths}
 
 
-def svg_variant(svg_text: str, artwork_color: str) -> str:
-    """Invert both regions together; geometry is copied only from the master."""
+def svg_variant(svg_text: str, colors: tuple[str, str]) -> str:
+    """Keep the approved master geometry identical for both browser themes."""
     info = inspect_svg_text(svg_text, "master")
-    background_color = (
-        LIGHT_ICON_BACKGROUND if artwork_color == LIGHT_SURFACE_ARTWORK
-        else DARK_ICON_BACKGROUND
-    )
-    # Placeholders avoid replacing a colour twice when the pair is inverted.
-    return (svg_text
-            .replace(f'fill="{info["artwork_fill"]}"', 'fill="__ARTWORK__"')
-            .replace(f'fill="{info["background_fill"]}"', 'fill="__BACKGROUND__"')
-            .replace('__ARTWORK__', artwork_color)
-            .replace('__BACKGROUND__', background_color))
+    for original, target in zip(info["colors"], colors):
+        svg_text = svg_text.replace(f'fill="{original}"', f'fill="{target}"')
+    return svg_text
 
 
 def generate_svg_variants() -> None:
     master_text = MASTER_SVG.read_text(encoding="utf-8")
-    for svg_path, artwork_color in SVG_VARIANTS.items():
+    for svg_path, colors in SVG_VARIANTS.items():
         svg_path.write_text(
-            svg_variant(master_text, artwork_color),
+            svg_variant(master_text, colors),
             encoding="utf-8",
         )
 
@@ -474,63 +412,41 @@ def _rgba_to_png(
     )
 
 
-def render_svg_text_png_bytes(
-    svg_text: str,
-    size: int,
-    source_name: str = "generated-icon.svg",
-    *, opaque: bool = False,
-) -> bytes:
-    info = inspect_svg_text(svg_text, source_name)
-    artwork = _hex_rgb(str(info["artwork_fill"]))
-    artwork_alpha = _render_alpha(str(info["path_data"]), size)
-    background_fill = info["background_fill"]
-    if background_fill:
-        rectangle = info["background_rect"]
-        background = _hex_rgb(str(background_fill))
-        background_alpha = _render_rounded_rect_alpha(
-            size,
-            x=float(rectangle["x"]),
-            y=float(rectangle["y"]),
-            width=float(rectangle["width"]),
-            height=float(rectangle["height"]),
-            radius=float(rectangle["rx"]),
-        )
-        pixels = []
-        for mark_alpha, surface_alpha in zip(artwork_alpha, background_alpha):
-            mark_opacity = mark_alpha / 255
-            surface_opacity = surface_alpha / 255
-            output_opacity = mark_opacity + surface_opacity * (1 - mark_opacity)
-            if output_opacity == 0:
-                pixels.append((0, 0, 0, 0))
-                continue
-            pixels.append(tuple(
-                round((
-                    artwork[channel] * mark_opacity
-                    + background[channel] * surface_opacity * (1 - mark_opacity)
-                ) / output_opacity)
-                for channel in range(3)
-            ) + (round(output_opacity * 255),))
-    else:
-        pixels = [(*artwork, alpha) for alpha in artwork_alpha]
-    if opaque:
-        pixels = [tuple(round(channel * alpha / 255 + 255 - alpha)
-                        for channel in (red, green, blue)) + (255,)
-                  for red, green, blue, alpha in pixels]
-    return _rgba_to_png(size, size, pixels)
+def _mark_pixels(svg_path: Path, size: int) -> list[tuple[int, int, int, int]]:
+    info = inspect_svg(svg_path)
+    pixels = [(0, 0, 0, 0)] * (size * size)
+    for data, color in zip(info["paths"], info["colors"]):
+        rgb = _hex_rgb(color)
+        for index, alpha in enumerate(_render_alpha(data, size)):
+            if alpha:
+                if pixels[index][3]:
+                    raise IconValidationError(f"{svg_path.name} has overlapping segments")
+                pixels[index] = (*rgb, alpha)
+    return pixels
 
 
 def render_png_bytes(svg_path: Path, size: int) -> bytes:
-    return render_svg_text_png_bytes(
-        svg_path.read_text(encoding="utf-8"),
-        size,
-        svg_path.name,
-    )
+    return _rgba_to_png(size, size, _mark_pixels(svg_path, size))
 
 
 def render_app_icon_png_bytes(size: int, *, opaque: bool = False) -> bytes:
-    """Render the master tile; Apple requires an opaque exterior backing."""
-    source = MASTER_SVG.read_text(encoding="utf-8")
-    return render_svg_text_png_bytes(source, size, "installed-app-icon.svg", opaque=opaque)
+    """Inset the O on ivory. Apple uses an opaque square, Android rounded corners."""
+    padding = size // 8
+    side = size - 2 * padding
+    background = _hex_rgb(APP_BACKGROUND)
+    if opaque:
+        pixels = [(*background, 255)] * (size * size)
+    else:
+        tile = _render_rounded_rect_alpha(size, x=2, y=2, width=60, height=60, radius=14)
+        pixels = [(*background, alpha) for alpha in tile]
+    for index, pixel in enumerate(_mark_pixels(MASTER_SVG, side)):
+        alpha = pixel[3]
+        if alpha:
+            y, x = divmod(index, side)
+            rgb = tuple(round((pixel[c] * alpha + background[c] * (255 - alpha)) / 255)
+                        for c in range(3))
+            pixels[(padding + y) * size + padding + x] = (*rgb, 255)
+    return _rgba_to_png(size, size, pixels)
 
 
 def _paeth(a: int, b: int, c: int) -> int:
@@ -612,44 +528,45 @@ def validate_png(
     path: Path,
     expected_size: int,
     *,
-    expected_artwork: str = LIGHT_SURFACE_ARTWORK,
-    expected_background: str = LIGHT_ICON_BACKGROUND,
+    colors: tuple[str, str] = LIGHT_COLORS,
+    installed: bool = False,
     opaque: bool = False,
 ) -> dict[str, object]:
-    """Check the tile, each bar/arrow, and both separating gaps at actual size."""
+    """Probe both colors, the open center and both breaks at actual size."""
     width, height, mode, pixels = decode_png(path)
     if (width, height, mode) != (expected_size, expected_size, "RGBA"):
         raise IconValidationError(f"{path.name} has unexpected dimensions or format")
     corners = (0, width - 1, (height - 1) * width, width * height - 1)
+    backing = (*_hex_rgb(APP_BACKGROUND), 255)
     if opaque:
         if any(pixel[3] != 255 for pixel in pixels):
             raise IconValidationError(f"{path.name} must be opaque")
-        if any(pixels[index] != (255, 255, 255, 255) for index in corners):
-            raise IconValidationError(f"{path.name} must have white exterior backing")
+        if any(pixels[index] != backing for index in corners):
+            raise IconValidationError(f"{path.name} must have ivory exterior backing")
     elif any(pixels[index][3] != 0 for index in corners):
         raise IconValidationError(f"{path.name} must have transparent exterior corners")
-    if any(red != green or green != blue for red, green, blue, _ in pixels):
-        raise IconValidationError(f"{path.name} is not monochrome")
 
-    artwork = _hex_rgb(expected_artwork)
-    background = _hex_rgb(expected_background)
+    padding = width // 8 if installed else 0
+    side = width - 2 * padding
+
     def probe(x, y):
-        return pixels[min(height - 1, int(y * height / 64)) * width
-                      + min(width - 1, int(x * width / 64))]
+        return pixels[(padding + y * side // 64) * width + padding + x * side // 64]
 
-    # Interiors deliberately avoid antialiased outlines. The 3.5-unit gaps
-    # retain at least half tile coverage even at the 16px fallback size.
-    for x, y in ((18, 45), (30, 43), (45, 38), (45, 18)):
+    for x, y, color in ((10, 32, colors[0]), (53, 40, colors[0]), (51, 18, colors[1])):
+        if probe(x, y) != (*_hex_rgb(color), 255):
+            raise IconValidationError(f"{path.name} loses color at {(x, y)}")
+    # At 16px the vertical break straddles two pixels, each half covered.
+    for x, y in ((32, 32), (32, 4), (54, 30)):
         pixel = probe(x, y)
-        if pixel[3] < 240 or max(abs(pixel[c] - artwork[c]) for c in range(3)) > 48:
-            raise IconValidationError(f"{path.name} loses bar/arrow at {(x, y)}")
-    for x, y in ((24, 45), (38, 45), (8, 30), (32, 57)):
-        pixel = probe(x, y)
-        if pixel[3] < 240 or max(abs(pixel[c] - background[c]) for c in range(3)) > 128:
-            raise IconValidationError(f"{path.name} loses gap/tile at {(x, y)}")
+        if installed:
+            clear = pixel == backing
+        else:
+            clear = pixel[3] <= (128 if side < 32 and y != 32 else 0)
+        if not clear:
+            raise IconValidationError(f"{path.name} loses opening at {(x, y)}")
     return {
         "file": path.name, "size": f"{width}x{height}", "mode": mode,
-        "opaque": opaque, "bar_and_gap_probes": "passed",
+        "opaque": opaque, "segment_and_gap_probes": "passed",
         "transparent_pixels": sum(pixel[3] == 0 for pixel in pixels),
     }
 
@@ -747,11 +664,7 @@ def inspect_ico(ico_path: Path) -> list[dict[str, object]]:
         with tempfile.TemporaryDirectory(prefix="oneportfolio-ico-check-") as directory:
             entry_path = Path(directory) / f"favicon-{width}x{height}.png"
             entry_path.write_bytes(png_data)
-            validation = validate_png(
-                entry_path,
-                width or 256,
-                expected_background=LIGHT_ICON_BACKGROUND,
-            )
+            validation = validate_png(entry_path, width or 256)
         entries.append({
             "width": width or 256,
             "height": height or 256,
@@ -804,34 +717,17 @@ def generate() -> None:
 
 def validate() -> None:
     master_text = MASTER_SVG.read_text(encoding="utf-8")
-    if LIGHT_SURFACE_ARTWORK == DARK_SURFACE_ARTWORK:
-        raise IconValidationError("Light and dark artwork colors must differ")
-    for svg_path, expected_color in SVG_ARTWORK_COLORS.items():
+    for svg_path, colors in {MASTER_SVG: LIGHT_COLORS, **SVG_VARIANTS}.items():
         info = inspect_svg(svg_path)
-        if info["artwork_fill"] != expected_color:
-            raise IconValidationError(
-                f"{svg_path.name} artwork is {info['artwork_fill']}, expected {expected_color}"
-            )
-        if info["background_fill"] != TARGET_SURFACES[svg_path][0]:
-            raise IconValidationError(
-                f"{svg_path.name} has an incorrect tile colour"
-            )
-        if svg_path != MASTER_SVG:
-            expected_artwork = SVG_VARIANTS[svg_path]
-            expected_text = svg_variant(master_text, expected_artwork)
-            if svg_path.read_text(encoding="utf-8") != expected_text:
-                raise IconValidationError(
-                    f"{svg_path.name} does not match the master SVG geometry"
-                )
-        contrasts = {
-            surface: round(contrast_ratio(expected_color, surface), 2)
-            for surface in TARGET_SURFACES[svg_path]
-        }
-        if min(contrasts.values()) < 4.5:
-            raise IconValidationError(
-                f"{svg_path.name} has insufficient target contrast: {contrasts}"
-            )
-        print(f"SVG ({svg_path.name}):", info, "contrast:", contrasts)
+        if info["colors"] != colors:
+            raise IconValidationError(f"{svg_path.name} has incorrect colors")
+        if svg_path.read_text(encoding="utf-8") != svg_variant(master_text, colors):
+            raise IconValidationError(f"{svg_path.name} differs from master geometry")
+        contrasts = [contrast_ratio(color, surface)
+                     for color in colors for surface in TARGET_SURFACES[svg_path]]
+        if min(contrasts) < 4.5:
+            raise IconValidationError(f"{svg_path.name} has insufficient contrast")
+        print(f"SVG ({svg_path.name}) minimum contrast: {min(contrasts):.2f}")
 
     for name, size in APP_PNGS.items():
         path = ICONS_DIR / name
@@ -839,7 +735,7 @@ def validate() -> None:
             raise IconValidationError(
                 f"{name} is not the deterministic render of the master SVG"
             )
-        print("PNG:", validate_png(path, size, opaque=name == "apple-touch-icon.png"))
+        print("PNG:", validate_png(path, size, installed=True, opaque=name == "apple-touch-icon.png"))
     print("Cross-size mean difference:", validate_cross_size())
 
     ico_entries = inspect_ico(ICONS_DIR / "favicon.ico")
@@ -858,20 +754,11 @@ def validate() -> None:
     print("ICO:", ico_entries)
 
     with tempfile.TemporaryDirectory(prefix="oneportfolio-size-check-") as directory:
-        for size in REFERENCE_SIZES:
-            rendered = Path(directory) / f"brand-{size}.png"
-            rendered.write_bytes(render_png_bytes(
-                ICONS_DIR / "favicon-light.svg",
-                size,
-            ))
-            print(
-                f"Reference size {size}px:",
-                validate_png(
-                    rendered,
-                    size,
-                    expected_background=LIGHT_ICON_BACKGROUND,
-                ),
-            )
+        for svg_path, colors in SVG_VARIANTS.items():
+            for size in REFERENCE_SIZES:
+                rendered = Path(directory) / f"{svg_path.stem}-{size}.png"
+                rendered.write_bytes(render_png_bytes(svg_path, size))
+                print("Reference:", validate_png(rendered, size, colors=colors))
 
     manifest_path = ICONS_DIR / "site.webmanifest"
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))

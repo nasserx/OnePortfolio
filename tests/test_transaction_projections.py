@@ -151,7 +151,7 @@ def test_btc_projection_is_reconciled_through_funding_withdrawal_and_redeposit(l
 
 def _html_trade_row(html, transaction_id):
     return next(row for row in re.findall(r'<tr\b[^>]*>.*?</tr>', html, re.S)
-                if f'data-tx-id="{transaction_id}"' in row)
+                if f'value="transaction:{transaction_id}"' in row)
 
 
 def test_raw_only_rows_drive_replay_display_and_serialization(ledger, app):

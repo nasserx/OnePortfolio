@@ -124,7 +124,7 @@
                         'fees': transaction.fees|decimal_text,
                         'notes': transaction.notes or '',
                         'dateShort': transaction.date_short
-                    }|tojson|forceescape, 'data-tx-id': transaction.id}) }}
+                    }|tojson|forceescape}) }}
                 <td class="records-cell"><small>{{ transaction.date_short }}</small></td>
                 <td class="records-cell">
                     {{ record_type(transaction.transaction_type) }}
@@ -155,7 +155,7 @@
                     {'data-div': {
                         'id': div.id, 'portfolioId': div.portfolio_id, 'amount': div.amount|decimal_text,
                         'dateShort': div.date_short, 'notes': div.notes or ''
-                    }|tojson|forceescape, 'data-div-id': div.id}) }}
+                    }|tojson|forceescape}) }}
                 <td class="records-cell"><small>{{ div.date_short }}</small></td>
                 <td class="records-cell">
                     {{ record_type('Dividends') }}
@@ -1215,7 +1215,6 @@ document.addEventListener('history:edit', event => {
             const symbol = addDivBtn.getAttribute('data-symbol') || '';
             openStandaloneDividendModal(portfolioId, symbol);
         }
-
     });
 })();
 

@@ -694,9 +694,7 @@ document.addEventListener('history:edit', event => {
             const id = parseInt(delPortfolioBtn.getAttribute('data-portfolio-id') || '0', 10);
             const name = delPortfolioBtn.getAttribute('data-name') || '';
             if (id) deletePortfolio(id, name);
-            return;
         }
-
     }, true);
 })();
 

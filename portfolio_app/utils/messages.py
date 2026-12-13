@@ -106,10 +106,6 @@ MESSAGES = {
     'DIVIDEND_UPDATED':            "Dividends updated.",
     'DIVIDEND_REMOVED':            "Dividends removed.",
 
-    # Remove confirmation prompts
-    'CONFIRM_REMOVE_TRANSACTION':  "Remove this asset entry?",
-    'CONFIRM_REMOVE_DIVIDEND':     "Remove this dividend income entry?",
-
     # Form validation — generic
     'FIELD_REQUIRED':              "This field is required.",
     'INVALID_NUMBER':              "Please enter a valid number.",

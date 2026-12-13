@@ -408,7 +408,9 @@ Overview reads records through scoped services/repositories, then calls calculat
 
 Templates live in `portfolio_app/templates/`. Static files live in `portfolio_app/static/`.
 
-`portfolio_app/static/css/tokens.css` is the primary design-token source. `base.css`, `components.css`, `app.css`, `landing.css`, and page templates consume those tokens. JavaScript is mostly in `portfolio_app/static/js/main.js`; Overview chart rendering uses `portfolio_app/static/js/overview_charts.js`.
+`portfolio_app/static/css/tokens.css` is the primary design-token source. `base.css`, `components.css`, `app.css`, `landing.css`, and page templates consume those tokens. Client behavior is split across [JavaScript modules](../portfolio_app/static/js/).
+The [interaction ownership table](DESIGN_SYSTEM.md#interaction-ownership) identifies
+the code responsible for navigation, charts, dialogs, lists, validation and feedback.
 
 Third-party frontend assets use exact versions. Stable CDN scripts and
 stylesheets loaded directly by production HTML carry SHA-384 Subresource
@@ -453,14 +455,13 @@ All active financial read-model/JSON keys use the canonical names in
 were removed in Phase 9; the complete API rename map is in
 [Financial reads](FINANCIAL_READ_MODEL.md#phase-9-api-and-identifier-changes).
 Dividend and PortfolioEvent remain valid persistence models. No schema change.
-Overview places Cumulative P&L and its Return pill beneath the Book Value
-hero, followed by Net Contributions, Cash and Dividends, with no earnings card.
-Portfolios has no duplicated Book Value summary. The glossary defines concise
-display labels separately from precise internal/API identifiers. Overview has
-three hover/focus info dots: Book Value, Net Contributions, and one shared
-Cumulative P&L / Return indicator after the return pill, with exactly two
-consolidated formula lines and no explanations of other scopes.
-Assets and Portfolios retain their original disclosure controls without help icons.
-Formatting functions and color roles remain
-unchanged. The cumulative-capital policy changes summary semantics explicitly;
+The Overview selector resolves `portfolio_id` against the signed-in user's
+existing snapshot. The Assets route filters holdings by portfolio name and
+resolves `asset` only within that list. Entry History identifies a portfolio
+and symbol together. The search text stays in the URL fragment. The original
+server-side ownership checks remain authoritative for mutations.
+
+See [user-facing placement](DOMAIN_AND_CALCULATIONS.md#user-facing-placement)
+for the relationship between display labels and financial identifiers.
+The cumulative-capital policy changes summary semantics explicitly;
 sale-row trading calculations and arithmetic precision remain unchanged.

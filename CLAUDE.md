@@ -13,12 +13,13 @@ visual acceptance belongs to the user.
   financial glossary and accounting formulas.
 - [Financial read models](docs/FINANCIAL_READ_MODEL.md): exact persistence,
   arithmetic, coherent read snapshots and API contracts.
-- [Migrations](docs/MIGRATIONS.md): schema 40, supported upgrade history,
+- [Migrations](docs/MIGRATIONS.md): schema 41, supported upgrade history,
   startup coordination and account-lifetime session identities.
 - [Development](docs/DEVELOPMENT.md): setup, configuration, isolated tests
   and automated validation commands.
-- [Design system](docs/DESIGN_SYSTEM.md): frontend implementation guidance;
-  inspect the actual preset before UI changes as required by AGENTS.md.
+- [Design system](docs/DESIGN_SYSTEM.md): the approved [screen references](design/)
+  define composition and identity. Inspect the Nova preset for component
+  behavior and follow the reference rules in AGENTS.md.
 
 Keep implementation details in these authoritative documents rather than
 maintaining a second architecture or accounting description here.

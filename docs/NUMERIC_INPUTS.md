@@ -1,23 +1,19 @@
 # Numeric input system
 
-## Current status
+## Registered fields
 
-The editor in `portfolio_app/static/js/numeric_inputs.js` is loaded before
-feedback and registered for all 12 financial inputs. The previous sanitizer,
-focus-select-all, exponential expansion and floating-point preview are removed.
-Server validation, financial calculations, persistence, OTP and overlay focus
-ownership remain unchanged. Phase B, including preview visual acceptance, is
-approved. Phase C verifies the combined system and fixes native reset ordering;
-final approval and remaining native-browser acceptance belong to the user.
+Load `numeric_inputs.js` before `form_feedback.js`. The editor serves 12
+financial fields. Text fields and verification codes have separate handling.
+See the [design system](DESIGN_SYSTEM.md#forms-and-validation) for shared
+form behavior.
 
 | Page | Registered inputs |
 |---|---|
 | Assets | `price`, `quantity`, `fees`, `edit_price`, `edit_quantity`, `edit_fees`, `add_div_amount`, `edit_amount` |
 | Portfolios | `add_funds_amount`, `withdraw_funds_amount`, `edit_cash_event_amount`, `transfer_amount` |
 
-The user approved plain decimal interactive entry. Existing server/API numeric
-syntax remains broader and will not be narrowed. The editor constrains syntax;
-it does not validate financial amounts or approve transactions.
+Interactive entry uses plain decimals. The server and API accept a broader
+syntax. Server validation remains authoritative for financial amounts.
 
 ## Editing contract
 
@@ -153,149 +149,18 @@ iOS Safari and Android Chrome before production integration is accepted.
 
 Source guidance: [Input Events](https://w3c.github.io/input-events/) and
 [beforeinput behavior](https://developer.mozilla.org/en-US/docs/Web/API/Element/beforeinput_event).
-The official preset initialization and Nova Input/Field JSON recipes were
-re-inspected over HTTP on 2026-10-14. Existing input styling, required metadata,
-error associations and preview semantic classes are retained in the current
-Jinja/JavaScript architecture; no visual redesign or new UI framework.
 
-## Initial Phase B implementation record (before UX correction)
+### Reset and submission
 
-Verification on 2026-10-13:
-
-- 459 focused Python tests passed across preview integration, precision, exact
-  storage/arithmetic, cash-account policy, mutation integrity, authentication,
-  form feedback/error classification and affected component contracts.
-- The 33 preview tests passed again after the final database-ID boundary check.
-- All eight JavaScript scripts passed: 667 assertions in total.
-- Syntax checks passed for all 18 application/test JavaScript files.
-- No Git commands or browser verification. The complete Python-suite run and
-  remaining Phase C acceptance work have not begun.
-
-Files changed in Phase B (paths relative to repository root):
-
-| Area | Files |
-|---|---|
-| Backend | `portfolio_app/__init__.py`, `portfolio_app/routes/transactions.py`, `portfolio_app/services/transaction_service.py`, `portfolio_app/services/transaction_preview.py` (new), `portfolio_app/utils/mutation_requests.py` |
-| JavaScript | `portfolio_app/static/js/numeric_inputs.js`, `portfolio_app/static/js/main.js`, `portfolio_app/static/js/form_feedback.js`, `portfolio_app/static/js/portfolio_transfers.js`, `portfolio_app/static/js/transaction_previews.js` (new) |
-| Templates | `portfolio_app/templates/base.html`, `portfolio_app/templates/assets.html`, `portfolio_app/templates/portfolios.html`, `portfolio_app/templates/partials/transfer_modals.html` |
-| Python tests | `tests/test_transaction_previews.py` (new), `tests/test_assets_final_contracts.py`, `tests/test_portfolios_final_contracts.py`, `tests/test_final_polish_contracts.py` |
-| JavaScript tests | `tests/transaction_previews.js` (new), `tests/precision_boundaries.js`, `tests/modal_form_errors.js`, `tests/portfolio_transfers.js`, `tests/cash_account_max.js` |
-| Documentation | `docs/NUMERIC_INPUTS.md`, `docs/DEVELOPMENT.md` |
-
-## Phase B preview UX correction — 2026-10-14
-
-Root causes verified in the replaced implementation:
-
-- Trailing 250 ms debounce plus an HTTP round trip on each settled edit.
-- An explicit negative-total rejection in the server preview renderer, coupled
-  with transaction positivity validation in an arithmetic-only preview.
-- Empty initial markup and destructive resets that cleared all preview content.
-  A duplicate/rejected event could clear content and cancel work without a refresh.
-- A generic error path combined negative-result rejection, network/HTTP failures,
-  invalid JSON and rate limiting. The 120/minute limit was shared by per-edit
-  requests; the particular network response from user testing was not recorded.
-
-Corrections: immediate BigInt arithmetic; persistent labeled placeholders;
-signed results and existing financial rounding; one protected stored-fee lookup
-per edit session/record; no per-keystroke requests. Final business validation,
-numeric editing, OTP, form-feedback timing and persistence were not changed.
-
-Verification:
-
-- 464 focused Python tests passed (financial precision/storage/arithmetic,
-  cash policy, mutation integrity, authentication/security, form feedback and UI).
-- 45 preview/component tests passed again after final refinements, including
-  330 direct production-JavaScript/Python Decimal parity comparisons.
-- All eight JavaScript scripts passed: 674 assertions. Syntax checks passed for
-  all 18 application/test scripts. CI now explicitly configures its existing
-  Node 22 toolchain for the Python parity test as well.
-- Official preset Input/Field recipes inspected over HTTP; existing classes,
-  semantic colors, dimensions, typography and live region retained. No CSS,
-  framework or dependency changes. No browser visual verification or Git use.
-
-Correction files: `portfolio_app/static/js/transaction_previews.js`,
-`portfolio_app/services/transaction_preview.py`,
-`portfolio_app/services/transaction_service.py`,
-`portfolio_app/templates/assets.html`, `portfolio_app/__init__.py`,
-`tests/transaction_previews.js`, `tests/test_transaction_previews.py`,
-`tests/test_final_polish_contracts.py`, `.github/workflows/ci.yml`,
-`docs/DEVELOPMENT.md`, and this document.
-
-Remaining acceptance: real browser/native editing and visual review belong to
-the user. A failed stored-fee lookup cannot safely calculate a blank-fee edit;
-reopening retries it. Preview resource budgets do not limit editing or final
-financial precision. Phase C and the complete Python suite were deferred at
-the conclusion of Phase B; see the final verification record below.
-
-## Phase C final verification — 2026-10-14
-
-The audit found one production integration bug: with the production registration
-order (numeric editor before feedback), synchronous feedback handling of native
-`reset` invalidated the editor's deferred reset before the browser applied default
-values. A subsequent invalid edit could restore the previous amount. Feedback
-now rebases after the default action, respects cancellation, and ignores an old
-reset if another record has been prepared. The regression failed before this
-fix and passes afterward. Asset version: `20261014-numeric-c`.
-
-The initial complete Python run reported 1123 passes and four failures, all
-superseded source assumptions: floating-point preview code in `main.js`, empty
-preview markup, the old location of terminology, and direct Withdrawal Max
-assignment. Those contracts now target the current preview module and initial
-accessible placeholder markup. Arithmetic remains covered by executable parity
-tests, and Max behavior by its existing JavaScript script. No obsolete numeric
-production handler or duplicate arithmetic listener remained to remove.
-
-Additional regressions verify verbatim final transport (including silent external
-writes, legacy syntax, values beyond preview budgets, blank fees and nonnumeric
-notes), rejection of malformed final values, retained-fee response failures, and
-late failures after close. A real route/persistence test checks blank creation
-fees as zero and blank editing fees as retained, with exact high-precision cash
-effects and no reliance on a submitted preview amount. Rendered authentication
-and account-deletion codes remain outside decimal registration.
-
-### Coverage reconciliation
-
-| Contract | Automated evidence | Remaining acceptance |
-|---|---|---|
-| All 12 financial fields | Rendered Assets/Portfolios inventory; explicit registration; inspected all prefills, failed-POST writers and Max actions | Exercise every dialog in the browser |
-| Plain decimal editing, arbitrary supported precision | `numeric_inputs.js`: candidate validation, paste, cut/delete, selection, history, drop, IME event orders, autofill/change fallback, programmatic assignments | Native undo stacks, caret/selection and platform event delivery |
-| Final entered values and legacy compatibility | `modal_form_errors.js`, `precision_boundaries.js`, Python parser/forms and persistence tests | Autofill/extensions that silently assign values require a subsequent event to refresh previews; submission still reads actual values |
-| Immediate exact previews and fee semantics | `transaction_previews.js`; 330 direct BigInt/Python Decimal comparisons; final route fee persistence | Retained fees are a dialog-session snapshot; the server rechecks current financial state |
-| Placeholder, signs, rounding and stale work | Initial markup; positive/zero/negative and negative rounded zero; rapid edits; close/reset/record switching; aborted/late/malformed fee responses | User confirms live announcements and native interaction timing |
-| Validation, focus and accessibility | Shared feedback/overlay tests: submit gating, correction, server-only errors, associations, composition and reset; Bootstrap focus ownership retained | Screen-reader and keyboard experience |
-| Security and financial integrity | Ownership/authentication, CSRF, per-user limits, request bounds, all-table read-only snapshots; mutation, precision/storage, replay and cash-policy suites | No new exception to server validation or mutation protections |
-| OTP and other fields | Existing OTP filtering/auto-submit behavior; rendered code-field isolation; deletion security workflow; nonnumeric transport | Email-code autofill and manual account-deletion submission |
-
-Phase C changes are limited to `portfolio_app/static/js/form_feedback.js`,
-`portfolio_app/__init__.py`, `tests/modal_form_errors.js`,
-`tests/transaction_previews.js`, `tests/test_transaction_previews.py`,
-`tests/test_financial_record_semantics.py`, `tests/test_portfolios_funding_entries.py`,
-`tests/test_auth.py`, and this document. No styles, financial arithmetic, database
-schema, dependencies, routes or authorization rules changed.
-
-### Executed verification
-
-- Complete Python suite: **1128 passed** in 159.45 seconds, using
-  `python -m pytest -q --tb=short` in the project environment.
-- Focused preview, financial terminology/funding, precision and feedback/error
-  suite: **169 passed**. After adding final-submission and rendered code-isolation
-  checks, the preview module plus two authentication regressions: **41 passed**.
-  These overlap the complete suite; they are not additional unique test counts.
-- Exact parity: **330** production JavaScript BigInt results matched authoritative
-  Python Decimal amounts and financial formatting (included in Python runs).
-- All eight JavaScript scripts: **734 assertions passed** — cash Max 10,
-  form lifecycle/transport 151, numeric editor 258, overlays 110, chart ranges 36,
-  transfers 29, precision boundaries 63, exact previews 77.
-- `node --check`: **18 scripts passed**, covering all production and test `.js`
-  files. Tests used local Python 3.13 and Node 24.18.0; CI's Python matrix and
-  Node 22 configuration were inspected, not executed locally.
-- No browser or Git commands were executed. The approved component styling and
-  previously inspected official Input/Field recipes required no visual changes.
+Rebase feedback after the native reset applies default values. Respect
+cancellation and ignore deferred resets from a previously opened record.
+Otherwise a rejected edit can restore a previous amount. Final submission
+reads the actual input, including silent programmatic changes, and the
+server checks each value independently of the preview.
 
 ### Manual browser acceptance checklist
 
-Use disposable test data. The following remains user-owned; automated event
-models are not native browser or visual verification.
+Use disposable test data to check native browser behavior and visual feedback.
 
 - Exercise the eight Assets and four Portfolios fields listed above, including
   new/edit dialogs and switching records. Verify prefills keep all digits.
@@ -316,8 +181,3 @@ models are not native browser or visual verification.
   announcements. Check both themes without expecting a styling change.
 - Verify login/email OTP autofill and auto-submit, manual account-deletion code
   submission, and normal editing of names, symbols and notes.
-
-Preview-only work budgets still yield a placeholder rather than a guessed value.
-Fallback rollback can affect native undo history, and browser/platform behavior
-cannot be certified by these event-model tests. Phase C introduces no browser
-automation or visual acceptance claim and performs no Git operations.

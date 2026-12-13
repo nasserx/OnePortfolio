@@ -1,25 +1,54 @@
 # OnePortfolio
 
-OnePortfolio is a Flask web app for manual portfolio record keeping. It tracks portfolios, funding entries, assets, buy/sell asset entries, and Dividend Income records from data you enter yourself.
+OnePortfolio is a Flask app for keeping a manual investment record. Record
+funding, trades and dividends across portfolios, then trace each total back
+to the entries that produced it.
 
-It does not fetch live prices, calculate market value, calculate unrealized P&L, connect to brokers, or provide financial advice.
+**Book Value is cash plus the cost basis of open positions.** OnePortfolio
+does not fetch live quotes, connect to brokers or calculate market value or
+unrealized gains.
+
+[Quick start](#quick-start) · [Configuration](#configuration) · [Documentation](#documentation) · [Testing](#testing)
+
+![Overview showing book value, cash, portfolio allocation and returns](docs/images/overview.png)
+
+## Using OnePortfolio
+
+- **Overview** shows all portfolios or one selected portfolio. Switch the ring
+  between Book Value and Net Contributions. Each view ranks positive balances
+  independently and combines any portfolios after the top three into Others.
+- **Portfolios** shows one selected card's funding history and actions at a time.
+  Record deposits, withdrawals and transfers between your own portfolios.
+- **Assets** groups holdings by portfolio and symbol. Filter by portfolio,
+  search for a symbol and open its row to see Entry History. Use the adjacent
+  menu to buy, sell, record dividends or remove a tracked asset.
+- **Entry History** shows cash flows, fees and sale results for individual
+  records. Edit or remove an entry here. Returning through Assets restores
+  the portfolio filter and search.
+- **Settings** shows profile and verification details, email sign-in and
+  account controls. Sign-in and registration use an emailed one-time code.
+
+The interface supports light and dark themes. Use the search button or
+**Ctrl+K** to open the command palette. Desktop navigation can collapse to
+icons. Smaller screens use a drawer. Monetary values display without currency
+symbols. The screenshots use synthetic records.
+
+| Portfolio funding | Holdings | Entry History |
+| --- | --- | --- |
+| [![Selected portfolio and funding entries in dark mode](docs/images/portfolios.png)](docs/images/portfolios.png) | [![Holdings filtered to a portfolio](docs/images/assets.png)](docs/images/assets.png) | [![A single asset’s entry history in dark mode](docs/images/entry-history.png)](docs/images/entry-history.png) |
+
+## Accounting model
+
+Each account has its own portfolios and records. Transfers move cash between
+portfolios in the same accounting unit. They do not change consolidated
+capital, earnings or Net Contributions. Open positions and sales use average
+cost. Asset entries record quantity, price, fees, date and notes.
 
 OnePortfolio models a cash account, not margin or borrowing. Recorded funding must
 cover purchases and withdrawals at each effective day's close; same-day inflows
 and outflows are netted because execution times and settlement are not modeled.
 Legacy cash deficits remain visible and repairable. See the
 [cash-account policy](docs/FINANCIAL_READ_MODEL.md#cash-account-policy).
-
-## What It Tracks
-
-- **Portfolios**: user-defined buckets such as Stocks, ETFs, Gold, or any other name.
-- **Funding Entries**: deposits and withdrawals.
-- **Internal Transfers**: linked cash movements between your portfolios; excluded
-  from Net Contributions and consolidated capital/earnings. Incoming transfers
-  count toward the receiving portfolio's historical paid-in capital. No FX.
-- **Assets**: symbols tracked inside a portfolio.
-- **Asset entries**: buy and sell records with price, quantity, fees, date, and notes.
-- **Dividend Income**: dividend/distribution income attributed to an asset symbol.
 
 ## Financial terminology
 
@@ -35,22 +64,6 @@ positive capital with zero earnings displays 0%. Sale rows remain trading-only.
 These are cumulative, non-annualized accounting returns, not market performance.
 Annualized returns, TWR, MWR, XIRR and external valuations are not implemented.
 
-## Features
-
-- Manual multi-portfolio tracking.
-- Funding entry log with deposits and withdrawals.
-- Asset list with buy and sell entries.
-- Average Cost Method calculations for open positions and sells.
-- Separate Dividend Income tracking.
-- Overview totals, portfolio summaries, assets page, and Overview allocation charts based on recorded data.
-- Multi-user accounts with per-user data scoping.
-- Passwordless email-code login, registration, and account settings.
-- Responsive UI with light and dark themes using the approved references in
-  `design/`, DM Serif Display headings, Geist text, Tabler icons, and Bootstrap.
-  Desktop navigation can collapse to icons. On smaller screens the menu opens
-  a drawer. The command palette remains available via search or Ctrl+K.
-  Amounts retain their original formatting without currency symbols.
-
 ## Tech Stack
 
 - Python 3
@@ -61,7 +74,8 @@ Annualized returns, TWR, MWR, XIRR and external valuations are not implemented.
 - Flask-WTF CSRF support plus custom validation
 - Flask-Mail for email delivery
 - Flask-Limiter for auth rate limits
-- Bootstrap 5 runtime, Tabler icons, Geist, vanilla JavaScript
+- Flask templates, Bootstrap 5, vanilla JavaScript, Chart.js and Flatpickr
+- DM Serif Display, Geist and Tabler icons
 - pytest
 
 ## Quick Start
@@ -122,6 +136,7 @@ Supported environment variables are defined in [config.py](config.py):
 | `RATELIMIT_STORAGE_URI` | Flask-Limiter storage URI. Unset/blank uses process-local `memory://`, suitable when one application process is authoritative for counters. Multi-process deployments require a shared Flask-Limiter backend and its deployment-specific client/service; none is bundled by this repository. |
 | `DEV_AUTO_LOGIN` | Development-only first-user auto-login. Never enable in production. |
 | `FLASK_DEBUG` | Enables Flask debug mode when set by your run environment. Also allows the dev-only secret fallback. |
+
 Gmail requires an app password, not the regular account password.
 
 Authentication uses email plus a six-digit one-time code. Codes expire after 10
@@ -140,6 +155,9 @@ OnePortfolio/
 ├── wsgi.py                   # WSGI entry point
 ├── config.py                 # Environment-driven configuration
 ├── requirements.txt          # Python dependencies
+├── requirements-dev.txt      # Test dependencies
+├── design/                   # Approved screen references
+├── scripts/                  # Brand icon generation
 ├── pytest.ini                # pytest configuration
 ├── tests/                    # Test suite
 ├── docs/                     # Project documentation
@@ -152,7 +170,7 @@ OnePortfolio/
     ├── forms/                # Form validation
     ├── routes/               # Flask blueprints
     ├── templates/            # Jinja templates
-    ├── static/               # CSS, JavaScript, icons
+    ├── static/               # CSS, JavaScript, artwork and icons
     └── utils/                # Formatting, decimal, messages, email, OTP/session helpers
 ```
 
@@ -162,7 +180,8 @@ OnePortfolio/
 - [Architecture](docs/ARCHITECTURE.md)
 - [Financial read models](docs/FINANCIAL_READ_MODEL.md)
 - [Development](docs/DEVELOPMENT.md)
-- [Design system](docs/DESIGN_SYSTEM.md)
+- [Design system and interaction patterns](docs/DESIGN_SYSTEM.md)
+- [Numeric inputs and transaction previews](docs/NUMERIC_INPUTS.md)
 - [Migrations](docs/MIGRATIONS.md)
 
 ## Testing

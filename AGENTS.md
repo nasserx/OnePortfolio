@@ -325,22 +325,27 @@ UI implementation must not change financial semantics merely to make values easi
 
 # Canonical design reference
 
-The canonical visual design reference for OnePortfolio is the following shadcn/ui preset:
+Use the [approved screens](design/) and the [design system](docs/DESIGN_SYSTEM.md)
+for OnePortfolio's layout, typography, palette, responsive behavior and interaction
+patterns. The numbered images describe composition. Financial correctness,
+the current display formatters and accessibility take precedence over mock data.
+Display monetary amounts without currency symbols.
+
+Inspect the canonical shadcn/ui preset for component structure, states, focus
+and interaction details.
 
     https://ui.shadcn.com/create?preset=b1YmpWHpo
 
-Treat this preset as the project's primary design source of truth for UI work.
-Existing OnePortfolio components are implementation assets, not design
-authority. A component is not presumed correct merely because it is shared,
-reusable, centralized, or already implemented.
-
-This is a design reference, not automatically a requirement to adopt the shadcn/ui runtime, React, Tailwind, or any other technology used by the reference implementation.
+Adapt Nova to the approved OnePortfolio identity. Preserve its pine, ivory,
+lime and sage palette, DM Serif Display headings and Geist text. Existing
+components are implementation assets. Check them against the applicable
+references before reuse. Keep Flask, Jinja, Bootstrap and vanilla JavaScript.
 
 ## When the reference must be used
 
 Before creating, modifying, or reusing a user-facing component or pattern,
-inspect the corresponding component or closest applicable pattern in the
-canonical design reference.
+inspect the relevant approved screen and the corresponding component or closest
+applicable pattern in the canonical design reference.
 
 This includes work involving:
 
@@ -379,7 +384,7 @@ Prefer adapting an established reference pattern over creating a custom one-off 
 
 ## Adaptation to OnePortfolio
 
-The reference defines visual direction and interaction quality.
+The approved screens define visual direction. Nova guides component behavior.
 
 The OnePortfolio codebase defines implementation technology.
 
@@ -703,7 +708,7 @@ A ticket may provide an additional screenshot, mockup, component example, or des
 When it does:
 
 - treat the task-specific reference as authoritative for that feature's composition and intended result;
-- use the canonical OnePortfolio shadcn preset for the broader design language;
+- preserve the approved OnePortfolio identity and use Nova for component patterns;
 - reconcile the two rather than ignoring either one;
 - do not extrapolate a one-off task reference into an unrelated global redesign.
 
@@ -712,8 +717,11 @@ In general:
     task-specific reference
         → specific composition and requested feature
 
-    canonical OnePortfolio design reference
-        → overall visual language and interaction patterns
+    approved OnePortfolio screens and design system
+        → product identity, shared layout and display conventions
+
+    canonical shadcn/ui preset
+        → component structure, interaction and state patterns
 
     existing OnePortfolio code
         → implementation architecture

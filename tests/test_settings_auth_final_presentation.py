@@ -58,7 +58,8 @@ def test_settings_navigation_and_email_form_context(app):
         for button in buttons:
             assert button.attrs['data-bs-toggle'] == 'tab'
             assert button.attrs['role'] == 'tab'
-            key = button.attrs['id'].removeprefix('tab-')
+            assert button.attrs['id'].startswith('tab-')
+            key = button.attrs['id'][len('tab-'):]
             assert button.attrs['aria-selected'] == str(key == active).lower()
             panel, = doc.find(lambda n: n.attrs.get('id') == button.attrs['aria-controls'])
             assert panel.attrs['aria-labelledby'] == button.attrs['id']

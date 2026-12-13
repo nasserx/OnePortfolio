@@ -50,11 +50,27 @@ def test_svg_variants_share_geometry_and_both_colors_contrast_with_tabs():
     paths = [part.get('d') for part in ET.fromstring(master)]
     for path, colors in GENERATOR.SVG_VARIANTS.items():
         source = path.read_text(encoding='utf-8')
-        assert [part.get('d') for part in ET.fromstring(source)] == paths
+        backing, *parts = ET.fromstring(source)
+        assert backing.tag.endswith('}rect')
+        assert backing.get('fill') == GENERATOR.TAB_BACKGROUNDS[colors]
+        assert [part.get('d') for part in parts] == paths
         assert source == GENERATOR.svg_variant(master, colors)
         for color in colors:
             for surface in GENERATOR.TARGET_SURFACES[path]:
                 assert GENERATOR.contrast_ratio(color, surface) >= 4.5
+
+
+@pytest.mark.parametrize('scheme,backing', [('light', '#FFFFFF'), ('dark', '#333333')])
+def test_tab_contrast_is_preserved_even_on_the_opposite_theme(tmp_path, scheme, backing):
+    source = ICONS / f'favicon-{scheme}.svg'
+    output = tmp_path / 'tab.png'
+    output.write_bytes(GENERATOR.render_png_bytes(source, 16))
+    _, _, _, pixels = GENERATOR.decode_png(output)
+    assert pixels[8 * 16 + 8] == (*GENERATOR._hex_rgb(backing), 255)
+    for x, y in ((3, 8), (12, 4)):
+        r, g, b, alpha = pixels[y * 16 + x]
+        assert alpha == 255
+        assert GENERATOR.contrast_ratio(f'#{r:02x}{g:02x}{b:02x}', backing) >= 4.5
 
 
 def test_raster_derivatives_are_deterministic_platform_compositions():

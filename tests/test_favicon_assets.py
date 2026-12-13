@@ -11,13 +11,7 @@ EXPECTED_ICONS = [
         "href": "/static/icons/favicon.ico",
         "type": "image/x-icon",
         "sizes": "16x16 32x32 48x48",
-        "media": None,
-    },
-    {
-        "href": "/static/icons/favicon.svg",
-        "type": "image/svg+xml",
-        "sizes": "any",
-        "media": None,
+        "media": "not all and (prefers-color-scheme)",
     },
     {
         "href": "/static/icons/favicon-light.svg",
@@ -79,20 +73,16 @@ def test_every_rendered_head_uses_the_shared_favicon_declarations(app):
         assert 'rel="icon"' not in head
 
 
-def test_favicon_declaration_order_selects_one_theme_variant():
-    for scheme, expected_href in (
-        ("light", "/static/icons/favicon-light.svg"),
-        ("dark", "/static/icons/favicon-dark.svg"),
-    ):
-        matching = [
-            icon
-            for icon in EXPECTED_ICONS
-            if icon["media"] in (None, f"(prefers-color-scheme: {scheme})")
-        ]
-        assert matching[-1]["href"] == expected_href
-        assert sum(icon["href"] == expected_href for icon in matching) == 1
-
-    assert len({icon["href"] for icon in EXPECTED_ICONS}) == len(EXPECTED_ICONS)
+def test_browser_has_only_one_eligible_icon_per_color_scheme(app):
+    with app.test_request_context('/'):
+        icons = _icons(render_template('components/favicon_links.html'))
+    assert all(icon['media'] for icon in icons)
+    for scheme in ('light', 'dark'):
+        matches = [icon['href'].split('?')[0] for icon in icons
+                   if icon['media'] == f'(prefers-color-scheme: {scheme})']
+        assert matches == [f'/static/icons/favicon-{scheme}.svg']
+    assert [icon['type'] for icon in icons
+            if icon['media'] == 'not all and (prefers-color-scheme)'] == ['image/x-icon']
 
 
 def test_wordmark_has_one_accessible_home_link(app):
@@ -134,9 +124,13 @@ def test_brand_assets_and_metadata_follow_browser_themes():
         source = (icon_root / name).read_text(encoding='utf-8')
         assert f'data-brand-mark="oneportfolio-o" fill="{ink}"' in source
         assert f'data-brand-mark="allocation" fill="{accent}"' in source
-        assert 'viewBox="0 0 64 64"' in source
         assert source.count('<path ') == 2
-        assert '<rect' not in source
+        if name == 'favicon.svg':
+            assert 'viewBox="0 0 64 64"' in source
+            assert '<rect' not in source
+        else:
+            assert 'viewBox="-4 -4 72 72"' in source
+            assert source.count('<rect ') == 1
         assert '<mask' not in source
         assert '<image' not in source
 

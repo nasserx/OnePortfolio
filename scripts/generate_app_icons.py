@@ -30,6 +30,10 @@ MASTER_SVG = ICONS_DIR / "favicon.svg"
 LIGHT_COLORS = ("#011B16", "#16745C")
 DARK_COLORS = ("#F0EFE6", "#CDF46E")
 APP_BACKGROUND = "#F9F8F4"
+# Tab chrome can differ from the reported color scheme. Keep each mark on a
+# contrasting surface even when a browser reuses a cached icon.
+TAB_BACKGROUNDS = {LIGHT_COLORS: "#FFFFFF", DARK_COLORS: "#333333"}
+TAB_VIEWBOX = "-4 -4 72 72"
 SVG_VARIANTS = {
     ICONS_DIR / "favicon-light.svg": LIGHT_COLORS,
     ICONS_DIR / "favicon-dark.svg": DARK_COLORS,
@@ -37,7 +41,7 @@ SVG_VARIANTS = {
 TARGET_SURFACES = {
     MASTER_SVG: ("#FFFFFF", APP_BACKGROUND),
     ICONS_DIR / "favicon-light.svg": ("#FFFFFF", APP_BACKGROUND),
-    ICONS_DIR / "favicon-dark.svg": ("#383D3B", "#071611"),
+    ICONS_DIR / "favicon-dark.svg": ("#333333", "#383D3B", "#071611"),
 }
 APP_PNGS = {
     "apple-touch-icon.png": 180,
@@ -66,14 +70,12 @@ def inspect_svg_text(source: str, source_name: str) -> dict[str, object]:
         raise IconValidationError(f"{source_name} embeds raster content")
     root = ET.fromstring(source)
     view_box = root.attrib.get("viewBox", "")
-    try:
-        view_box_parts = [float(part) for part in view_box.replace(",", " ").split()]
-    except ValueError as exc:
-        raise IconValidationError(f"Unexpected viewBox: {view_box!r}") from exc
-    if view_box_parts != [0.0, 0.0, 64.0, 64.0]:
-        raise IconValidationError(
-            f"{source_name} must use the canonical 0 0 64 64 viewBox"
-        )
+    backing = None
+    if view_box == TAB_VIEWBOX and len(root) and root[0].tag.endswith("}rect"):
+        backing = root[0]
+        root.remove(backing)
+    elif view_box != "0 0 64 64":
+        raise IconValidationError(f"{source_name} has an unexpected viewBox")
 
     if (len(root) != 2 or any(not part.tag.endswith("}path") or len(part)
                               for part in root)
@@ -87,8 +89,14 @@ def inspect_svg_text(source: str, source_name: str) -> dict[str, object]:
     if colors not in (LIGHT_COLORS, DARK_COLORS):
         raise IconValidationError(f"{source_name} has incorrect wordmark colors")
 
+    if backing is not None and (len(backing) or backing.attrib != {
+        "x": "-4", "y": "-4", "width": "72", "height": "72", "rx": "18",
+        "fill": TAB_BACKGROUNDS[colors],
+    }):
+        raise IconValidationError(f"{source_name} has an incorrect tab background")
+
     paths = tuple(part.get("d", "") for part in root)
-    # Each break is four viewBox units wide, one pixel at 16px.
+    # Preserve the four-unit breaks in the master artwork.
     for data, bounds, ends in zip(paths, ((2, 1, 62, 63), (34, 1, 62, 28)),
                                   (((30, 1), (30, 7), (62, 32), (46, 32)),
                                    ((34, 1), (34, 7), (62, 28), (46, 28)))):
@@ -108,7 +116,10 @@ def svg_variant(svg_text: str, colors: tuple[str, str]) -> str:
     info = inspect_svg_text(svg_text, "master")
     for original, target in zip(info["colors"], colors):
         svg_text = svg_text.replace(f'fill="{original}"', f'fill="{target}"')
-    return svg_text
+    backing = (f'<rect x="-4" y="-4" width="72" height="72" rx="18" '
+               f'fill="{TAB_BACKGROUNDS[colors]}"/>')
+    return (svg_text.replace('viewBox="0 0 64 64"', f'viewBox="{TAB_VIEWBOX}"')
+            .replace('<path ', backing + '\n  <path ', 1))
 
 
 def generate_svg_variants() -> None:
@@ -307,11 +318,11 @@ def _path_contours(path_data: str) -> list[list[tuple[float, float]]]:
     return contours
 
 
-def _render_alpha(path_data: str, size: int) -> list[int]:
+def _render_alpha(path_data: str, size: int, inset: int = 0) -> list[int]:
     high_size = size * SUPERSAMPLE
-    scale = high_size / 64
+    scale = high_size / (64 + 2 * inset)
     contours = [
-        [(x * scale, y * scale) for x, y in contour]
+        [((x + inset) * scale, (y + inset) * scale) for x, y in contour]
         for contour in _path_contours(path_data)
     ]
     mask = bytearray(high_size * high_size)
@@ -414,10 +425,11 @@ def _rgba_to_png(
 
 def _mark_pixels(svg_path: Path, size: int) -> list[tuple[int, int, int, int]]:
     info = inspect_svg(svg_path)
+    inset = 4 if info["viewBox"] == TAB_VIEWBOX else 0
     pixels = [(0, 0, 0, 0)] * (size * size)
     for data, color in zip(info["paths"], info["colors"]):
         rgb = _hex_rgb(color)
-        for index, alpha in enumerate(_render_alpha(data, size)):
+        for index, alpha in enumerate(_render_alpha(data, size, inset)):
             if alpha:
                 if pixels[index][3]:
                     raise IconValidationError(f"{svg_path.name} has overlapping segments")
@@ -426,27 +438,41 @@ def _mark_pixels(svg_path: Path, size: int) -> list[tuple[int, int, int, int]]:
 
 
 def render_png_bytes(svg_path: Path, size: int) -> bytes:
-    return _rgba_to_png(size, size, _mark_pixels(svg_path, size))
+    info = inspect_svg(svg_path)
+    if info["viewBox"] != TAB_VIEWBOX:
+        raise IconValidationError("Browser icon is missing its contrasting surface")
+    background = _hex_rgb(TAB_BACKGROUNDS[info["colors"]])
+    tile = _render_rounded_rect_alpha(size, x=0, y=0, width=64, height=64, radius=16)
+    pixels = [(*background, alpha) for alpha in tile]
+    _paint_mark(pixels, svg_path, size, 0, background)
+    return _rgba_to_png(size, size, pixels)
 
 
 def render_app_icon_png_bytes(size: int, *, opaque: bool = False) -> bytes:
     """Inset the O on ivory. Apple uses an opaque square, Android rounded corners."""
     padding = size // 8
-    side = size - 2 * padding
     background = _hex_rgb(APP_BACKGROUND)
     if opaque:
         pixels = [(*background, 255)] * (size * size)
     else:
         tile = _render_rounded_rect_alpha(size, x=2, y=2, width=60, height=60, radius=14)
         pixels = [(*background, alpha) for alpha in tile]
-    for index, pixel in enumerate(_mark_pixels(MASTER_SVG, side)):
+    _paint_mark(pixels, MASTER_SVG, size, padding, background)
+    return _rgba_to_png(size, size, pixels)
+
+
+def _paint_mark(
+    pixels: list[tuple[int, int, int, int]], source: Path,
+    size: int, padding: int, background: tuple[int, int, int],
+) -> None:
+    side = size - 2 * padding
+    for index, pixel in enumerate(_mark_pixels(source, side)):
         alpha = pixel[3]
         if alpha:
             y, x = divmod(index, side)
             rgb = tuple(round((pixel[c] * alpha + background[c] * (255 - alpha)) / 255)
                         for c in range(3))
             pixels[(padding + y) * size + padding + x] = (*rgb, 255)
-    return _rgba_to_png(size, size, pixels)
 
 
 def _paeth(a: int, b: int, c: int) -> int:
@@ -537,7 +563,7 @@ def validate_png(
     if (width, height, mode) != (expected_size, expected_size, "RGBA"):
         raise IconValidationError(f"{path.name} has unexpected dimensions or format")
     corners = (0, width - 1, (height - 1) * width, width * height - 1)
-    backing = (*_hex_rgb(APP_BACKGROUND), 255)
+    backing = (*_hex_rgb(APP_BACKGROUND if installed else TAB_BACKGROUNDS[colors]), 255)
     if opaque:
         if any(pixel[3] != 255 for pixel in pixels):
             raise IconValidationError(f"{path.name} must be opaque")
@@ -550,19 +576,19 @@ def validate_png(
     side = width - 2 * padding
 
     def probe(x, y):
-        return pixels[(padding + y * side // 64) * width + padding + x * side // 64]
+        if installed:
+            return pixels[(padding + y * side // 64) * width + padding + x * side // 64]
+        return pixels[((y + 4) * width // 72) * width + (x + 4) * width // 72]
 
     for x, y, color in ((10, 32, colors[0]), (53, 40, colors[0]), (51, 18, colors[1])):
         if probe(x, y) != (*_hex_rgb(color), 255):
             raise IconValidationError(f"{path.name} loses color at {(x, y)}")
-    # At 16px the vertical break straddles two pixels, each half covered.
-    for x, y in ((32, 32), (32, 4), (54, 30)):
+    for x, y in ((32, 32), (32, 4), (54, 30), (56, 30)):
         pixel = probe(x, y)
-        if installed:
-            clear = pixel == backing
-        else:
-            clear = pixel[3] <= (128 if side < 32 and y != 32 else 0)
-        if not clear:
+        # Small breaks can straddle two pixels. Require some backing to show
+        # through even when the edge is antialiased.
+        tolerance = 128 if side < 32 and y == 4 else 0
+        if max(abs(a - b) for a, b in zip(pixel, backing)) > tolerance:
             raise IconValidationError(f"{path.name} loses opening at {(x, y)}")
     return {
         "file": path.name, "size": f"{width}x{height}", "mode": mode,
@@ -719,9 +745,12 @@ def validate() -> None:
     master_text = MASTER_SVG.read_text(encoding="utf-8")
     for svg_path, colors in {MASTER_SVG: LIGHT_COLORS, **SVG_VARIANTS}.items():
         info = inspect_svg(svg_path)
+        if svg_path == MASTER_SVG and info["viewBox"] != "0 0 64 64":
+            raise IconValidationError("The master must contain only the transparent O")
         if info["colors"] != colors:
             raise IconValidationError(f"{svg_path.name} has incorrect colors")
-        if svg_path.read_text(encoding="utf-8") != svg_variant(master_text, colors):
+        expected = master_text if svg_path == MASTER_SVG else svg_variant(master_text, colors)
+        if svg_path.read_text(encoding="utf-8") != expected:
             raise IconValidationError(f"{svg_path.name} differs from master geometry")
         contrasts = [contrast_ratio(color, surface)
                      for color in colors for surface in TARGET_SURFACES[svg_path]]

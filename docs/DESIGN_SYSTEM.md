@@ -24,7 +24,7 @@ different precision or a currency symbol.
 | Artwork | Landscapes and illustrations live in [static/art](../portfolio_app/static/art/). Keep decorative art separate from labels, figures and interactive targets. |
 | Icons | Use Tabler symbols through [macros/icons.html](../portfolio_app/templates/macros/icons.html). Supply an accessible name for icon-only controls. |
 | Wordmark | Use the shared [OnePortfolio home link](../portfolio_app/templates/components/logo_mark.html) in DM Serif Display, without an adjacent symbol. `One` is green on light surfaces and lime on dark surfaces. `Portfolio` uses the foreground color. This treatment supersedes the numeral in the screen references. |
-| Browser and device icons | [favicon.svg](../portfolio_app/static/icons/favicon.svg) defines the O with a separate upper-right allocation segment. Browser tabs use transparent artwork in ink and green or ivory and lime according to the browser theme. The [icon generator](../scripts/generate_app_icons.py) adds ivory backing and padding for installed apps. |
+| Browser and device icons | [favicon.svg](../portfolio_app/static/icons/favicon.svg) defines the O with a separate upper-right allocation segment. The browser preference selects one SVG, ink and green on white or ivory and lime on charcoal. Each has a rounded backing to keep the O legible when the tab and browser preference differ. Reserve the ICO for browsers without color-scheme detection. The [icon generator](../scripts/generate_app_icons.py) adds ivory backing and padding for installed apps. |
 | Themes | Support explicit light and dark modes and the system preference. Keep financial gains, losses, income and neutral values distinct from ordinary interface feedback. |
 
 ### Styles and layout

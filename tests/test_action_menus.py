@@ -233,6 +233,27 @@ def test_shared_menus_identify_the_entity_and_current_portfolio(app):
             assert header.text.split() == ['AAPL', 'Growth']
 
 
+def test_stale_asset_filter_is_distinct_from_an_empty_portfolio(app):
+    from tests._html import Document
+
+    with app.app_context():
+        uid = _seed_user()
+        _seed_activity(uid)
+        Services(user_id=uid).portfolio_service.create_portfolio('Empty', user_id=uid)
+    client = app.test_client()
+    authenticate_client(client, uid)
+    stale = Document(client.get('/transactions/?portfolio=OldName').text).root
+    assert 'Portfolio Unavailable' in stale.text
+    assert 'No Assets Yet' not in stale.text
+    assert not stale.by_class('symbol-card')
+    recovery, = stale.by_class('empty-state')[0].find(lambda n: n.tag == 'a')
+    assert recovery.attrs['href'] == '/transactions/'
+    assert 'AAPL' in client.get(recovery.attrs['href']).text
+    empty = client.get('/transactions/?portfolio=Empty').text
+    assert 'No Assets Yet' in empty
+    assert 'Portfolio Unavailable' not in empty
+
+
 def test_action_menu_triggers_keep_bootstrap_and_accessibility_contracts(app):
     rendered, _ids = _render_pages(app)
     menus = rendered['/portfolios/'][1] + rendered['/transactions/'][1]
@@ -335,6 +356,14 @@ def test_record_rows_expose_two_named_icon_buttons_with_exact_payloads(app):
                     assert payload['notes'] == 'A "quote", an apostrophe \' & <tag>'
                 assert remove.attrs['data-' + attr + '-id'] == str(ids[id_key])
     assert sorted(found) == sorted(expected)
+
+
+def test_portfolio_dialog_clicks_reach_bootstrap_menu_dismissal():
+    source = (TEMPLATES / 'portfolios.html').read_text(encoding='utf-8')
+    dispatch = source.split('function wireActionButtons()', 1)[1].split('})();', 1)[0]
+    # Bootstrap's delegated document listener closes the menu on bubble.
+    assert 'ev.stopPropagation()' not in dispatch
+    assert 'ev.stopImmediatePropagation()' not in dispatch
 
 
 def test_existing_delegated_dispatch_still_owns_every_menu_action():

@@ -13,6 +13,8 @@
 {% from 'macros/ui.html' import money, percent, quantity, metric, empty_state, action_menu, record_actions, record_type, record_note_cell, summary_header %}
 {% from 'macros/icons.html' import icon %}
 
+{% set unavailable_portfolio = selected_portfolio and selected_portfolio not in portfolios|map(attribute='name') %}
+
 {% block title %}Assets — OnePortfolio{% endblock %}
 
 {% block extra_css %}
@@ -49,7 +51,7 @@
         <button class="btn btn-outline-secondary filter-dropdown-btn" type="button"
                 data-bs-toggle="dropdown" aria-expanded="false">
             {{ icon('filter') }}
-            <span class="filter-dropdown-btn__label">{{ selected_portfolio or 'All Portfolios' }}</span>
+            <span class="filter-dropdown-btn__label">{{ 'Choose Portfolio' if unavailable_portfolio else selected_portfolio or 'All Portfolios' }}</span>
             {{ icon('chevron-down', class='filter-dropdown-btn__chevron') }}
         </button>
         <ul class="dropdown-menu portfolio-options">
@@ -211,6 +213,11 @@
         </div>
         {{ entries(item, symbol_dividends) }}
     </section>
+    {% elif unavailable_portfolio %}
+        {% call empty_state('filter', 'Portfolio Unavailable',
+            'This portfolio may have been renamed or removed. Choose another portfolio or view all assets.') %}
+            <a class="btn btn-primary" href="{{ url_for('transactions.transaction_list') }}">View All Assets</a>
+        {% endcall %}
     {% else %}
     {% if holdings %}
     <section class="asset-banner surface-engraved" aria-label="Holdings Summary">

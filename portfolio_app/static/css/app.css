@@ -346,7 +346,7 @@
       visibility: visible;
     }
 
-    .sidenav__collapse { display: none !important; }
+    .sidenav__collapse { display: none; }
     .mobile-header {
       display: flex;
       justify-content: space-between;

@@ -121,7 +121,10 @@ def test_authenticated_navigation_labels_controls_and_icons(app):
     assert nav
     assert html.count('data-nav-open-toggle') == 1
     assert 'aria-controls="sidenav"' in html
-    assert 'data-sidebar-toggle' in html
+    # Bootstrap's lg utilities start at 992px, still inside our mobile drawer.
+    toggle = re.search(r'<button[^>]+data-sidebar-toggle[^>]*>', html)
+    assert toggle and 'sidenav__collapse' in toggle[0]
+    assert 'd-lg-' not in toggle[0] and 'd-none' not in toggle[0]
     assert 'data-palette-open' in html
     assert 'class="mobile-header"' in html
 

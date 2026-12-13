@@ -694,13 +694,14 @@ function deletePortfolioEvent(id, type) {
 })();
 
 // ── Event delegation for all action buttons ──────────────────────
+// Allow the click to bubble so Bootstrap can dismiss any open dropdown.
 (function wireActionButtons() {
     document.addEventListener('click', function(ev) {
 
         // Rename portfolio
         const renameBtn = ev.target && ev.target.closest ? ev.target.closest('.js-rename-portfolio-btn') : null;
         if (renameBtn) {
-            ev.preventDefault(); ev.stopPropagation(); ev.stopImmediatePropagation();
+            ev.preventDefault();
             const id = parseInt(renameBtn.getAttribute('data-portfolio-id') || '0', 10);
             const name = renameBtn.getAttribute('data-name') || '';
             if (id) renamePortfolio(id, name);
@@ -710,7 +711,7 @@ function deletePortfolioEvent(id, type) {
         // Deposit
         const depBtn = ev.target && ev.target.closest ? ev.target.closest('.js-deposit-funds-btn') : null;
         if (depBtn) {
-            ev.preventDefault(); ev.stopPropagation(); ev.stopImmediatePropagation();
+            ev.preventDefault();
             const id = parseInt(depBtn.getAttribute('data-portfolio-id') || '0', 10);
             const name = depBtn.getAttribute('data-name') || '';
             if (id) depositFunds(id, name);
@@ -720,7 +721,7 @@ function deletePortfolioEvent(id, type) {
         // Withdraw
         const withBtn = ev.target && ev.target.closest ? ev.target.closest('.js-withdraw-funds-btn') : null;
         if (withBtn) {
-            ev.preventDefault(); ev.stopPropagation(); ev.stopImmediatePropagation();
+            ev.preventDefault();
             const id = parseInt(withBtn.getAttribute('data-portfolio-id') || '0', 10);
             const name = withBtn.getAttribute('data-name') || '';
             if (id) withdrawFunds(id, name);
@@ -730,7 +731,7 @@ function deletePortfolioEvent(id, type) {
         // Delete portfolio
         const delPortfolioBtn = ev.target && ev.target.closest ? ev.target.closest('.js-delete-portfolio-btn') : null;
         if (delPortfolioBtn) {
-            ev.preventDefault(); ev.stopPropagation(); ev.stopImmediatePropagation();
+            ev.preventDefault();
             const id = parseInt(delPortfolioBtn.getAttribute('data-portfolio-id') || '0', 10);
             const name = delPortfolioBtn.getAttribute('data-name') || '';
             if (id) deletePortfolio(id, name);
@@ -740,7 +741,7 @@ function deletePortfolioEvent(id, type) {
         // Edit event
         const editEvBtn = ev.target && ev.target.closest ? ev.target.closest('.js-edit-portfolio-event-btn') : null;
         if (editEvBtn) {
-            ev.preventDefault(); ev.stopPropagation(); ev.stopImmediatePropagation();
+            ev.preventDefault();
             try {
                 const ev_data = JSON.parse(editEvBtn.getAttribute('data-event') || '{}');
                 editPortfolioEvent(ev_data.id, ev_data.type, ev_data.amount, ev_data.notes, ev_data.date);
@@ -751,7 +752,7 @@ function deletePortfolioEvent(id, type) {
         // Delete event
         const delEvBtn = ev.target && ev.target.closest ? ev.target.closest('.js-delete-portfolio-event-btn') : null;
         if (delEvBtn) {
-            ev.preventDefault(); ev.stopPropagation(); ev.stopImmediatePropagation();
+            ev.preventDefault();
             const id = parseInt(delEvBtn.getAttribute('data-event-id') || '0', 10);
             const type = delEvBtn.getAttribute('data-event-type') || '';
             if (id) deletePortfolioEvent(id, type);

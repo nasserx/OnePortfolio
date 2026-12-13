@@ -47,6 +47,9 @@ uses current cost basis, realized trading gains and dividends for the selected
 portfolio scope. The row links to Entry History for that symbol and portfolio.
 The adjacent menu keeps Buy / Sell, Add Dividends and Remove available.
 The Assets breadcrumb restores the portfolio filter and symbol search.
+An unavailable portfolio filter offers View All Assets. Keep this distinct
+from a valid portfolio with no assets and preserve the scope until the user
+chooses another view.
 Entry History shows the entry count, signed cash flows, total amounts and
 the edit and remove controls for individual records. Purchase cost includes earlier buys
 even after a sale. The entry dialogs identify both the symbol and portfolio.
@@ -61,7 +64,8 @@ sign-in layout. Keep permanent deletion separate from the send-code step.
 
 Shared menus use the same type, 44px minimum row height, inset separators and
 keyboard focus across account actions, portfolios, assets and filters. Entity
-menus identify their target. The current portfolio has a check and aria-current.
+menus identify their target. Portfolio action clicks reach Bootstrap so opening
+a dialog closes the menu. The current portfolio has a check and aria-current.
 Enter or Space opens the list on that selection, Home and End move to the ends,
 and typing finds an item. Menus scroll within the viewport on short screens.
 

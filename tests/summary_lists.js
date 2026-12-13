@@ -26,28 +26,15 @@ class Region {
         this.listeners.filter(({type}) => type === 'scroll').forEach(({fn}) => fn({target}));
     }
 }
-function fixture(withObserver = true, list = 'assets', storage = new Map(), rowCount = 21, navigation = {}, withToolbar = true) {
+function fixture(withObserver = true, withToolbar = true) {
     const header = new Region();
     const body = new Region();
     const shellListeners = {};
     const pageHeader = withToolbar ? {offsetHeight: 56} : null;
-    const rows = Array.from({length: rowCount}, () => ({}));
-    const panel = {
-        hidden: true,
-        querySelectorAll: selector => selector === 'tbody tr' ? rows : [],
-    };
-    const toggle = {
-        dataset: {disclosure: '1'},
-        attrs: {'aria-controls': 'panel-1', 'aria-expanded': 'false'},
-        closest: selector => selector === '[data-disclosure]' ? toggle : null,
-        getAttribute(name) { return this.attrs[name]; },
-        setAttribute(name, value) { this.attrs[name] = value; },
-    };
     const root = {
-        dataset: {summaryList: list},
+        dataset: {summaryList: 'assets'},
         style: {setProperty(name, value) { this[name] = value; }},
         addEventListener(type, handler) { this[type] = handler; },
-        querySelectorAll: () => [toggle],
         querySelector: selector => selector === '[data-summary-header]' ? header : body,
         closest: selector => selector === '.sticky-page-toolbar'
             ? {querySelector: () => pageHeader}
@@ -56,10 +43,7 @@ function fixture(withObserver = true, list = 'assets', storage = new Map(), rowC
     header.parentElement = {offsetHeight: 64};
     const observers = [];
     const windowListeners = {};
-    const url = 'https://example.test/' + list;
     const window = {
-        location: {href: navigation.href || url},
-        performance: {getEntriesByType: () => [{type: navigation.type || 'navigate'}]},
         addEventListener: (type, fn) => { windowListeners[type] = fn; },
     };
     if (withObserver) window.ResizeObserver = class {
@@ -68,53 +52,64 @@ function fixture(withObserver = true, list = 'assets', storage = new Map(), rowC
     };
     const context = vm.createContext({
         window,
-        document: {referrer: navigation.referrer ?? url, querySelectorAll: () => [root], getElementById: id => id === 'panel-1' ? panel : null},
-        sessionStorage: {
-            getItem: key => storage.get(key), setItem: (key, value) => storage.set(key, value),
-            removeItem: key => storage.delete(key),
-        },
+        document: {querySelectorAll: () => [root]},
     });
     vm.runInContext(source, context);
-    return {header, body, pageHeader, root, observers, windowListeners, shellListeners, context, toggle, panel, rows};
+    return {header, body, pageHeader, root, observers, windowListeners, shellListeners, context};
 }
 
-for (const [list, key] of [['assets', 'txOpen'], ['portfolios', 'portfoliosOpen']]) {
-    const storage = new Map([[key, '["1"]'], [key + 'Ref', 'https://example.test/' + list]]);
-    const restored = fixture(true, list, storage);
-    eq(restored.root.style['--page-header-height'], '56px');
-    eq(restored.observers[0].targets.includes(restored.pageHeader), true);
-    // Wrapping and unwrapping the toolbar updates the sticky-table offset.
+{
+    const list = fixture();
+    eq(list.root.click, undefined); // Row navigation belongs to native links.
+    eq(list.root.style['--page-header-height'], '56px');
+    eq(list.observers[0].targets.includes(list.pageHeader), true);
     for (const height of [104, 152, 56]) {
-        restored.pageHeader.offsetHeight = height;
-        restored.observers[0].fn();
-        eq(restored.root.style['--page-header-height'], `${height}px`);
-        eq(restored.root.style['--summary-header-height'], '64px');
+        list.pageHeader.offsetHeight = height;
+        list.observers[0].fn();
+        eq(list.root.style['--page-header-height'], `${height}px`);
+        eq(list.root.style['--summary-header-height'], '64px');
     }
-    eq(restored.panel.hidden, false);
-    eq(restored.toggle.getAttribute('aria-expanded'), 'true');
-    eq(restored.rows.filter(row => !row.hidden), restored.rows);
-    eq(fixture(true, list, new Map(storage), 21, {type: 'reload', referrer: ''}).panel.hidden, false);
-    eq(fixture(true, list, new Map(storage), 21, {href: restored.context.window.location.href + '?portfolio=Other'}).panel.hidden, true);
-    restored.root.click({target: restored.toggle});
-    eq(restored.panel.hidden, true);
-    eq(storage.get(key), '[]');
+}
 
-    const denied = new Proxy({}, {get() { throw new Error('Storage is blocked'); }});
-    const {root, panel, toggle, rows} = fixture(true, list, denied, 1001);
-    root.click({target: {closest: () => null}}); // Sibling actions do not expand the summary.
-    eq(panel.hidden, true);
-    root.click({target: toggle});
-    eq(panel.hidden, false);
-    eq(toggle.getAttribute('aria-expanded'), 'true');
-    eq(rows.filter(row => !row.hidden), rows);
-    root.click({target: toggle});
-    eq(toggle.getAttribute('aria-expanded'), 'false');
-    root.click({target: toggle});
-    eq(rows.filter(row => !row.hidden), rows);
-
-    const empty = fixture(true, list, new Map(), 0);
-    empty.root.click({target: empty.toggle});
-    eq(empty.panel.hidden, false);
+// Exercise the same filter on list load, input and history navigation.
+{
+    const template = fs.readFileSync('portfolio_app/templates/assets.html', 'utf8');
+    const script = setupScript(template, 'setupAssetSearch');
+    const location = new URL('https://example.test/transactions/?portfolio=Growth');
+    const history = {replaceState(_, title, url) { location.href = url.href; }};
+    const cards = ['ABC', 'BRK.B', 'BRK_B'].map(symbol => ({
+        dataset: {symbol}, link: new URL(location.href + '&asset=1:' + symbol),
+        querySelector() { return this.link; },
+    }));
+    const search = {value: '', addEventListener(type, fn) { this[type] = fn; }};
+    const empty = {};
+    const back = new URL(location.href);
+    const document = {
+        getElementById(id) { return id === 'symbolSearch' ? search : empty; },
+        querySelectorAll(selector) { return selector === '.symbol-card' ? cards : [back]; },
+    };
+    const context = {document, location, history, URLSearchParams, URL};
+    vm.runInNewContext(script, context);
+    eq(empty.hidden, true);
+    search.value = 'brk.b';
+    search.input();
+    eq(cards.map(card => card.hidden), [true, false, true]);
+    eq(location.hash, '#search=BRK.B');
+    eq(cards[1].link.hash, location.hash);
+    vm.runInNewContext(script, {...context, location: cards[1].link,
+        document: {...document, getElementById() { return null; }}});
+    eq(back.href, location.href);
+    search.value = '';
+    vm.runInNewContext(script, context);
+    eq(search.value, 'BRK.B');
+    search.value = 'unmatched';
+    search.input();
+    eq(empty.hidden, false);
+    search.value = '';
+    search.input();
+    eq(empty.hidden, true);
+    eq(cards[1].link.hash, '');
+    eq(location.search, '?portfolio=Growth');
 }
 
 // Portfolio cards always own one detail panel, even with legacy multi-open state.
@@ -280,7 +275,7 @@ eq(fallback.body.tabIndex, -1);
 eq(fallback.header.scrollLeft, 0);
 
 // Lists without the scoped toolbar retain their original zero top offset.
-const noToolbar = fixture(true, 'assets', new Map(), 1, {}, false);
+const noToolbar = fixture(true, false);
 eq(noToolbar.root.style['--page-header-height'], '0px');
 eq(noToolbar.observers[0].targets.length, 4);
 
@@ -302,13 +297,17 @@ function setupScript(template, name) {
 const searchSource = setupScript(assets, 'setupAssetSearch');
 const cards = Array.from({length: 505}, (_, i) => ({
     dataset: {symbol: (i % 3 ? 'ABC' : 'DEF') + i},
+    querySelector: () => ({}),
 }));
 const search = {
     value: '',
     addEventListener(type, handler) { assert.equal(type, 'input'); this.input = handler; },
 };
+const browser = {URL, URLSearchParams, location: new URL('https://example.test/transactions/'),
+    history: {replaceState() {}}};
 vm.runInNewContext(searchSource, {
-    document: {querySelectorAll: () => cards, getElementById: () => search},
+    ...browser,
+    document: {querySelectorAll: () => cards, getElementById: id => id === 'symbolSearch' ? search : null},
 });
 function visible(expected) { eq(cards.filter(card => !card.hidden), expected); }
 visible(cards);
@@ -324,10 +323,10 @@ search.input();
 visible(cards);
 // Empty lists and absent search controls remain safe.
 vm.runInNewContext(searchSource, {
-    document: {querySelectorAll: () => [], getElementById: () => search},
+    ...browser, document: {querySelectorAll: () => [], getElementById: () => search},
 });
 search.input();
 checks++;
-vm.runInNewContext(searchSource, {document: {getElementById: () => null}});
+vm.runInNewContext(searchSource, {...browser, document: {getElementById: () => null}});
 checks++;
 console.log(`${checks} summary-list assertions passed`);

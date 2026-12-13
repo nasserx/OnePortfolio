@@ -63,12 +63,16 @@ def _page(app, ledger, url):
 @pytest.mark.parametrize('url,labels', [
     ('/', ['Book Value', 'Return', 'Net Contributions', 'Cash', 'Dividends', 'Cumulative P&L']),
     ('/portfolios/', ['Entries', 'Net Contributions', 'Cash', 'Cost Basis']),
-    ('/transactions/', ['Entries', 'Purchase Cost', 'Quantity', 'Avg. Cost',
+    ('/transactions/', ['3 Entries', 'Purchase Cost', 'Quantity', 'Avg. Cost',
                        'Cumulative P&L', 'Return', 'Dividends', 'Realized P&L']),
 ])
 def test_concise_page_vocabulary_is_separate_from_precise_domain_names(ledger, app, url, labels):
     _seed(ledger)
     html, page = _page(app, ledger, url)
+    if url == '/transactions/':
+        history_html, history = _page(app, ledger, f'/transactions/?asset={ledger.pid}:BTC')
+        html += history_html
+        page.labels.extend(history.labels)
     assert set(labels) <= set(page.labels)
     assert 'P&L' not in page.labels
     assert not {'Capital', 'Total Capital', 'Total Cash', 'Positions', 'Total Spent',

@@ -1014,9 +1014,6 @@
     scroll-margin-block-start: calc(var(--page-toolbar-top, 0px) + var(--page-header-height, 0px) + var(--summary-header-height, 4rem) + var(--space-2));
   }
 
-  .summary-list__columns .disclosure__toggle { cursor: default; }
-  .summary-list__chevron-space { flex: none; width: 1rem; }
-
   /* Action menus use viewport-fixed Popper placement to escape each card's
      clipping boundary. A transformed disclosure would become their temporary
      containing block, so this entrance keeps the shared fade without motion. */
@@ -1026,7 +1023,7 @@
     overflow: hidden;
   }
 
-  .disclosure__toggle:focus-visible {
+  .asset-link:focus-visible {
     outline: 2px solid var(--ring);
     outline-offset: 2px;
     box-shadow: none;
@@ -1056,40 +1053,20 @@
     background-color: var(--muted);
   }
 
-  .disclosure__item .disclosure__head:hover .disclosure__toggle,
-  .disclosure__item .disclosure__head:focus-within .disclosure__toggle,
-  .disclosure__item .disclosure__head:has([aria-expanded="true"]) .disclosure__toggle {
+  .disclosure__item .disclosure__head:hover .asset-link,
+  .disclosure__item .disclosure__head:focus-within .asset-link,
+  .disclosure__item .disclosure__head:has([aria-expanded="true"]) .asset-link {
     /* Small neutral text must retain AA contrast on the full muted fill. */
     --muted-foreground: var(--accent-foreground);
     --financial-flat: var(--accent-foreground);
   }
 
-  /* The whole summary row is one button: keyboard-reachable, announces its
-     own expanded state, and leaves the action cluster outside its hitbox. */
-  .disclosure__toggle {
+  .summary-list__fields, .asset-link {
     display: flex;
     align-items: center;
     gap: calc(2 * var(--cell-pad-x));
     flex: 1;
     min-width: 0;
-    padding: 0;
-    border: 0;
-    background: none;
-    color: inherit;
-    text-align: left;
-    cursor: pointer;
-  }
-
-  .disclosure__chevron {
-    flex: none;
-    color: var(--muted-foreground);
-    font-size: 0.75rem;
-    transition: transform var(--dur-2) var(--ease-out), color var(--dur-1) var(--ease-out);
-  }
-
-  .disclosure__toggle[aria-expanded="true"] .disclosure__chevron {
-    transform: rotate(90deg);
-    color: var(--foreground);
   }
 
   /* Fixed, so the metric strip starts at the same x on every card. Sized to
@@ -1136,7 +1113,7 @@
     min-width: 0;
   }
 
-  /* Accessible labels remain inside each button; the shared strip supplies
+  /* Accessible labels remain inside each row; the shared strip supplies
      the visible headings. Financial values keep their approved formatting. */
   .metric {
     display: block;
@@ -1614,15 +1591,15 @@
     .asset-dialog .modal-footer { padding-block: var(--space-3); }
   }
 
-  .asset-path, .holdings-heading, .asset-link, .asset-supplement {
+  .asset-path, .holdings-heading, .asset-identity, .history-heading {
     display: flex;
     align-items: center;
     gap: var(--space-3);
     flex-wrap: wrap;
   }
   .asset-path { margin-bottom: var(--space-5); overflow-wrap: anywhere; }
-  .asset-path a, .asset-link, .asset-supplement a { color: inherit; text-decoration: none; }
-  .asset-path a:hover, .asset-link:hover .disclosure__name, .asset-supplement a:hover { text-decoration: underline; }
+  .asset-path a, .asset-link { color: inherit; text-decoration: none; }
+  .asset-path a:hover, .asset-link:hover .disclosure__name { text-decoration: underline; }
   .asset-detail .page__title { display: flex; align-items: center; gap: 0.32em; overflow-wrap: anywhere; }
   .asset-detail .page__title .icon {
     flex: none;
@@ -1675,8 +1652,11 @@
     border-bottom: 1px solid var(--border);
   }
   .transactions-page .summary-list__items { gap: 0; padding-block: 0; }
-  .symbol-card .disclosure__head { background: transparent; padding-block: clamp(0.8rem, 1.45vw, 1.5rem); }
-  .symbol-card .disclosure__actions { opacity: 1; pointer-events: auto; justify-content: center; }
+  /* Stretch the native link into row padding. The sibling menu stays above
+     that hit area and keeps its own keyboard and pointer interactions. */
+  .asset-link::before { content: ""; position: absolute; inset: 0; }
+  .symbol-card .disclosure__head { position: relative; background: transparent; padding-block: clamp(0.8rem, 1.45vw, 1.5rem); }
+  .symbol-card .disclosure__actions { position: relative; opacity: 1; pointer-events: auto; justify-content: center; }
   .symbol-card .action-menu__trigger .icon { transform: rotate(90deg); width: 1.5rem; height: 1.5rem; }
   .transactions-page .summary-list__columns, .transactions-page .records-table th {
     font-size: clamp(0.73rem, 1.13vw, 1.125rem);
@@ -1684,8 +1664,8 @@
     text-transform: uppercase;
   }
   .transactions-page .summary-list__columns .disclosure__actions { font-size: 0; }
-  .transactions-page .summary-list__columns .disclosure__identity, .asset-link { width: var(--identity-width); }
-  .asset-link { flex: none; flex-wrap: nowrap; gap: 1.5vw; }
+  .transactions-page .summary-list__columns .disclosure__identity, .asset-identity { width: var(--identity-width); }
+  .asset-identity { flex: none; flex-wrap: nowrap; gap: 1.5vw; }
   .asset-link .icon { flex: none; width: clamp(2rem, 3.6vw, 3.75rem); height: auto; }
   .asset-link .disclosure__identity { flex: 1; flex-direction: column; align-items: start; gap: 0; }
   .asset-link .disclosure__name {
@@ -1713,40 +1693,16 @@
     color: var(--muted-foreground);
   }
   .transactions-page .disclosure__metrics > * { text-align: right; }
-  .transactions-page :is(.summary-list__chevron-space, .disclosure__chevron) {
-    order: 1;
-    width: 1.25rem;
-    height: 1.25rem;
-  }
-  .symbol-card .disclosure__toggle { min-height: 2.75rem; }
   .symbol-card .disclosure__metrics :is(.metric__value, .num) {
     font-size: clamp(0.95rem, 1.56vw, 1.5rem);
     font-weight: var(--weight-body);
     white-space: normal;
     overflow-wrap: anywhere;
   }
-  .symbol-card .disclosure__panel { font-size: clamp(1rem, 1.3vw, 1.25rem); }
-  .asset-supplement {
-    padding: var(--space-4) var(--space-3);
-    gap: var(--space-3) var(--space-6);
-    border-bottom: 1px solid var(--border);
-  }
-  .asset-supplement :is(.metric__value, .num) {
-    font-size: inherit;
-    white-space: normal;
-    overflow-wrap: anywhere;
-  }
-  .asset-supplement a {
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-1);
-    min-height: var(--control-h);
-    margin-left: auto;
-  }
-  .symbol-card .records-table { font-size: inherit; }
-  .symbol-card .records-table .records-cell { padding: 0.55em var(--cell-pad-x); }
-  .asset-history .records-table { margin-top: var(--space-3); font-size: clamp(1rem, 1.45vw, 1.45rem); }
-  .asset-history .records-table .records-cell { padding: 0.92em 0.55em; }
+  .history-heading { justify-content: space-between; }
+  .entry-count { font-size: clamp(1rem, 1.3vw, 1.25rem); color: var(--muted-foreground); }
+  .asset-history .records-table { margin-top: var(--space-3); font-size: clamp(1rem, 1.3vw, 1.25rem); }
+  .asset-history .records-table .records-cell { padding: 0.8em 0.45em; }
   .transactions-page .records-table :is(.num, small) { font-size: inherit; font-weight: var(--weight-body); }
   .transactions-page .records-table .records-cell--number { text-align: right; }
   /* Two independent buttons need their own space, separate from the single
@@ -1771,7 +1727,8 @@
 
   @media (min-width: 64rem) {
     /* Bound the note preview before it pushes actions off narrow desktops. */
-    .transactions-page .records-table .record-note { max-width: min(14vw, 20ch); }
+    .transactions-page .records-table .record-note { max-width: min(10vw, 20ch); }
+    .asset-history .records-table th { white-space: normal; }
     .symbol-card .disclosure__metrics .metric__label {
       position: absolute;
       width: 1px;
@@ -1791,7 +1748,7 @@
     .transactions-page .records-table, .transactions-page .records-table tbody { display: block; }
     .transactions-page .records-table tbody tr {
       display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
+      grid-template-columns: repeat(6, minmax(0, 1fr));
       gap: var(--space-3);
       padding: var(--space-4) var(--space-2);
       border-block-start: 1px solid var(--border);
@@ -1812,17 +1769,22 @@
       font-size: var(--text-xs);
       color: var(--muted-foreground);
     }
-    .transactions-page .records-table .records-cell--actions { grid-area: 1 / 3; justify-self: end; width: auto; }
+    .transactions-page .records-table td { grid-column: span 2; }
+    .transactions-page .records-table td.records-cell--number:nth-child(n+6) { grid-column: span 3; }
+    .transactions-page .records-table .records-cell--actions { grid-area: 1 / 5 / auto / -1; justify-self: end; width: auto; }
     .transactions-page .record-actions { --record-action-size: 2.75rem; }
-    .asset-supplement { padding-inline: 0; column-gap: var(--space-3); }
-    .asset-supplement .metric__label { font-size: var(--text-xs); }
     .transactions-page .records-table td:has(.record-note) { grid-column: 1 / -1; }
     .transactions-page .records-table td:has(.record-note):not([title]) { display: none; }
     .transactions-page .records-table .record-note { max-width: 100%; }
     .transactions-page .records-table .record-type { padding-inline: 0.25rem; }
-    .symbol-card .disclosure__head { display: grid; grid-template-columns: 1fr auto; gap: var(--space-3); }
-    .asset-link { width: auto; min-width: 0; gap: var(--space-3); }
-    .symbol-card .disclosure__toggle { grid-area: 2 / 1 / auto / -1; }
+    .asset-link { flex-direction: column; align-items: stretch; gap: var(--space-3); }
+    .asset-identity {
+      width: auto;
+      min-height: var(--control-h);
+      padding-inline-end: calc(var(--control-h) + var(--space-2));
+      gap: var(--space-3);
+    }
+    .symbol-card .disclosure__actions { position: absolute; top: 0.8rem; right: var(--space-3); }
     .symbol-card .disclosure__metrics { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-3); }
     .symbol-card .disclosure__metrics > * { text-align: left; }
     .symbol-card .metric__label { font-size: var(--text-xs); white-space: normal; }

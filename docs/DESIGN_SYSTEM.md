@@ -44,9 +44,11 @@ still checks the full history for the transaction date and both portfolios.
 
 Assets (views 11-14) groups holdings by portfolio and symbol. The banner
 uses current cost basis, realized trading gains and dividends for the selected
-portfolio scope. Search filters the rows. Select a symbol for its full history
-and signed cash flows, or expand its figures for the compact ledger, entry
-count, purchase cost and total amounts. Purchase cost includes earlier buys
+portfolio scope. The row links to Entry History for that symbol and portfolio.
+The adjacent menu keeps Buy / Sell, Add Dividends and Remove available.
+The Assets breadcrumb restores the portfolio filter and symbol search.
+Entry History shows the entry count, signed cash flows, total amounts and
+the edit and remove controls for individual records. Purchase cost includes earlier buys
 even after a sale. The entry dialogs identify both the symbol and portfolio.
 The server continues to calculate purchase cost and net proceeds previews.
 

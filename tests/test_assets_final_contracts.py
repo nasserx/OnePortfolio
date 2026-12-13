@@ -48,11 +48,12 @@ def test_page_controls_keep_shared_nova_and_filter_contracts():
     assert 'white-space: nowrap' in label
 
 
-def test_asset_disclosures_preserve_metrics_formatters_and_neutral_identity():
+def test_asset_links_preserve_metrics_formatters_and_neutral_identity():
     assert 'class="disclosure enter" aria-label="Asset List"' in ASSETS
     assert 'symbol-card surface-card' in ASSETS
-    assert 'disclosure__toggle' in ASSETS
-    assert "{{ icon('chevron-right', class='disclosure__chevron') }}" in ASSETS
+    assert '<a class="asset-link"' in ASSETS
+    assert 'data-disclosure' not in ASSETS and 'disclosure__panel' not in ASSETS
+    assert 'disclosure__chevron' not in ASSETS
     assert 'badge badge--secondary' in ASSETS
     assert 'data-summary-list="assets"' in ASSETS
     assert 'role="listitem"' in ASSETS
@@ -67,9 +68,10 @@ def test_asset_disclosures_preserve_metrics_formatters_and_neutral_identity():
         ("metric('Dividends', visible=true)", "money(symbol_dividend_total, tone='income', signed=true)"),
         ("metric('Cumulative P&L', visible=true)", "money(item.summary.total_realized_earnings, tone='sign', signed=true)"),
         ("metric('Return', visible=true)", 'percent(item.summary.purchase_cost_return'),
-        ("metric('Entries', visible=true)", 'item.summary.transaction_count + symbol_dividends|length'),
-        ("metric('Purchase Cost', visible=true)", 'money(item.summary.total_purchase_cost)'),
     )
+    assert 'item.summary.transaction_count + symbol_dividends|length' in ASSETS
+    assert "metric('Purchase Cost', visible=true)" in ASSETS
+    assert 'money(item.summary.total_purchase_cost)' in ASSETS
     rows = ASSETS.split("summary_header('assets'")[1]
     positions = []
     for label, formatter in expected:
@@ -89,15 +91,14 @@ def test_asset_disclosures_preserve_metrics_formatters_and_neutral_identity():
     assert 'font-size: var(--text-sm)' in _rule(APP_CSS, '.disclosure__name')
 
 
-def test_portfolio_caption_and_expanded_assets_are_not_clipped():
+def test_portfolio_caption_and_history_actions_are_not_clipped():
     caption = _rule(APP_CSS, '.asset-link .disclosure__identity > .badge')
     for declaration in ('height: auto', 'border-radius: 0', 'overflow: visible',
                         'white-space: normal', 'overflow-wrap: anywhere'):
         assert declaration in caption
 
-    panel = _rule(APP_CSS, '.symbol-card .disclosure__panel')
+    panel = _rule(APP_CSS, '.asset-history .records-table')
     assert 'font-size: clamp(1rem,' in panel
-    assert 'font-size: inherit' in _rule(APP_CSS, '.symbol-card .records-table')
     # The pair must size independently of the single menu trigger above it.
     actions = _rule(APP_CSS, '.transactions-page .record-actions')
     assert 'width: max-content' in actions
@@ -116,12 +117,12 @@ def test_asset_groups_use_card_surfaces_and_distinct_summary_states():
     assert '.disclosure__item:not([hidden]) ~ .disclosure__item:not([hidden])' not in APP_CSS
     assert 'gap: var(--space-3)' in _rule(APP_CSS, '.summary-list__items')
     assert 'background-color: var(--muted-half)' in _rule(APP_CSS, '.disclosure__head')
-    focus = _rule(APP_CSS, '.disclosure__toggle:focus-visible')
+    focus = _rule(APP_CSS, '.asset-link:focus-visible')
     assert 'outline: 2px solid var(--ring)' in focus
     assert 'box-shadow: none' in focus
     expanded = _rule(APP_CSS, '.disclosure__item .disclosure__head:has([aria-expanded="true"])')
     assert 'background-color: var(--muted)' in expanded
-    text_state = _rule(APP_CSS, '.disclosure__item .disclosure__head:has([aria-expanded="true"]) .disclosure__toggle')
+    text_state = _rule(APP_CSS, '.disclosure__item .disclosure__head:has([aria-expanded="true"]) .asset-link')
     assert '--muted-foreground: var(--accent-foreground)' in text_state
     assert '--financial-flat: var(--accent-foreground)' in text_state
     assert '--muted-foreground:' not in expanded  # Action menus retain their own text roles.

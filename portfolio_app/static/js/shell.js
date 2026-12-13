@@ -397,7 +397,8 @@
     this.close();
     if (item.element && !window.OnePortfolioOverlays.available(item.element)) return;
     if (item.href) {
-      window.location.href = item.href;
+      // Page links may acquire a search fragment after the palette is built.
+      window.location.href = item.element?.getAttribute('href') || item.href;
     } else if (item.element) {
       item.element.focus();
       item.element.click();

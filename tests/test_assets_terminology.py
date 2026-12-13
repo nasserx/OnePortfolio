@@ -101,7 +101,9 @@ def test_assets_page_uses_asset_terminology_and_historical_purchase_cost(app):
 
     assert response.status_code == 200
     html = response.get_data(as_text=True)
-    text = _visible_text(html)
+    history = client.get(f'/transactions/?asset={portfolio_id}:AAPL')
+    assert history.status_code == 200
+    text = _visible_text(html) + '\n' + _visible_text(history.text)
 
     for label in (
         'Assets', 'Add Asset', 'Entries',

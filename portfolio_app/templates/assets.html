@@ -95,11 +95,8 @@
                 <th scope="col" class="records-cell records-cell--number">Quantity</th>
                 <th scope="col" class="records-cell records-cell--number">Price</th>
                 <th scope="col" class="records-cell records-cell--number">Fee</th>
-                {% if active_asset %}
                 <th scope="col" class="records-cell records-cell--number">Cash Flow</th>
-                {% else %}
                 <th scope="col" class="records-cell records-cell--number">Total Amount</th>
-                {% endif %}
                 <th scope="col" class="records-cell records-cell--number">Realized P&amp;L</th>
                 <th scope="col" class="records-cell records-cell--number" aria-label="Return" title="Return">Return</th>
                 <th scope="col" class="records-cell">Notes</th>
@@ -107,11 +104,7 @@
             </tr>
         </thead>
         <tbody>
-            {% if active_asset %}
-                {% set records = (item.transactions + symbol_dividends)|sort(attribute='date_short', reverse=true) %}
-            {% else %}
-                {% set records = item.transactions|reverse|list + symbol_dividends|reverse|list %}
-            {% endif %}
+            {% set records = (item.transactions + symbol_dividends)|sort(attribute='date_short', reverse=true) %}
             {% for entry in records %}
             {% if entry.transaction_type is defined %}
             {% set transaction = entry %}
@@ -124,7 +117,8 @@
                 <td class="records-cell records-cell--number" data-label="Price">{{ money(transaction.price, decimals=item.price_decimal_places) }}</td>
                 <td class="records-cell records-cell--number" data-label="Fee"><span class="num num--flat" title="{{ transaction.fees|fmt_decimal }}">{{ transaction.fees|fmt_display_decimal }}</span></td>
                 {% set financial = item.transaction_projections[transaction.id] %}
-                <td class="records-cell records-cell--number" data-label="{{ 'Cash Flow' if active_asset else 'Total Amount' }}">{{ money(financial.cash_effect, tone='sign', signed=true) if active_asset else money(financial.transaction_amount) }}</td>
+                <td class="records-cell records-cell--number" data-label="Cash Flow">{{ money(financial.cash_effect, tone='sign', signed=true) }}</td>
+                <td class="records-cell records-cell--number" data-label="Total Amount">{{ money(financial.transaction_amount) }}</td>
                 {% if transaction.transaction_type == 'Sell' %}
                     <td class="records-cell records-cell--number" data-label="Realized P&amp;L">
                         {{ money(financial.realized_trading_pnl, tone='sign', signed=true) }}
@@ -163,7 +157,8 @@
                 <td class="records-cell records-cell--number" data-label="Quantity"><span class="num num--flat">—</span></td>
                 <td class="records-cell records-cell--number" data-label="Price"><span class="num num--flat">—</span></td>
                 <td class="records-cell records-cell--number" data-label="Fee"><span class="num num--flat">—</span></td>
-                <td class="records-cell records-cell--number" data-label="{{ 'Cash Flow' if active_asset else 'Total Amount' }}">{{ money(div.amount, tone='income', signed=true) if active_asset else money(div.amount, tone='income') }}</td>
+                <td class="records-cell records-cell--number" data-label="Cash Flow">{{ money(div.amount, tone='income', signed=true) }}</td>
+                <td class="records-cell records-cell--number" data-label="Total Amount">{{ money(div.amount, tone='income') }}</td>
                 <td class="records-cell records-cell--number" data-label="Realized P&amp;L"><span class="num num--flat">—</span></td>
                 <td class="records-cell records-cell--number" data-label="Return"><span class="num num--flat">—</span></td>
                 {{ record_note_cell(div.notes) }}
@@ -206,8 +201,13 @@
         {% call metric('Return', visible=true) %}{{ percent(item.summary.purchase_cost_return) }}{% endcall %}
     </section>
     <section class="asset-history">
-        <h2>Entry History</h2>
-        {{ entries(item, dividends_by_symbol.get((item.portfolio.id, item.symbol), [])) }}
+        {% set symbol_dividends = dividends_by_symbol.get((item.portfolio.id, item.symbol), []) %}
+        {% set count = item.summary.transaction_count + symbol_dividends|length %}
+        <div class="history-heading">
+            <h2>Entry History</h2>
+            <span class="entry-count">{{ count }} {{ 'Entry' if count == 1 else 'Entries' }}</span>
+        </div>
+        {{ entries(item, symbol_dividends) }}
     </section>
     {% else %}
     {% if holdings %}
@@ -237,28 +237,21 @@
             {% set symbol_key = (item.portfolio.id, item.symbol) %}
             {% set symbol_dividends = dividends_by_symbol.get(symbol_key, []) %}
             {% set symbol_dividend_total = dividend_totals.get(symbol_key, 0) %}
-            {% set panel_id = 'transactions-' ~ item.html_group_id %}
             <article class="disclosure__item symbol-card surface-card" data-symbol="{{ item.symbol }}" role="listitem">
 
                 <div class="disclosure__head">
-                    <a class="asset-link" title="Entry History" href="{{ url_for('transactions.transaction_list', portfolio=selected_portfolio or none, asset=item.html_group_id) }}">
-                        {{ icon('package') }}
-                        <span class="disclosure__identity">
-                            <span class="disclosure__name" title="{{ item.symbol }}">{{ item.symbol }}</span>
-                            <span class="badge badge--secondary" title="{{ item.portfolio.name }}">{{ item.portfolio.name }}</span>
+                    <a class="asset-link"
+                       href="{{ url_for('transactions.transaction_list', portfolio=selected_portfolio or none, asset=item.html_group_id) }}"
+                       data-command="{{ item.symbol }} · {{ item.portfolio.name }}"
+                       data-command-group="Assets" data-command-icon="package">
+                        <span class="asset-identity">
+                            {{ icon('package') }}
+                            <span class="disclosure__identity">
+                                <span class="disclosure__name" title="{{ item.symbol }}">{{ item.symbol }}</span>
+                                <span class="badge badge--secondary" title="{{ item.portfolio.name }}">{{ item.portfolio.name }}</span>
+                            </span>
+                            <span class="visually-hidden">Entry History</span>
                         </span>
-                        <span class="visually-hidden">Entry History</span>
-                    </a>
-                    <button type="button" class="disclosure__toggle"
-                            title="Toggle entries for {{ item.symbol }} in {{ item.portfolio.name }}"
-                            aria-expanded="false" aria-controls="{{ panel_id }}"
-                            data-disclosure="{{ item.html_group_id }}"
-                            data-command="{{ item.symbol }} · {{ item.portfolio.name }}"
-                            data-command-group="Assets"
-                            data-command-icon="package">
-                        <span class="visually-hidden">Toggle entries for {{ item.symbol }} in {{ item.portfolio.name }}</span>
-                        {{ icon('chevron-right', class='disclosure__chevron') }}
-
                         <span class="disclosure__metrics">
                             {% call metric('Quantity', visible=true) %}{{ quantity(item.summary.total_quantity_held) }}{% endcall %}
                             {% call metric('Avg. Cost', visible=true) %}{{ money(item.summary.average_unit_cost, decimals=item.average_unit_cost_decimal_places) }}{% endcall %}
@@ -267,7 +260,7 @@
                             {% call metric('Cumulative P&L', visible=true) %}{{ money(item.summary.total_realized_earnings, tone='sign', signed=true) }}{% endcall %}
                             {% call metric('Return', visible=true) %}{{ percent(item.summary.purchase_cost_return) }}{% endcall %}
                         </span>
-                    </button>
+                    </a>
 
                     <div class="disclosure__actions row-actions">
                         {% call action_menu('Actions for ' ~ item.symbol ~ ' in ' ~ item.portfolio.name) %}
@@ -302,15 +295,6 @@
                         </li>
                         {% endcall %}
                     </div>
-                </div>
-
-                <div class="disclosure__panel" id="{{ panel_id }}" hidden>
-                    <div class="asset-supplement">
-                            {% call metric('Entries', visible=true) %}{{ item.summary.transaction_count + symbol_dividends|length }}{% endcall %}
-                            {% call metric('Purchase Cost', visible=true) %}{{ money(item.summary.total_purchase_cost) }}{% endcall %}
-                        <a href="{{ url_for('transactions.transaction_list', portfolio=selected_portfolio or none, asset=item.html_group_id) }}">Entry History {{ icon('chevron-right') }}</a>
-                    </div>
-                    {{ entries(item, symbol_dividends) }}
                 </div>
             </article>
             {% endfor %}
@@ -667,7 +651,7 @@
     </div>
 </div>
 
-<!-- Add Dividends Modal (standalone — opened from the $ button on each asset row) -->
+<!-- Add Dividends Modal (standalone — opened from the asset menu or history) -->
 <div class="modal fade asset-dialog dividend-dialog" id="addDividendModal" aria-describedby="dividend-context" tabindex="-1" aria-labelledby="addDividendModalTitle">
     <div class="modal-dialog">
         <div class="modal-content">
@@ -962,22 +946,39 @@ function openAddSymbolModal() {
     });
 }());
 
-// Search filters all rendered assets without limiting the visible matches.
+// Keep the list search in the URL fragment, scoped to this navigation.
+// It survives Back, reload and the history breadcrumb without a server query.
 (function setupAssetSearch() {
-    var search = document.getElementById('symbolSearch');
-    if (!search) return;
-    var cards = Array.from(document.querySelectorAll('.symbol-card'));
-
-    function filter() {
-        search.value = search.value.toUpperCase();
-        var query = search.value.trim();
-        cards.forEach(function(card) {
-            card.hidden = !card.dataset.symbol.toUpperCase().includes(query);
-        });
-        const empty = document.getElementById('asset-no-results');
-        if (empty) empty.hidden = cards.some(card => !card.hidden);
+    const search = document.getElementById('symbolSearch');
+    const saved = new URLSearchParams(location.hash.slice(1)).get('search');
+    if (!search) {
+        if (saved) {
+            document.querySelectorAll('.asset-path a').forEach(link => {
+                link.hash = new URLSearchParams({search: saved}).toString();
+            });
+        }
+        return;
     }
 
+    const cards = Array.from(document.querySelectorAll('.symbol-card'));
+    const empty = document.getElementById('asset-no-results');
+    function filter() {
+        search.value = search.value.toUpperCase();
+        const query = search.value.trim();
+        const fragment = query ? new URLSearchParams({search: query}).toString() : '';
+        cards.forEach(card => {
+            card.hidden = !card.dataset.symbol.toUpperCase().includes(query);
+            card.querySelector('.asset-link').hash = fragment;
+        });
+        if (empty) empty.hidden = cards.some(card => !card.hidden);
+        if (fragment || location.hash.startsWith('#search=')) {
+            const url = new URL(location.href);
+            url.hash = fragment;
+            if (url.href !== location.href) history.replaceState(history.state, '', url);
+        }
+    }
+
+    if (saved) search.value = saved;
     search.addEventListener('input', filter);
     filter();
 }());
@@ -1247,14 +1248,12 @@ window.openDeleteSymbolModal = function(portfolioId, portfolioName, symbol, txCo
     });
 })();
 
-// Ensure header action buttons don't trigger row expand/collapse.
+// Ensure header action buttons let Bootstrap close the menu after a selection.
 (function wireHeaderActionButtons() {
     document.addEventListener('click', function(ev) {
         const editBtn = ev.target && ev.target.closest ? ev.target.closest('.js-edit-transaction-btn') : null;
         if (editBtn) {
             ev.preventDefault();
-            ev.stopPropagation();
-            if (ev.stopImmediatePropagation) ev.stopImmediatePropagation();
 
             try {
                 const payload = editBtn.getAttribute('data-tx') || '{}';
@@ -1269,8 +1268,6 @@ window.openDeleteSymbolModal = function(portfolioId, portfolioName, symbol, txCo
         const delTxBtn = ev.target && ev.target.closest ? ev.target.closest('.js-delete-transaction-btn') : null;
         if (delTxBtn) {
             ev.preventDefault();
-            ev.stopPropagation();
-            if (ev.stopImmediatePropagation) ev.stopImmediatePropagation();
 
             const id = parseInt(delTxBtn.getAttribute('data-tx-id') || '0', 10);
             if (id) deleteTransaction(id);
@@ -1280,8 +1277,6 @@ window.openDeleteSymbolModal = function(portfolioId, portfolioName, symbol, txCo
         const addBtn = ev.target && ev.target.closest ? ev.target.closest('.js-add-transaction-btn') : null;
         if (addBtn) {
             ev.preventDefault();
-            ev.stopPropagation();
-            if (ev.stopImmediatePropagation) ev.stopImmediatePropagation();
 
             const portfolioId = parseInt(addBtn.getAttribute('data-portfolio-id') || '0', 10) || null;
             const portfolioName = addBtn.getAttribute('data-portfolio') || '';
@@ -1293,8 +1288,6 @@ window.openDeleteSymbolModal = function(portfolioId, portfolioName, symbol, txCo
         const delBtn = ev.target && ev.target.closest ? ev.target.closest('.js-delete-symbol-btn') : null;
         if (delBtn) {
             ev.preventDefault();
-            ev.stopPropagation();
-            if (ev.stopImmediatePropagation) ev.stopImmediatePropagation();
 
             const portfolioId = parseInt(delBtn.getAttribute('data-portfolio-id') || '0', 10) || null;
             const portfolioName = delBtn.getAttribute('data-portfolio') || '';
@@ -1308,8 +1301,6 @@ window.openDeleteSymbolModal = function(portfolioId, portfolioName, symbol, txCo
         const addDivBtn = ev.target && ev.target.closest ? ev.target.closest('.js-add-dividend-btn') : null;
         if (addDivBtn) {
             ev.preventDefault();
-            ev.stopPropagation();
-            if (ev.stopImmediatePropagation) ev.stopImmediatePropagation();
 
             const portfolioId = parseInt(addDivBtn.getAttribute('data-portfolio-id') || '0', 10) || null;
             const symbol = addDivBtn.getAttribute('data-symbol') || '';
@@ -1320,8 +1311,6 @@ window.openDeleteSymbolModal = function(portfolioId, portfolioName, symbol, txCo
         const editDivBtn = ev.target && ev.target.closest ? ev.target.closest('.js-edit-dividend-btn') : null;
         if (editDivBtn) {
             ev.preventDefault();
-            ev.stopPropagation();
-            if (ev.stopImmediatePropagation) ev.stopImmediatePropagation();
 
             try {
                 const payload = editDivBtn.getAttribute('data-div') || '{}';
@@ -1334,17 +1323,15 @@ window.openDeleteSymbolModal = function(portfolioId, portfolioName, symbol, txCo
         const delDivBtn = ev.target && ev.target.closest ? ev.target.closest('.js-delete-dividend-btn') : null;
         if (delDivBtn) {
             ev.preventDefault();
-            ev.stopPropagation();
-            if (ev.stopImmediatePropagation) ev.stopImmediatePropagation();
 
             const divId = parseInt(delDivBtn.getAttribute('data-div-id') || '0', 10);
             if (divId) deleteDividend(divId);
         }
-    }, true);
+    });
 })();
 
 // -----------------------------------------------------------------------
-// Standalone Add Dividends Modal (opened from the $ button on asset rows)
+// Standalone Add Dividends Modal (opened from the asset menu or history)
 // -----------------------------------------------------------------------
 function openStandaloneDividendModal(portfolioId, symbol) {
     window.OnePortfolioForms.prepare('addDividendModal');

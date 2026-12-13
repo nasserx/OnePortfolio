@@ -138,7 +138,7 @@ def test_actual_template_action_payloads_do_not_float_format(ledger, app):
         context['holdings'][0]['transactions'] = [row]
         context['holdings'][0]['transaction_projections'] = build_asset_snapshot('BTC', [row]).transaction_projections
         context['dividends_by_symbol'] = {(ledger.pid, 'BTC'): [dividend]}
-        html = render_template('assets.html', **context)
+        html = render_template('assets.html', active_asset=context['holdings'][0], **context)
         payload = _payloads(html, 'data-tx')[0]
         assert all(payload[field] == decimal_text(value) for field in ('price', 'quantity', 'fees'))
         assert _payloads(html, 'data-div')[0]['amount'] == decimal_text(value)
@@ -165,7 +165,7 @@ def test_nonfinancial_trade_edit_preserves_loaded_financial_values(ledger, app, 
     expected = tuple(getattr(before, field) for field in ('price', 'quantity', 'fees'))
     client = app.test_client()
     authenticate_client(client, ledger.uid)
-    payload = _payloads(client.get('/transactions/').get_data(as_text=True), 'data-tx')[0]
+    payload = _payloads(client.get(f'/transactions/?asset={ledger.pid}:BTC').get_data(as_text=True), 'data-tx')[0]
     assert tuple(D(payload[field]) for field in ('price', 'quantity', 'fees')) == expected
     data = {f'edit_{field}': payload[field] for field in ('price', 'quantity', 'fees')}
     data.update(edit_symbol='BTC', edit_notes='changed' if edit == 'notes' else '',
@@ -269,7 +269,7 @@ def test_notes_only_edit_with_calendar_date_payload_does_not_replay(ledger, app,
     assert not hasattr(PC, 'recalculate_all_averages_for_symbol')
     client = app.test_client()
     authenticate_client(client, ledger.uid)
-    payload = _payloads(client.get('/transactions/').get_data(as_text=True), 'data-tx')[0]
+    payload = _payloads(client.get(f'/transactions/?asset={ledger.pid}:BTC').get_data(as_text=True), 'data-tx')[0]
     data = {f'edit_{field}': payload[field] for field in ('price', 'quantity', 'fees')}
     data.update(edit_date=payload['dateShort'], edit_notes='metadata only')
     assert client.post(f'/transactions/edit/{row_id}', data=data,
@@ -288,7 +288,7 @@ def test_notes_only_amount_edit_preserves_loaded_amount(ledger, app, kind):
         row = ledger.svc.transaction_service.add_dividend(
             ledger.pid, 'BTC', D('1234567890.1234567890'), datetime(2024, 1, 1),
         )
-        model, field, page, attribute = Dividend, 'amount', '/transactions/', 'data-div'
+        model, field, page, attribute = Dividend, 'amount', f'/transactions/?asset={ledger.pid}:BTC', 'data-div'
         target = f'/transactions/dividends/edit/{row.id}'
     else:
         ledger.svc.portfolio_service.deposit_funds(ledger.pid, D('1234567890123.45'), date=datetime(2024, 1, 1))

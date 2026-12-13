@@ -55,16 +55,16 @@ def test_surface_consumers_are_declared_in_templates():
     assert 'auth__showcase' not in auth
 
 
-def test_disclosure_has_neutral_hover_and_keyboard_focus_on_the_toggle():
+def test_asset_links_and_portfolio_toggles_have_keyboard_focus():
     app = APP.read_text(encoding='utf-8')
     assert '.disclosure__item .disclosure__head:hover,' in app
     assert '.disclosure__item .disclosure__head:focus-within,' in app
     expanded = _rule(app, '.disclosure__item .disclosure__head:has([aria-expanded="true"])')
     assert 'background-color: var(--muted)' in expanded
-    assert 'outline: 2px solid var(--ring)' in _rule(app, '.disclosure__toggle:focus-visible')
+    assert 'outline: 2px solid var(--ring)' in _rule(app, '.asset-link:focus-visible')
 
     assets = (TEMPLATES / 'assets.html').read_text(encoding='utf-8')
-    assert '<button type="button" class="disclosure__toggle"' in assets
+    assert '<a class="asset-link"' in assets
     assert 'disclosure__head' in assets
     portfolios = (TEMPLATES / 'portfolios.html').read_text(encoding='utf-8')
     assert '<button type="button" class="portfolio-card__toggle"' in portfolios

@@ -5,7 +5,7 @@
     'use strict';
 
     function disclosureState(root) {
-        const key = root.dataset.summaryList === 'assets' ? 'txOpen' : 'portfoliosOpen';
+        const key = 'portfoliosOpen';
         const toggles = new Map(Array.from(root.querySelectorAll('[data-disclosure]'),
             toggle => [toggle.dataset.disclosure, toggle]));
         let restored;
@@ -40,21 +40,6 @@
         const panel = document.getElementById(toggle.getAttribute('aria-controls'));
         panel.hidden = !expanded;
         toggle.setAttribute('aria-expanded', String(expanded));
-    }
-
-    function mountDisclosures(root) {
-        const {toggles, ids, save} = disclosureState(root);
-        const open = new Set(ids);
-        for (const id of open) setExpanded(toggles.get(id), true);
-
-        root.addEventListener('click', event => {
-            const toggle = event.target.closest('[data-disclosure]');
-            if (!toggle) return;
-            const id = toggle.dataset.disclosure;
-            if (!open.delete(id)) open.add(id);
-            setExpanded(toggle, open.has(id));
-            save([...open]);
-        });
     }
 
     function mountDeck(root, deck) {
@@ -143,7 +128,6 @@
         if (!header || !body) return;
         const pageHeader = root.closest('.sticky-page-toolbar')?.querySelector('.page__header');
         root.dataset.summaryMounted = 'true';
-        mountDisclosures(root);
 
         function synchronize(source, target) {
             const max = Math.max(0, Math.min(

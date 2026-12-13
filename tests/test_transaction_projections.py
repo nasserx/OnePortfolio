@@ -160,7 +160,7 @@ def test_raw_only_rows_drive_replay_display_and_serialization(ledger, app):
     client = app.test_client()
     authenticate_client(client, ledger.uid)
     before = PC.get_portfolio_snapshot(ledger.pid, user_id=ledger.uid)
-    html_before = client.get('/transactions/').get_data(as_text=True)
+    html_before = client.get(f'/transactions/?asset={ledger.pid}:BTC').get_data(as_text=True)
     assert not hasattr(Transaction, 'average_cost')
     assert not hasattr(Transaction, 'net_amount')
     db.session.expire_all()
@@ -176,7 +176,7 @@ def test_raw_only_rows_drive_replay_display_and_serialization(ledger, app):
     assert D(serialized['applicable_average_unit_cost']) == D('101')
     assert D(serialized['realized_trading_pnl']) == D('18')
     assert D(serialized['realized_trading_return']) == projection.realized_trading_return
-    html_after = client.get('/transactions/').get_data(as_text=True)
+    html_after = client.get(f'/transactions/?asset={ledger.pid}:BTC').get_data(as_text=True)
     for record in (buy, sale):
         assert _html_trade_row(html_after, record.id) == _html_trade_row(html_before, record.id)
     sale_text = unescape(re.sub(r'<[^>]+>', ' ', _html_trade_row(html_after, sale.id)))

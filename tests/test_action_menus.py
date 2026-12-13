@@ -175,7 +175,7 @@ def _render_pages(app):
     authenticate_client(client, user_id)
 
     rendered = {}
-    for path in ('/portfolios/', '/transactions/'):
+    for path in ('/portfolios/', '/transactions/', f"/transactions/?asset={ids['portfolio_id']}:AAPL"):
         response = client.get(path)
         assert response.status_code == 200, path
         html = response.get_data(as_text=True)

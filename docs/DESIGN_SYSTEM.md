@@ -106,7 +106,7 @@ The Assets breadcrumb restores the portfolio filter and symbol search.
 An unavailable portfolio filter offers View All Assets. Keep this distinct
 from a valid portfolio with no assets and preserve the scope until the user
 chooses another view.
-Entry History shows the entry count, signed cash flows, total amounts and
+Entry History shows signed cash flows, total amounts and
 sale results. Purchase cost includes earlier buys
 even after a sale. The entry dialogs identify both the symbol and portfolio.
 The [numeric editor](NUMERIC_INPUTS.md#exact-advisory-previews) previews Purchase
@@ -118,9 +118,11 @@ validates the final operation.
 Funding History and Entry History use the same heading, native checkboxes,
 selected-row treatment and confirmation dialog. The header checkbox shows
 partial selection and moves beside the title when the table stacks. Select a
-row or press Space on its checkbox. One selection exposes Edit and Remove,
-multiple selections expose Remove only. The count and controls stay above
-the rows while scrolling. Clear selection or Escape resets the table.
+row or press Space on its checkbox. Edit and Remove stay in place above the
+rows, including when the history is empty. Both buttons start disabled with
+neutral styling. One selection enables both, while multiple selections enable
+only Remove. The count appears only while rows are selected. Uncheck rows
+or press Escape to clear the selection. Keep counts in the removal confirmation.
 Switching portfolios clears the previous selection.
 
 Use the history macros in `macros/ui.html` and `history_selection.js`.

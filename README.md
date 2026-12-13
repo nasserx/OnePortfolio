@@ -25,9 +25,10 @@ unrealized gains.
 - **Entry History** shows cash flows, fees and sale results for individual
   records. Returning through Assets restores the portfolio filter and search.
 - **Selecting entries** works the same in Funding History and Entry History.
-  Select one row to edit or remove it, or several to remove them together.
-  The header checkbox selects the whole table. Press Escape to clear the
-  selection. A removal either succeeds in full or leaves every entry in place.
+  Edit and Remove stay visible above the table. Select one row to enable
+  both, or several to enable only Remove. The header checkbox selects or
+  clears the whole table. The count shows selected rows only. Press Escape
+  to clear the selection. A removal either succeeds in full or leaves every entry in place.
   Removing a transfer affects both portfolios. Removing all entries for a
   symbol keeps the asset tracked.
 - **Settings** shows profile and verification details, email sign-in and

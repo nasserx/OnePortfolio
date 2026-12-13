@@ -345,13 +345,13 @@ def test_history_rows_share_actions_with_exact_edit_payloads(app):
                 if attr == 'tx':
                     assert payload['notes'] == 'A "quote", an apostrophe \' & <tag>'
         for group in Document(html).root.by_class('history-actions'):
-            assert group.attrs['role'] == 'group' and 'hidden' in group.attrs
-            edit, remove, clear = group.find(lambda n: n.tag == 'button')
+            assert group.attrs['role'] == 'group' and 'hidden' not in group.attrs
+            edit, remove = group.find(lambda n: n.tag == 'button')
             for button, verb, glyph in ((edit, 'Edit', 'edit'), (remove, 'Remove', 'trash')):
                 assert button.text.strip() == verb and button.attrs['type'] == 'button'
                 assert [n.attrs['href'] for n in button.find(lambda n: n.tag == 'use')] == ['#op-icon-' + glyph]
             assert 'btn-danger' in remove.attrs['class'].split()
-            assert clear.attrs['aria-label'] == 'Clear selection'
+            assert all('disabled' in btn.attrs for btn in (edit, remove))
     assert sorted(found) == sorted(expected)
 
 

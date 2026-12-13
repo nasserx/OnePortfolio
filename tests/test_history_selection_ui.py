@@ -28,25 +28,38 @@ def test_shared_history_selection_in_browser(app, pair, chromium_browser, tmp_pa
         const toolbar = document.querySelector('.history-actions');
         const edit = document.querySelector('[data-history-edit]');
         const remove = document.querySelector('[data-history-remove]');
+        const status = toolbar.querySelector('[role="status"]');
+        function geometry() {
+            return [historyPanel.offsetHeight, edit.offsetLeft, edit.offsetTop, remove.offsetLeft, remove.offsetTop].join();
+        }
         const check = (value, message) => { if (!value) throw Error(message); };
         try {
-            check(items.length === 2 && all.length === 1 && !toolbar.offsetHeight, 'initial controls');
+            check(items.length === 2 && all.length === 1 && toolbar.offsetHeight, 'initial controls');
+            check(toolbar.querySelectorAll('button').length === 2 && edit.offsetWidth && remove.offsetWidth, 'visible actions');
+            check(edit.disabled && remove.disabled && !status.textContent, 'initial state');
+            const start = geometry();
             let edited;
             document.addEventListener('history:edit', e => { edited = e.target; });
             items[0].closest('tr').querySelector('td:nth-child(2)').click();
-            check(items[0].checked && all[0].indeterminate && edit.offsetWidth && remove.offsetWidth, 'single');
+            check(items[0].checked && all[0].indeterminate && !edit.disabled && !remove.disabled, 'single');
+            check(status.textContent === '1 selected' && start === geometry(), 'single layout');
             edit.click();
             check(edited === items[0], 'edit target');
             all[0].click();
             check(items.every(el => el.checked) && !all[0].indeterminate, 'all');
-            check(!edit.offsetWidth && remove.offsetWidth, 'multiple');
+            check(edit.disabled && edit.offsetWidth && !remove.disabled, 'multiple');
+            check(status.textContent === '2 selected' && start === geometry(), 'multiple layout');
             edited = null;
             edit.click();
             check(!edited, 'no bulk edit');
             check(items.every(el => el.getBoundingClientRect().right <= innerWidth), 'checkbox clipped');
             check(document.documentElement.scrollWidth <= innerWidth, 'overflow');
             document.dispatchEvent(new KeyboardEvent('keydown', {key: 'Escape'}));
-            check(!toolbar.offsetHeight && items.every(el => !el.checked), 'escape');
+            check(edit.disabled && remove.disabled && items.every(el => !el.checked), 'escape');
+            check(!status.textContent && start === geometry(), 'cleared layout');
+            all[0].click();
+            all[0].click();
+            check(!status.textContent && edit.disabled && remove.disabled, 'uncheck all');
             items[1].click();
             historyPanel.hidden = true;
             queueMicrotask(() => parent.document.body.insertAdjacentHTML('beforeend',

@@ -200,8 +200,7 @@
     </section>
     <section class="asset-history" data-history>
         {% set symbol_dividends = dividends_by_symbol.get((item.portfolio.id, item.symbol), []) %}
-        {% set count = item.summary.transaction_count + symbol_dividends|length %}
-        {{ history_heading('Entry History', count, item.portfolio, item.symbol) }}
+        {{ history_heading('Entry History', item.transactions or symbol_dividends, item.portfolio, item.symbol) }}
         {{ entries(item, symbol_dividends) }}
     </section>
     {% elif unavailable_portfolio %}

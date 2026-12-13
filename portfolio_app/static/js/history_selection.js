@@ -32,6 +32,8 @@
         const heading = history.querySelector('.history-heading');
         const actions = heading.querySelector('.history-actions');
         const edit = actions.querySelector('[data-history-edit]');
+        const remove = actions.querySelector('[data-history-remove]');
+        const status = actions.querySelector('[role="status"]');
         const all = history.querySelectorAll('[data-history-all]');
         const selected = () => items.filter(item => item.checked);
 
@@ -41,10 +43,9 @@
                 checkbox.checked = count === items.length;
                 checkbox.indeterminate = count > 0 && count < items.length;
             }
-            actions.hidden = !count;
-            edit.hidden = count !== 1;
-            heading.querySelector('.entry-count').hidden = !!count;
-            actions.querySelector('[role="status"]').textContent = count ? `${count} selected` : '';
+            edit.disabled = count !== 1;
+            remove.disabled = count === 0;
+            status.textContent = count ? `${count} selected` : '';
         }
 
         function selectAll(checked) {
@@ -75,13 +76,12 @@
             const rows = selected();
             if (rows.length === 1) rows[0].dispatchEvent(new CustomEvent('history:edit', { bubbles: true }));
         });
-        actions.querySelector('[data-history-remove]').addEventListener('click', event => {
+        remove.addEventListener('click', event => {
             const rows = selected();
             if (rows.length) confirmRemoval(heading, rows, event.currentTarget);
         });
-        actions.querySelector('[data-history-clear]').addEventListener('click', clear);
         document.addEventListener('keydown', event => {
-            if (event.key === 'Escape' && !event.defaultPrevented && !actions.hidden &&
+            if (event.key === 'Escape' && !event.defaultPrevented && !remove.disabled &&
                 !window.OnePortfolioOverlays?.blocked() && !document.querySelector('.dropdown-menu.show')) clear();
         });
         new MutationObserver(() => {

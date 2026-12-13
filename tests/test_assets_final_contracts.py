@@ -73,7 +73,7 @@ def test_asset_links_preserve_metrics_formatters_and_neutral_identity():
         ("metric('Cumulative P&L', visible=true)", "money(item.summary.total_realized_earnings, tone='sign', signed=true)"),
         ("metric('Return', visible=true)", 'percent(item.summary.purchase_cost_return'),
     )
-    assert 'item.summary.transaction_count + symbol_dividends|length' in ASSETS
+    assert "history_heading('Entry History', item.transactions or symbol_dividends," in ASSETS
     assert "metric('Purchase Cost', visible=true)" in ASSETS
     assert 'money(item.summary.total_purchase_cost)' in ASSETS
     rows = ASSETS.split("summary_header('assets'")[1]

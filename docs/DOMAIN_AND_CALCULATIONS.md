@@ -90,7 +90,7 @@ currency conversion, FX and cross-user transfers are not supported.
 Linked portfolios cannot be individually removed until transfers are explicitly
 resolved. Confirmed whole-account deletion removes wholly owned transfers with
 both portfolios atomically. History shows each side once, as Transfer Out/Transfer
-In with its counterparty; the existing Entries count includes these visible rows.
+In with its counterparty.
 
 ## Dividend Income and realized earnings
 
@@ -192,8 +192,8 @@ for scanability. The mapping below is deliberate, not a second accounting model.
   Dividends, Cumulative P&L and Return.
 - **Entry History** identifies one symbol in one portfolio. The summary shows
   Quantity, Avg. Cost, Purchase Cost, Cumulative P&L and Return. Historical
-  Purchase Cost still includes earlier buys after a sale. The entry count
-  includes trades and dividends.
+  Purchase Cost still includes earlier buys after a sale. Both trades and
+  dividends can be selected in the history.
 
 In Entry History, Total Amount for a buy is Purchase Cost including fees.
 For a sale it is Net Proceeds after fees. The entry form uses those same

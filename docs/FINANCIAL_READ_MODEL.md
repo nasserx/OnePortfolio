@@ -382,9 +382,8 @@ Portfolio Book Value = Net Contributions + Net Internal Transfers + Realized Tra
 The primary Cash + Cost Basis formula is unchanged, as is Realized Trading Return.
 
 Portfolio history projects each linked record once per endpoint, with the same
-transfer ID and raw edit payload, without persisting side records. The existing
-Entries count includes each visible side once. Existing funding history order
-and money formatting are preserved. No Overview card or help indicator is added.
+transfer ID and raw edit payload, without persisting side records. Funding history
+order and money formatting are preserved. No Overview card or help indicator is added.
 
 Authenticated CSRF-protected mutation routes are POST `/portfolios/transfers/add`,
 `/portfolios/transfers/edit/<id>` and `/portfolios/transfers/delete/<id>`.

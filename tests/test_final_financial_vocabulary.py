@@ -62,8 +62,8 @@ def _page(app, ledger, url):
 
 @pytest.mark.parametrize('url,labels', [
     ('/', ['Book Value', 'Return', 'Net Contributions', 'Cash', 'Dividends', 'Cumulative P&L']),
-    ('/portfolios/', ['Funding History', '1 Entry', 'Net Contributions', 'Cash', 'Cost Basis']),
-    ('/transactions/', ['3 Entries', 'Purchase Cost', 'Quantity', 'Avg. Cost',
+    ('/portfolios/', ['Funding History', 'Net Contributions', 'Cash', 'Cost Basis']),
+    ('/transactions/', ['Entry History', 'Purchase Cost', 'Quantity', 'Avg. Cost',
                        'Cumulative P&L', 'Return', 'Dividends', 'Realized P&L']),
 ])
 def test_concise_page_vocabulary_is_separate_from_precise_domain_names(ledger, app, url, labels):

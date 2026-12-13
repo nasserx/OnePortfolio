@@ -62,7 +62,7 @@ def test_existing_summary_metrics_and_formatters_are_preserved():
         ("metric('Cash', visible=true)", 'money(item.cash_balance)'),
         ("metric('Cost Basis', visible=true)", 'money(item.position_cost_basis)'),
     )
-    assert 'item.events|length' in TEMPLATE
+    assert "history_heading('Funding History', item.events," in TEMPLATE
     positions = []
     for label, formatter in expected:
         assert label in TEMPLATE

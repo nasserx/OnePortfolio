@@ -66,7 +66,8 @@ def test_asset_history_respects_filter_ownership_and_cash_flow(summary_client, a
     rows = body.find(lambda n: n.tag == 'tr')
     assert [row.find(lambda n: n.attrs.get('data-label') == 'Cash Flow')[0].text.strip() for row in rows] == ['+3.00', '+4.50', '-12.50']
     assert [row.find(lambda n: n.attrs.get('data-label') == 'Total Amount')[0].text.strip() for row in rows] == ['3.00', '4.50', '12.50']
-    assert history.by_class('entry-count')[0].text == '3 Entries'
+    assert not history.by_class('entry-count')
+    assert len(history.find(lambda n: 'data-history-item' in n.attrs)) == 3
     assert not page.by_class('records-table')
     assert not page.find(lambda n: 'data-tx' in n.attrs or 'data-div' in n.attrs)
     assert summary_client.get(href.replace('Growth', 'Income')).status_code == 302
@@ -121,7 +122,8 @@ def test_portfolio_cards_link_to_their_own_metrics_and_funding_history(summary_c
         assert panel.find(lambda n: n.tag == 'h2')[0].text == name.text
         assert [n.text for n in panel.by_class('metric__label')] == ['Net Contributions', 'Cash', 'Cost Basis']
         assert [n.text.strip() for n in panel.by_class('metric__value')] == ['1,000.00', '987.50', '12.50']
-        assert '1 Entry' in panel.by_class('history-heading')[0].text
+        assert not panel.by_class('entry-count')
+        assert len(panel.find(lambda n: 'data-history-item' in n.attrs)) == 1
         tools, = panel.by_class('portfolio-tools')
         for action in ('deposit', 'withdraw'):
             button, = tools.by_class(f'js-{action}-funds-btn')
@@ -172,7 +174,7 @@ def test_one_header_with_labelled_values_and_unchanged_controls(summary_client, 
         assert not link.by_class('action-menu__trigger')
         assert row.by_class('action-menu__trigger')
         detail = Document(summary_client.get(link.attrs['href']).text).root
-        assert detail.by_class('entry-count')[0].text == '1 Entry'
+        assert len(detail.find(lambda n: 'data-history-item' in n.attrs)) == 1
         assert detail.by_class('asset-banner')[0].by_class('metric__value')[2].text == '12.50'
         table, = detail.by_class('records-table')
         assert all(n.attrs.get('scope') == 'col' for n in table.find(lambda n: n.tag == 'th'))
@@ -337,11 +339,15 @@ def test_empty_history_retains_inline_feedback(app, url):
     if url == '/transactions/':
         link, = row.by_class('asset-link')
         panel, = Document(client.get(link.attrs['href']).text).root.by_class('asset-history')
-        assert panel.by_class('entry-count')[0].text == '0 Entries'
     else:
         button, = row.find(lambda n: 'data-disclosure' in n.attrs)
         panel, = doc.find(lambda n: n.attrs.get('id') == button.attrs['aria-controls'])
         assert 'hidden' in panel.attrs
+    assert not panel.by_class('entry-count')
+    assert not panel.find(lambda n: 'data-history-all' in n.attrs)
+    toolbar, = panel.by_class('history-actions')
+    edit, remove = toolbar.find(lambda n: n.tag == 'button')
+    assert all('disabled' in btn.attrs for btn in (edit, remove))
     empty, = panel.by_class('inline-empty')
     assert not panel.find(lambda n: n.tag == 'table')
     if url == '/transactions/':

@@ -128,7 +128,7 @@
                     {% call metric('Cash', visible=true) %}{{ money(item.cash_balance) }}{% endcall %}
                     {% call metric('Cost Basis', visible=true) %}{{ money(item.position_cost_basis) }}{% endcall %}
                 </div>
-                {{ history_heading('Funding History', item.events|length, item.portfolio) }}
+                {{ history_heading('Funding History', item.events, item.portfolio) }}
                 {% if item.events %}
                 <div class="table-responsive">
                     <table class="table records-table">

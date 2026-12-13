@@ -215,19 +215,15 @@
   <label class="history-check"><input type="checkbox" autocomplete="off" data-history-all aria-label="Select all entries"></label>
 {%- endmacro -%}
 
-{%- macro history_heading(title, count, portfolio, symbol='') -%}
+{%- macro history_heading(title, has_entries, portfolio, symbol='') -%}
   <div class="history-heading" data-portfolio-id="{{ portfolio.id }}" data-portfolio="{{ portfolio.name }}" data-symbol="{{ symbol }}">
     {% if symbol %}<h2>{{ title }}</h2>{% else %}<h3>{{ title }}</h3>{% endif %}
-    <span class="entry-count">{{ count }} {{ 'Entry' if count == 1 else 'Entries' }}</span>
-    {% if count %}
-    {{ history_all() }}
-    <div class="history-actions" role="group" aria-label="Selected entries" hidden>
+    {% if has_entries %}{{ history_all() }}{% endif %}
+    <div class="history-actions" role="group" aria-label="Selected entries">
       <span role="status" aria-atomic="true"></span>
-      <button type="button" class="btn btn-outline-secondary" data-history-edit>{{ icon('edit') }}Edit</button>
-      <button type="button" class="btn btn-danger" data-history-remove>{{ icon('trash') }}Remove</button>
-      <button type="button" class="btn btn-icon" data-history-clear aria-label="Clear selection" title="Clear selection">{{ icon('x') }}</button>
+      <button type="button" class="btn btn-outline-secondary" data-history-edit disabled>{{ icon('edit') }}Edit</button>
+      <button type="button" class="btn btn-danger" data-history-remove disabled>{{ icon('trash') }}Remove</button>
     </div>
-    {% endif %}
   </div>
 {%- endmacro -%}
 

@@ -5,7 +5,7 @@ from flask import Blueprint, render_template, request, redirect, url_for, flash
 from flask_login import login_required, current_user
 from portfolio_app.services.mutation import abort_mutation
 from portfolio_app.repositories.read_snapshot import coherent_read
-from portfolio_app.services import get_services
+from portfolio_app.services import get_services, ValidationError
 from portfolio_app.forms import (
     PortfolioAddForm,
     PortfolioRenameForm,
@@ -17,6 +17,7 @@ from portfolio_app.forms import (
 from portfolio_app.calculators.portfolio_calculator import PortfolioCalculator
 from portfolio_app.calculators.portfolio_history import build_portfolio_entries
 from portfolio_app.forms.transfer_form import TransferForm
+from portfolio_app.forms.history_form import HistoryRemovalForm
 from portfolio_app.utils import (
     get_error_message, get_first_form_error, MESSAGES,
     is_ajax_request, json_response, form_error_response,
@@ -551,3 +552,18 @@ def portfolios_event_delete(event_id):
         flash(MESSAGES['CASH_EVENT_DELETE_FAILED'], 'error')
 
     return redirect(url_for('portfolios.portfolios_list'))
+
+
+@portfolios_bp.route('/history/remove', methods=['POST'])
+@login_required
+def remove_history():
+    form = HistoryRemovalForm(request.form)
+    if not form.validate():
+        return form_error_response(MESSAGES['INVALID_REQUEST'])
+    try:
+        count = get_services().history_service.remove(**form.get_cleaned_data())
+    except (ValueError, ValidationError) as exc:
+        abort_mutation()
+        message = str(exc)
+        return form_error_response(message if message in MESSAGES.values() else MESSAGES['OPERATION_FAILED'])
+    return json_response(True, message='Entry removed.' if count == 1 else f'{count} entries removed.')

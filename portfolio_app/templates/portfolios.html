@@ -10,7 +10,7 @@
 {% set _with_vals = (form_values.get('portfolios_withdraw', {}) if form_values else {}) %}
 {% set _ev_errs = (form_errors.get('portfolio_event_edit', {}) if form_errors else {}) %}
 {% set _ev_vals = (form_values.get('portfolio_event_edit', {}) if form_values else {}) %}
-{% from 'macros/ui.html' import money, metric, marker, empty_state, action_menu, record_actions, record_type, record_note_cell, summary_header %}
+{% from 'macros/ui.html' import money, metric, empty_state, action_menu, history_heading, history_all, history_choice, record_type, record_note_cell %}
 {% from 'macros/icons.html' import icon %}
 
 
@@ -40,44 +40,20 @@
 
     {% if portfolio_details %}
     <section class="disclosure enter" aria-label="Portfolio List" data-summary-list="portfolios">
-        {{ summary_header('portfolios', 'Portfolio', ['Entries', 'Net Contributions', 'Cash', 'Cost Basis']) }}
-        <div class="summary-list__body-scroll" data-summary-body tabindex="0"
-             role="region" aria-label="Portfolio summaries" aria-describedby="portfolios-scroll-help">
-        <div class="summary-list__track summary-list__items" role="list">
-        {% for item in portfolio_details %}
-        {% set panel_id = 'events-' ~ item.portfolio.id %}
-        <article class="disclosure__item portfolio-card surface-card" role="listitem">
-
-            <div class="disclosure__head">
-                {#
-                  The whole summary is one button so it is reachable by
-                  keyboard and announces its own state. Row actions sit
-                  outside it — nesting them would make them unclickable.
-                #}
-                <button type="button" class="disclosure__toggle"
-                        aria-expanded="false" aria-controls="{{ panel_id }}"
+        <div class="portfolio-deck" role="list" aria-label="Portfolio summaries">
+            {% for item in portfolio_details %}
+            <article class="disclosure__item portfolio-card surface-card" role="listitem">
+                <button type="button" class="portfolio-card__toggle"
+                        aria-expanded="false" aria-controls="events-{{ item.portfolio.id }}"
                         data-disclosure="{{ item.portfolio.id }}"
                         data-command="Portfolio: {{ item.portfolio.name }}"
-                        data-command-group="Portfolios"
-                        data-command-icon="wallet">
-                    {{ icon('chevron-right', class='disclosure__chevron') }}
-
-                    <span class="disclosure__identity">
-                        {{ marker(item.portfolio.name) }}
-                        <span class="badge badge--secondary" title="{{ item.portfolio.name }}">{{ item.portfolio.name }}</span>
-                    </span>
-
-
-                    <span class="disclosure__metrics">
-                        {% call metric('Entries') %}{{ item.events|length }}{% endcall %}
-                        {% call metric('Net Contributions') %}{{ money(item.net_contributions) }}{% endcall %}
-                        {% call metric('Cash') %}{{ money(item.cash_balance) }}{% endcall %}
-                        {% call metric('Cost Basis') %}{{ money(item.position_cost_basis) }}{% endcall %}
-                    </span>
+                        data-command-group="Portfolios" data-command-icon="wallet">
+                    <span class="portfolio-card__name" title="{{ item.portfolio.name }}">{{ item.portfolio.name }}</span>
+                    <span>Book Value</span>
+                    {{ money(item.book_value, class='portfolio-card__value') }}
                 </button>
-
-                <div class="disclosure__actions row-actions">
-                    {% call action_menu('Actions for portfolio ' ~ item.portfolio.name) %}
+                <div class="portfolio-card__actions">
+                    {% call action_menu('Actions for portfolio ' ~ item.portfolio.name, item.portfolio.name) %}
                     <li>
                         <button type="button" class="dropdown-item js-rename-portfolio-btn"
                                 data-portfolio-id="{{ item.portfolio.id }}"
@@ -90,7 +66,7 @@
                         <button type="button" class="dropdown-item js-deposit-funds-btn"
                                 data-portfolio-id="{{ item.portfolio.id }}"
                                 data-name="{{ item.portfolio.name|e }}">
-                            {{ icon('arrow-down-circle') }}
+                            {{ icon('deposit') }}
                             <span>Deposit</span>
                         </button>
                     </li>
@@ -98,7 +74,7 @@
                         <button type="button" class="dropdown-item js-withdraw-funds-btn"
                                 data-portfolio-id="{{ item.portfolio.id }}"
                                 data-name="{{ item.portfolio.name|e }}">
-                            {{ icon('arrow-up-circle') }}
+                            {{ icon('withdraw') }}
                             <span>Withdraw</span>
                         </button>
                     </li>
@@ -119,64 +95,86 @@
                     </li>
                     {% endcall %}
                 </div>
-            </div>
-
-            <!-- Funding log (collapsed by default) -->
-            <div class="disclosure__panel" id="{{ panel_id }}" hidden>
-                    {% if item.events %}
-                    <div class="table-responsive">
-                        <table class="table records-table">
-                            <caption class="visually-hidden">Entries for {{ item.portfolio.name }}</caption>
-                            <thead>
-                                <tr>
-                                    <th scope="col" class="records-cell">Date</th>
-                                    <th scope="col" class="records-cell">Type</th>
-                                    <th scope="col" class="records-cell records-cell--number">Total Amount</th>
-                                    <th scope="col" class="records-cell">Notes</th>
-                                    <th scope="col" class="records-cell records-cell--actions">Actions</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                {% for event in item.events %}
-                                <tr>
-                                    <td class="records-cell"><small>{{ event.date_short }}</small></td>
-                                    <td class="records-cell">
-                                        {{ record_type(event.event_type) }}
-                                        {% if event.transfer %}<small class="d-block text-muted text-truncate" title="{{ event.counterparty }}">{{ event.counterparty }}</small>{% endif %}
-                                    </td>
-                                    <td class="records-cell records-cell--number">
-                                        {{ money(event.amount_delta, tone='sign', signed=true) }}
-                                    </td>
-                                    {{ record_note_cell(event.notes) }}
-                                    <td class="records-cell records-cell--actions">
-                                        {% set entry_label = event.event_type ~ ' entry on ' ~ event.date_short %}
-                                        {% if event.transfer %}
-                                        {{ record_actions(entry_label,
-                                            {'data-transfer-action': 'edit', 'data-transfer': event.transfer|tojson|forceescape},
-                                            {'data-transfer-action': 'delete', 'data-transfer': {'id': event.id}|tojson|forceescape}) }}
-                                        {% else %}
-                                        {{ record_actions(entry_label,
-                                            {'data-event': {
-                                                'id': event.id, 'type': event.event_type, 'amount': event.amount_delta|abs|decimal_text,
-                                                'notes': event.notes or '', 'date': event.date_short
-                                            }|tojson|forceescape},
-                                            {'data-event-id': event.id, 'data-event-type': event.event_type},
-                                            'js-edit-portfolio-event-btn', 'js-delete-portfolio-event-btn') }}
-                                        {% endif %}
-                                    </td>
-                                </tr>
-                                {% endfor %}
-                            </tbody>
-                        </table>
-                    </div>
-                    {% else %}
-                    <p class="inline-empty">No entries yet. Use Deposit to add funds.</p>
-                    {% endif %}
-                </div>
-
-        </article>
-        {% endfor %}
+            </article>
+            {% endfor %}
         </div>
+        <div class="portfolio-paging" hidden>
+            <button type="button" class="btn btn-icon" aria-label="Previous portfolios">{{ icon('chevron-left') }}</button>
+            <button type="button" class="btn btn-icon" aria-label="Next portfolios">{{ icon('chevron-right') }}</button>
+        </div>
+        <div class="portfolio-panels">
+            {% for item in portfolio_details %}
+            <section class="disclosure__panel portfolio-detail" data-history id="events-{{ item.portfolio.id }}"
+                     aria-labelledby="portfolio-title-{{ item.portfolio.id }}" hidden>
+                <div class="portfolio-detail__header">
+                    <h2 id="portfolio-title-{{ item.portfolio.id }}">{{ item.portfolio.name }}</h2>
+                    <div class="portfolio-tools">
+                        <button type="button" class="btn btn-outline-secondary js-deposit-funds-btn"
+                                data-portfolio-id="{{ item.portfolio.id }}" data-name="{{ item.portfolio.name }}">
+                            {{ icon('deposit') }}Deposit
+                        </button>
+                        <button type="button" class="btn btn-outline-secondary js-withdraw-funds-btn"
+                                data-portfolio-id="{{ item.portfolio.id }}" data-name="{{ item.portfolio.name }}">
+                            {{ icon('withdraw') }}Withdraw
+                        </button>
+                        <button type="button" class="btn btn-outline-secondary" data-transfer-action="create"
+                                data-transfer='{{ {"source_portfolio_id": item.portfolio.id}|tojson|e }}'>
+                            {{ icon('arrows-exchange') }}Transfer
+                        </button>
+                    </div>
+                </div>
+                <div class="portfolio-totals">
+                    {% call metric('Net Contributions', visible=true) %}{{ money(item.net_contributions) }}{% endcall %}
+                    {% call metric('Cash', visible=true) %}{{ money(item.cash_balance) }}{% endcall %}
+                    {% call metric('Cost Basis', visible=true) %}{{ money(item.position_cost_basis) }}{% endcall %}
+                </div>
+                {{ history_heading('Funding History', item.events, item.portfolio) }}
+                {% if item.events %}
+                <div class="table-responsive">
+                    <table class="table records-table">
+                        <caption class="visually-hidden">Entries for {{ item.portfolio.name }}</caption>
+                        <thead>
+                            <tr>
+                                <th scope="col" class="records-cell history-choice">{{ history_all() }}</th>
+                                <th scope="col" class="records-cell">Date</th>
+                                <th scope="col" class="records-cell">Type</th>
+                                <th scope="col" class="records-cell">Notes</th>
+                                <th scope="col" class="records-cell records-cell--number">Total Amount</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for event in item.events|reverse %}
+                            <tr>
+                                {% set entry_label = event.event_type ~ ' entry on ' ~ event.date_short %}
+                                {% if event.transfer %}
+                                {{ history_choice('transfer', event.id, event.event_type, entry_label ~ ' with ' ~ event.counterparty,
+                                    {'data-transfer': event.transfer|tojson|forceescape}) }}
+                                {% else %}
+                                {{ history_choice('event', event.id, event.event_type, entry_label,
+                                    {'data-event': {
+                                        'id': event.id, 'type': event.event_type, 'amount': event.amount_delta|abs|decimal_text,
+                                        'notes': event.notes or '', 'date': event.date_short
+                                    }|tojson|forceescape}) }}
+                                {% endif %}
+                                <td class="records-cell"><small>{{ event.date_short }}</small></td>
+                                <td class="records-cell">
+                                    {{ record_type(event.event_type) }}
+                                    {% if event.transfer %}<small class="d-block text-muted text-truncate" title="{{ event.counterparty }}">{{ event.counterparty }}</small>{% endif %}
+                                </td>
+                                {{ record_note_cell(event.notes) }}
+                                <td class="records-cell records-cell--number">
+                                    {{ money(event.amount_delta, tone='sign', signed=true) }}
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <p class="inline-empty">No entries yet. Use Deposit to add funds.</p>
+                {% endif %}
+            </section>
+            {% endfor %}
         </div>
     </section>
 
@@ -194,57 +192,63 @@
 
 {% include 'partials/transfer_modals.html' %}
 
+{% macro funding_header(kind) %}
+<div class="modal-header">
+    <div>
+        <h5 class="modal-title" id="{{ kind }}FundsModalTitle">Funding Entry<span class="visually-hidden"> - {{ kind|capitalize }}</span></h5>
+        <p class="funding-portfolio"><span id="{{ kind }}_portfolio_name"></span> portfolio.</p>
+    </div>
+    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close">{{ icon('x') }}</button>
+</div>
+<div class="funding-modes" role="group" aria-label="Funding type">
+    {% for mode in ('deposit', 'withdraw') %}
+    <button type="button" class="btn" data-funding-mode="{{ mode }}" aria-pressed="{{ 'true' if mode == kind else 'false' }}">
+        {{ icon(mode) }}{{ mode|capitalize }}
+    </button>
+    {% endfor %}
+</div>
+{% endmacro %}
+
 <!-- ── Deposit Modal ───────────────────────────────────────────────── -->
-<div class="modal fade" id="depositFundsModal" tabindex="-1" aria-labelledby="depositFundsModalTitle">
+<div class="modal fade funding-dialog" id="depositFundsModal" tabindex="-1" aria-labelledby="depositFundsModalTitle">
     <div class="modal-dialog">
         <div class="modal-content">
             <form method="POST" id="depositFundsForm" autocomplete="off" novalidate>
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                 <input type="hidden" name="mutation_token" value="{{ mutation_token() }}">
                 <input type="hidden" name="user_timezone" value="">
-                <div class="modal-header">
-                    <h5 class="modal-title" id="depositFundsModalTitle">Deposit</h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close">{{ icon('x') }}</button>
-                </div>
+                {{ funding_header('deposit') }}
                 <div class="modal-body">
                     {{ form_errors_summary(_dep_errs, ['amount_delta', 'deposit_date', 'notes']) }}
                     <div class="mb-3">
-                        <label for="deposit_portfolio_name" class="form-label">Portfolio</label>
-                        <input type="text" class="form-control" id="deposit_portfolio_name" readonly>
+                        <label for="add_funds_amount" class="form-label">Amount</label>
+                        <input type="text" inputmode="decimal" data-numeric="decimal"
+                               class="form-control {% if _dep_errs.get('amount_delta') %}is-invalid{% endif %}"
+                               id="add_funds_amount" name="amount_delta"
+                               placeholder="0.00"
+                               value="{{ _dep_vals.get('amount_delta', '') }}" {{ field_attrs('add_funds_amount', _dep_errs.get('amount_delta')) }} required>
+                        {{ field_error('add_funds_amount', _dep_errs.get('amount_delta')) }}
                     </div>
-                    <div class="row g-2">
-                        <div class="col-6">
-                            <div class="mb-3">
-                                <label for="add_funds_amount" class="form-label">Amount</label>
-                                <input type="text" inputmode="decimal" data-numeric="decimal"
-                                       class="form-control {% if _dep_errs.get('amount_delta') %}is-invalid{% endif %}"
-                                       id="add_funds_amount" name="amount_delta"
-                                       placeholder="0.00"
-                                       value="{{ _dep_vals.get('amount_delta', '') }}" {{ field_attrs('add_funds_amount', _dep_errs.get('amount_delta')) }} required>
-                                {{ field_error('add_funds_amount', _dep_errs.get('amount_delta')) }}
-                            </div>
-                        </div>
-                        <div class="col-6">
-                            <div class="mb-3">
-                                <label for="deposit_date" class="form-label">Date</label>
-                                <input type="text"
-                                       class="form-control {% if _dep_errs.get('deposit_date') %}is-invalid{% endif %}"
-                                       id="deposit_date" name="deposit_date" placeholder="YYYY-MM-DD"
-                                       data-datepicker="flatpickr"
-                                       value="{{ _dep_vals.get('deposit_date', '') }}" {{ field_attrs('deposit_date', _dep_errs.get('deposit_date')) }} required>
-                                {{ field_error('deposit_date', _dep_errs.get('deposit_date')) }}
-                            </div>
-                        </div>
+                    <div class="mb-3 date-field">
+                        <label for="deposit_date" class="form-label">Date</label>
+                        <input type="text"
+                               class="form-control {% if _dep_errs.get('deposit_date') %}is-invalid{% endif %}"
+                               id="deposit_date" name="deposit_date" placeholder="YYYY-MM-DD"
+                               data-datepicker="flatpickr"
+                               value="{{ _dep_vals.get('deposit_date', '') }}" {{ field_attrs('deposit_date', _dep_errs.get('deposit_date')) }} required>
+                        {{ field_error('deposit_date', _dep_errs.get('deposit_date')) }}
+                        {{ icon('calendar') }}
                     </div>
                     <div class="mb-3">
                         <label for="add_funds_notes" class="form-label">Notes (Optional)</label>
                         <textarea class="form-control js-notes-input" id="add_funds_notes" name="notes"
-                                  rows="2" maxlength="300" {{ field_attrs('add_funds_notes', _dep_errs.get('notes')) }}>{{ _dep_vals.get('notes', '') }}</textarea>
+                          rows="1" maxlength="300" {{ field_attrs('add_funds_notes', _dep_errs.get('notes')) }}>{{ _dep_vals.get('notes', '') }}</textarea>
                         <small class="notes-counter">0 / 300</small>
                         {{ field_error('add_funds_notes', _dep_errs.get('notes')) }}
                     </div>
                 </div>
                 <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
                     <button type="submit" class="btn btn-primary">Record Deposit</button>
                 </div>
             </form>
@@ -253,61 +257,50 @@
 </div>
 
 <!-- ── Withdraw Modal ─────────────────────────────────────────────── -->
-<div class="modal fade" id="withdrawFundsModal" tabindex="-1" aria-labelledby="withdrawFundsModalTitle">
+<div class="modal fade funding-dialog" id="withdrawFundsModal" tabindex="-1" aria-labelledby="withdrawFundsModalTitle">
     <div class="modal-dialog">
         <div class="modal-content">
             <form method="POST" id="withdrawFundsForm" autocomplete="off" novalidate>
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                 <input type="hidden" name="mutation_token" value="{{ mutation_token() }}">
                 <input type="hidden" name="user_timezone" value="">
-                <div class="modal-header">
-                    <h5 class="modal-title" id="withdrawFundsModalTitle">Withdraw</h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close">{{ icon('x') }}</button>
-                </div>
+                {{ funding_header('withdraw') }}
                 <div class="modal-body">
                     {{ form_errors_summary(_with_errs, ['amount_delta', 'withdraw_date', 'notes']) }}
                     <div class="mb-3">
-                        <label for="withdraw_portfolio_name" class="form-label">Portfolio</label>
-                        <input type="text" class="form-control" id="withdraw_portfolio_name" readonly>
+                        <label for="withdraw_funds_amount" class="form-label">Amount</label>
+                        <div class="position-relative">
+                            <input type="text" inputmode="decimal" data-numeric="decimal"
+                                   class="form-control {% if _with_errs.get('amount_delta') %}is-invalid{% endif %} pe-5"
+                                   id="withdraw_funds_amount" name="amount_delta"
+                                   placeholder="0.00"
+                                   value="{{ _with_vals.get('amount_delta', '') }}" {{ field_attrs('withdraw_funds_amount', _with_errs.get('amount_delta')) }} required>
+                            <span class="sell-max-inline">
+                                <button type="button" class="btn btn-link btn-sm sell-max-btn" id="withdraw_max_btn">Max</button>
+                            </span>
+                        </div>
+                        {{ field_error('withdraw_funds_amount', _with_errs.get('amount_delta')) }}
                     </div>
-                    <div class="row g-2">
-                        <div class="col-6">
-                            <div class="mb-3">
-                                <label for="withdraw_funds_amount" class="form-label">Amount</label>
-                                <div class="position-relative">
-                                    <input type="text" inputmode="decimal" data-numeric="decimal"
-                                           class="form-control {% if _with_errs.get('amount_delta') %}is-invalid{% endif %} pe-5"
-                                           id="withdraw_funds_amount" name="amount_delta"
-                                           placeholder="0.00"
-                                           value="{{ _with_vals.get('amount_delta', '') }}" {{ field_attrs('withdraw_funds_amount', _with_errs.get('amount_delta')) }} required>
-                                    <span class="sell-max-inline">
-                                        <button type="button" class="btn btn-link btn-sm sell-max-btn" id="withdraw_max_btn">Max</button>
-                                    </span>
-                                </div>
-                                {{ field_error('withdraw_funds_amount', _with_errs.get('amount_delta')) }}
-                            </div>
-                        </div>
-                        <div class="col-6">
-                            <div class="mb-3">
-                                <label for="withdraw_date" class="form-label">Date</label>
-                                <input type="text"
-                                       class="form-control {% if _with_errs.get('withdraw_date') %}is-invalid{% endif %}"
-                                       id="withdraw_date" name="withdraw_date" placeholder="YYYY-MM-DD"
-                                       data-datepicker="flatpickr"
-                                       value="{{ _with_vals.get('withdraw_date', '') }}" {{ field_attrs('withdraw_date', _with_errs.get('withdraw_date')) }} required>
-                                {{ field_error('withdraw_date', _with_errs.get('withdraw_date')) }}
-                            </div>
-                        </div>
+                    <div class="mb-3 date-field">
+                        <label for="withdraw_date" class="form-label">Date</label>
+                        <input type="text"
+                               class="form-control {% if _with_errs.get('withdraw_date') %}is-invalid{% endif %}"
+                               id="withdraw_date" name="withdraw_date" placeholder="YYYY-MM-DD"
+                               data-datepicker="flatpickr"
+                               value="{{ _with_vals.get('withdraw_date', '') }}" {{ field_attrs('withdraw_date', _with_errs.get('withdraw_date')) }} required>
+                        {{ field_error('withdraw_date', _with_errs.get('withdraw_date')) }}
+                        {{ icon('calendar') }}
                     </div>
                     <div class="mb-3">
                         <label for="withdraw_funds_notes" class="form-label">Notes (Optional)</label>
                         <textarea class="form-control js-notes-input" id="withdraw_funds_notes" name="notes"
-                                  rows="2" maxlength="300" {{ field_attrs('withdraw_funds_notes', _with_errs.get('notes')) }}>{{ _with_vals.get('notes', '') }}</textarea>
+                          rows="1" maxlength="300" {{ field_attrs('withdraw_funds_notes', _with_errs.get('notes')) }}>{{ _with_vals.get('notes', '') }}</textarea>
                         <small class="notes-counter">0 / 300</small>
                         {{ field_error('withdraw_funds_notes', _with_errs.get('notes')) }}
                     </div>
                 </div>
                 <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
                     <button type="submit" class="btn btn-primary">Record Withdraw</button>
                 </div>
             </form>
@@ -475,43 +468,11 @@
     </div>
 </div>
 
-<!-- ── Remove Portfolio Event Modal ──────────────────────────────── -->
-<div class="modal fade" id="deletePortfolioEventModal" tabindex="-1"
-     aria-labelledby="deletePortfolioEventModalTitle" aria-describedby="deletePortfolioEventDescription">
-    <div class="modal-dialog">
-        <div class="modal-content">
-            <form method="POST" id="deletePortfolioEventForm" novalidate>
-                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                <input type="hidden" name="mutation_token" value="{{ mutation_token() }}">
-                <div class="modal-header">
-                    <h5 class="modal-title" id="deletePortfolioEventModalTitle">
-                        {{ icon('trash', class='modal-title-icon') }}
-                        Remove Funding Entry
-                    </h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close">{{ icon('x') }}</button>
-                </div>
-                <div class="modal-body">
-                    {{ form_error() }}
-                    <p id="deletePortfolioEventDescription">Remove this <span class="text-emphasis" id="delete_event_type_name"></span> entry?</p>
-                    <div class="alert alert-warning mb-0">
-                        {{ icon('alert-triangle') }}
-                        This will reverse the effect on Net Contributions and Cash.
-                    </div>
-                </div>
-                <div class="modal-footer">
-                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
-                    <button type="submit" class="btn btn-danger">
-                        {{ icon('trash') }}Remove
-                    </button>
-                </div>
-            </form>
-        </div>
-    </div>
-</div>
-
+{% include 'partials/remove_entries_modal.html' %}
 {% endblock %}
 
 {% block extra_js %}
+<script src="{{ url_for('static', filename='js/history_selection.js', v=ASSET_VERSION) }}"></script>
 <script src="{{ url_for('static', filename='js/summary_lists.js', v=ASSET_VERSION) }}"></script>
 <script src="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/flatpickr.min.js"
         integrity="sha384-5JqMv4L/Xa0hfvtF06qboNdhvuYXUku9ZrhZh3bSk8VXF0A/RuSLHpLsSV9Zqhl6"
@@ -528,27 +489,55 @@ function renamePortfolio(id, name, opts) {
     window.OnePortfolioDialogs.show(document.getElementById('renamePortfolioModal'));
 }
 
+// Keep each operation's original form, validation, and mutation token. Switch
+// only after Bootstrap has released the other dialog and its focus trap.
+function showFundingDialog(kind, id, name, opts) {
+    const modal = document.getElementById(kind + 'FundsModal');
+    const picker = modal.querySelector('[data-funding-mode][aria-pressed="false"]');
+    const opener = opts.opener || document.activeElement;
+    const date = modal.querySelector('[data-datepicker]');
+    if (date._flatpickr && Utils.isValidDateYMD(date.value)) date._flatpickr.setDate(date.value, false);
+    picker.disabled = true;
+    modal.addEventListener('shown.bs.modal', () => { picker.disabled = false; }, {once: true});
+    picker.onclick = () => {
+        if (modal.querySelector('[type="submit"]').disabled) return;
+        picker.disabled = true;
+        const draft = {
+            amount: modal.querySelector('[name="amount_delta"]').value,
+            date: date.value,
+            notes: modal.querySelector('[name="notes"]').value,
+            opener
+        };
+        modal.addEventListener('hidden.bs.modal', () => {
+            const open = kind === 'deposit' ? withdrawFunds : depositFunds;
+            open(id, name, draft);
+        }, {once: true});
+        bootstrap.Modal.getInstance(modal).hide();
+    };
+    window.OnePortfolioDialogs.show(modal, opener);
+}
+
 function depositFunds(id, name, opts) {
     window.OnePortfolioForms.prepare('depositFundsModal');
     opts = opts || {};
     document.getElementById('depositFundsForm').action = `/portfolios/deposit/${id}`;
-    document.getElementById('deposit_portfolio_name').value = name || '';
+    document.getElementById('deposit_portfolio_name').textContent = name || '';
     window.OnePortfolioNumeric.restoreValue(document.getElementById('add_funds_amount'), (opts.amount != null ? String(opts.amount) : ''));
     document.getElementById('deposit_date').value = (opts.date != null ? String(opts.date) : todayStr());
     document.getElementById('add_funds_notes').value = (opts.notes || '');
-    window.OnePortfolioDialogs.show(document.getElementById('depositFundsModal'));
+    showFundingDialog('deposit', id, name, opts);
 }
 
 function withdrawFunds(id, name, opts) {
     window.OnePortfolioForms.prepare('withdrawFundsModal');
     opts = opts || {};
     document.getElementById('withdrawFundsForm').action = `/portfolios/withdraw/${id}`;
-    document.getElementById('withdraw_portfolio_name').value = name || '';
+    document.getElementById('withdraw_portfolio_name').textContent = name || '';
     document.getElementById('withdraw_max_btn').dataset.portfolioId = String(id);
     window.OnePortfolioNumeric.restoreValue(document.getElementById('withdraw_funds_amount'), (opts.amount != null ? String(opts.amount) : ''));
     document.getElementById('withdraw_date').value = (opts.date != null ? String(opts.date) : todayStr());
     document.getElementById('withdraw_funds_notes').value = (opts.notes || '');
-    window.OnePortfolioDialogs.show(document.getElementById('withdrawFundsModal'));
+    showFundingDialog('withdraw', id, name, opts);
 }
 
 (function setupWithdrawMax() {
@@ -594,7 +583,7 @@ function deletePortfolio(id, name) {
     window.OnePortfolioDialogs.show(document.getElementById('deletePortfolioModal'));
 }
 
-// ── Edit / Delete Portfolio Event ─────────────────────────────────
+// ── Edit Portfolio Event ─────────────────────────────────
 function portfolioEventTypeLabel(type) {
     if (type === 'Initial' || type === 'Deposit') return 'Deposit';
     if (type === 'Withdrawal') return 'Withdraw';
@@ -612,12 +601,11 @@ function editPortfolioEvent(id, type, amount, notes, date) {
     window.OnePortfolioDialogs.show(document.getElementById('editPortfolioEventModal'));
 }
 
-function deletePortfolioEvent(id, type) {
-    window.OnePortfolioForms.prepare('deletePortfolioEventModal');
-    document.getElementById('deletePortfolioEventForm').action = `/portfolios/events/delete/${id}`;
-    document.getElementById('delete_event_type_name').textContent = portfolioEventTypeLabel(type) || 'portfolio';
-    window.OnePortfolioDialogs.show(document.getElementById('deletePortfolioEventModal'));
-}
+document.addEventListener('history:edit', event => {
+    if (!event.target.dataset.event) return;
+    const row = JSON.parse(event.target.dataset.event);
+    editPortfolioEvent(row.id, row.type, row.amount, row.notes, row.date);
+});
 
 // ── Re-open modal after server-side validation errors ────────────
 (function reopenModalFromServerErrors() {
@@ -665,13 +653,14 @@ function deletePortfolioEvent(id, type) {
 })();
 
 // ── Event delegation for all action buttons ──────────────────────
+// Allow the click to bubble so Bootstrap can dismiss any open dropdown.
 (function wireActionButtons() {
     document.addEventListener('click', function(ev) {
 
         // Rename portfolio
         const renameBtn = ev.target && ev.target.closest ? ev.target.closest('.js-rename-portfolio-btn') : null;
         if (renameBtn) {
-            ev.preventDefault(); ev.stopPropagation(); ev.stopImmediatePropagation();
+            ev.preventDefault();
             const id = parseInt(renameBtn.getAttribute('data-portfolio-id') || '0', 10);
             const name = renameBtn.getAttribute('data-name') || '';
             if (id) renamePortfolio(id, name);
@@ -681,7 +670,7 @@ function deletePortfolioEvent(id, type) {
         // Deposit
         const depBtn = ev.target && ev.target.closest ? ev.target.closest('.js-deposit-funds-btn') : null;
         if (depBtn) {
-            ev.preventDefault(); ev.stopPropagation(); ev.stopImmediatePropagation();
+            ev.preventDefault();
             const id = parseInt(depBtn.getAttribute('data-portfolio-id') || '0', 10);
             const name = depBtn.getAttribute('data-name') || '';
             if (id) depositFunds(id, name);
@@ -691,7 +680,7 @@ function deletePortfolioEvent(id, type) {
         // Withdraw
         const withBtn = ev.target && ev.target.closest ? ev.target.closest('.js-withdraw-funds-btn') : null;
         if (withBtn) {
-            ev.preventDefault(); ev.stopPropagation(); ev.stopImmediatePropagation();
+            ev.preventDefault();
             const id = parseInt(withBtn.getAttribute('data-portfolio-id') || '0', 10);
             const name = withBtn.getAttribute('data-name') || '';
             if (id) withdrawFunds(id, name);
@@ -701,34 +690,11 @@ function deletePortfolioEvent(id, type) {
         // Delete portfolio
         const delPortfolioBtn = ev.target && ev.target.closest ? ev.target.closest('.js-delete-portfolio-btn') : null;
         if (delPortfolioBtn) {
-            ev.preventDefault(); ev.stopPropagation(); ev.stopImmediatePropagation();
+            ev.preventDefault();
             const id = parseInt(delPortfolioBtn.getAttribute('data-portfolio-id') || '0', 10);
             const name = delPortfolioBtn.getAttribute('data-name') || '';
             if (id) deletePortfolio(id, name);
-            return;
         }
-
-        // Edit event
-        const editEvBtn = ev.target && ev.target.closest ? ev.target.closest('.js-edit-portfolio-event-btn') : null;
-        if (editEvBtn) {
-            ev.preventDefault(); ev.stopPropagation(); ev.stopImmediatePropagation();
-            try {
-                const ev_data = JSON.parse(editEvBtn.getAttribute('data-event') || '{}');
-                editPortfolioEvent(ev_data.id, ev_data.type, ev_data.amount, ev_data.notes, ev_data.date);
-            } catch (e) {}
-            return;
-        }
-
-        // Delete event
-        const delEvBtn = ev.target && ev.target.closest ? ev.target.closest('.js-delete-portfolio-event-btn') : null;
-        if (delEvBtn) {
-            ev.preventDefault(); ev.stopPropagation(); ev.stopImmediatePropagation();
-            const id = parseInt(delEvBtn.getAttribute('data-event-id') || '0', 10);
-            const type = delEvBtn.getAttribute('data-event-type') || '';
-            if (id) deletePortfolioEvent(id, type);
-            return;
-        }
-
     }, true);
 })();
 

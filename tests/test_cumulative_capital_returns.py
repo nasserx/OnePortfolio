@@ -220,12 +220,13 @@ def test_pages_render_scope_specific_returns_and_signs(ledger, app, sale_price, 
     portfolio_return = re.search(r'data-label="Return">(.*?)</div>', overview, re.S).group(1)
     assert f'>{capital_return}</span>' in portfolio_return
     assets = client.get('/transactions/').get_data(as_text=True)
-    summary = re.search(r'<button\b[^>]*\bdata-disclosure="[^"]+"[^>]*>.*?class="disclosure__metrics">(.*?)</button>', assets, re.S).group(1)
+    summary = re.search(r'<a class="asset-link"[^>]*>.*?class="disclosure__metrics">(.*?)</a>', assets, re.S).group(1)
     assert f'>{pnl}</span>' in summary
     assert f'>{asset_return}</span>' in summary
     if sale_price is not None:
-        assert '>Realized P&amp;L</th>' in assets
-        assert 'aria-label="Return" title="Return">Return</th>' in assets
+        history = client.get(f'/transactions/?asset={ledger.pid}:BTC').text
+        assert '>Realized P&amp;L</th>' in history
+        assert 'aria-label="Return" title="Return">Return</th>' in history
 
 
 def test_api_exact_fields_read_only_and_cross_user_isolation(ledger, app):

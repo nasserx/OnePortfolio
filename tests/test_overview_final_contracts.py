@@ -60,9 +60,11 @@ def test_allocation_chart_and_shared_legend_keep_strict_role_boundaries():
     assert not re.search(r'--chart-(?:[6-9]|other)', CHART)
 
     assert "toggle.className = 'allocation-legend__row allocation-legend__toggle'" in CHART
-    for semantic_part in ('name', 'value', 'pct'):
+    for semantic_part in ('name', 'value'):
         assert f"className = '{semantic_part}'" in CHART
-    assert 'toggle.append(swatch, label, value, pct)' in CHART
+    assert 'toggle.append(swatch, label, value)' in CHART
+    assert "className = 'pct'" not in CHART
+    assert "grid-template-columns: 1em minmax(0, 1fr);" in _rule(APP, '.alloc-panel .allocation-legend__row')
 
     marker = _rule(COMPONENTS, '.marker')
     assert 'background-color: var(--muted)' in marker
@@ -81,17 +83,19 @@ def test_chart_switcher_is_the_shared_neutral_segmented_control():
     selected = _rule(COMPONENTS, '.segmented__option[aria-selected="true"]')
     contract = track + option + selected
     assert 'background-color: var(--muted)' in track
-    assert 'color: var(--foreground)' in selected
+    assert 'color: var(--primary-foreground)' in selected
+    assert 'background-color: var(--primary)' in _rule(COMPONENTS, '.segmented__thumb')
     assert not re.search(r'--financial-|--(?:portfolio-)?chart-', contract)
 
 
 def test_portfolio_ledger_uses_neutral_shared_table_semantics():
     assert re.findall(r'<div role="columnheader">([^<]+)</div>', TEMPLATE) == [
-        'PORTFOLIO', 'BOOK VALUE', 'DIVIDENDS', 'CUMULATIVE P&amp;L', 'RETURN',
+        'PORTFOLIO', 'NET CONTRIBUTIONS', 'CASH', 'DIVIDENDS',
+        'CUMULATIVE P&amp;L', 'RETURN', 'BOOK VALUE',
     ]
     assert 'data-label="Book Value"' in TEMPLATE
     assert 'data-label="Cumulative P&amp;L"' in TEMPLATE
-    assert 'class="ledger surface-table" role="table"' in TEMPLATE
+    assert 'class="ledger" role="table"' in TEMPLATE
     assert 'class="ledger__row ledger__row--head" role="row"' in TEMPLATE
     assert 'class="ledger__row table-row-interactive" role="row"' in TEMPLATE
     assert 'role="columnheader"' in TEMPLATE
@@ -112,9 +116,9 @@ def test_portfolio_ledger_uses_neutral_shared_table_semantics():
 
 
 def test_overview_responsive_and_accessibility_hooks_remain_intact():
-    assert 'height: clamp(10rem, 24vw, 12rem)' in _rule(APP, '.alloc-canvas')
-    assert '@media (max-width: 60rem)' in APP
-    assert '@media (max-width: 32rem)' in APP
+    assert 'aspect-ratio: 1' in _rule(APP, '.alloc-canvas')
+    assert '@media (max-width: 68rem)' in APP
+    assert '@media (max-width: 36rem)' in APP
     assert 'text-overflow: ellipsis' in _rule(APP, '.ledger__name span:last-child')
 
     for hook in (

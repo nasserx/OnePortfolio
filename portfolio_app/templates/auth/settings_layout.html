@@ -1,0 +1,40 @@
+{% extends 'base.html' %}
+{% from 'macros/icons.html' import icon %}
+
+{% set sections = [('profile', 'user', 'Profile'), ('security', 'shield-lock', 'Security'), ('account', 'settings', 'Account')] %}
+{% set requested = request.args.get('tab') %}
+{% set active_tab = 'security' if editing_email else (requested if requested in ('security', 'account') else 'profile') %}
+
+{% block title %}Settings — OnePortfolio{% endblock %}
+{% block page_title %}Settings{% endblock %}
+
+{% block content %}
+<div class="settings">
+    <nav aria-label="Settings Sections">
+        <ul class="nav settings-sidebar" {% if not editing_email %}id="settingsTabs" role="tablist" aria-label="Settings Sections" aria-orientation="vertical"{% endif %}>
+            {% for key, glyph, label in sections %}
+            <li class="nav-item" {% if not editing_email %}role="presentation"{% endif %}>
+                {% if editing_email %}
+                <a class="settings-sidebar-link{% if key == active_tab %} active{% endif %}"
+                   href="{{ url_for('auth.settings', tab=key) }}" {% if key == active_tab %}aria-current="location"{% endif %}>
+                    {{ icon(glyph) }}{{ label }}
+                </a>
+                {% else %}
+                <button class="nav-link settings-sidebar-link{% if key == active_tab %} active{% endif %}"
+                        id="tab-{{ key }}" data-bs-toggle="tab" data-bs-target="#panel-{{ key }}"
+                        type="button" role="tab" aria-controls="panel-{{ key }}"
+                        aria-selected="{{ 'true' if key == active_tab else 'false' }}">
+                    {{ icon(glyph) }}{{ label }}
+                </button>
+                {% endif %}
+            </li>
+            {% endfor %}
+        </ul>
+    </nav>
+
+    <div class="card settings-panel">
+        <div class="settings-landscape surface-engraved" aria-hidden="true"></div>
+        {% block settings_content %}{% endblock %}
+    </div>
+</div>
+{% endblock %}

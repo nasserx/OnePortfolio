@@ -10,8 +10,10 @@
 {% set _div_edit_vals = (form_values.get('dividend_edit', {}) if form_values else {}) %}
 {% set _div_add_errs = (form_errors.get('dividend_add', {}) if form_errors else {}) %}
 {% set _div_edit_errs = (form_errors.get('dividend_edit', {}) if form_errors else {}) %}
-{% from 'macros/ui.html' import money, percent, quantity, metric, empty_state, action_menu, record_actions, record_type, record_note_cell, summary_header %}
+{% from 'macros/ui.html' import money, percent, quantity, metric, empty_state, action_menu, history_heading, history_all, history_choice, record_type, record_note_cell, summary_header %}
 {% from 'macros/icons.html' import icon %}
+
+{% set unavailable_portfolio = selected_portfolio and selected_portfolio not in portfolios|map(attribute='name') %}
 
 {% block title %}Assets — OnePortfolio{% endblock %}
 
@@ -22,20 +24,40 @@
 <link rel="stylesheet" href="{{ url_for('static', filename='css/flatpickr-nova.css', v=ASSET_VERSION) }}">
 {% endblock %}
 
-{% block page_title %}Assets{% endblock %}
+{% block page_breadcrumb %}
+{% if active_asset %}
+<nav class="asset-path" aria-label="Breadcrumb">
+    <a href="{{ url_for('transactions.transaction_list', portfolio=selected_portfolio or none) }}">Assets</a>
+    <span aria-hidden="true">/</span>
+    <a href="{{ url_for('transactions.transaction_list', portfolio=active_asset.portfolio.name) }}">{{ active_asset.portfolio.name }}</a>
+</nav>
+{% endif %}
+{% endblock %}
+
+{% block page_title %}{% if active_asset %}{{ icon('package') }} {{ active_asset.symbol }}{% else %}Assets{% endif %}{% endblock %}
 
 {% block page_actions %}
+    {% if active_asset %}
+    <button type="button" class="btn btn-outline-secondary js-add-transaction-btn"
+            data-portfolio-id="{{ active_asset.portfolio.id }}" data-portfolio="{{ active_asset.portfolio.name }}"
+            data-symbol="{{ active_asset.symbol }}">{{ icon('plus') }} Add Entry</button>
+    <button type="button" class="btn btn-primary js-add-dividend-btn"
+            data-portfolio-id="{{ active_asset.portfolio.id }}" data-symbol="{{ active_asset.symbol }}">
+        {{ icon('cash-banknote') }} Record Dividends
+    </button>
+    {% else %}
     <!-- Portfolio filter -->
     <div class="dropdown">
         <button class="btn btn-outline-secondary filter-dropdown-btn" type="button"
                 data-bs-toggle="dropdown" aria-expanded="false">
             {{ icon('filter') }}
-            <span class="filter-dropdown-btn__label">{{ selected_portfolio or 'All Portfolios' }}</span>
+            <span class="filter-dropdown-btn__label">{{ 'Choose Portfolio' if unavailable_portfolio else selected_portfolio or 'All Portfolios' }}</span>
             {{ icon('chevron-down', class='filter-dropdown-btn__chevron') }}
         </button>
-        <ul class="dropdown-menu">
+        <ul class="dropdown-menu portfolio-options">
             <li>
                 <a class="dropdown-item {% if not selected_portfolio %}active{% endif %}"
+                   {% if not selected_portfolio %}aria-current="page"{% endif %}
                    href="{{ url_for('transactions.transaction_list') }}">All Portfolios</a>
             </li>
             {% if portfolios %}
@@ -43,19 +65,12 @@
             {% for portfolio in portfolios %}
             <li>
                 <a class="dropdown-item {% if selected_portfolio == portfolio.name %}active{% endif %}"
+                   {% if selected_portfolio == portfolio.name %}aria-current="page"{% endif %}
                    href="{{ url_for('transactions.transaction_list', portfolio=portfolio.name) }}">{{ portfolio.name }}</a>
             </li>
             {% endfor %}
             {% endif %}
         </ul>
-    </div>
-
-    <!-- Asset search -->
-    <div class="search-field">
-        {{ icon('search') }}
-        <label class="visually-hidden" for="symbolSearch">Search Asset</label>
-        <input type="text" class="form-control" id="symbolSearch"
-               placeholder="Search Asset…" autocomplete="off">
     </div>
 
     {% if portfolios|length > 0 %}
@@ -67,16 +82,153 @@
     {% else %}
         <a class="btn btn-primary" href="{{ url_for('portfolios.portfolios_list') }}">Create Portfolio First</a>
     {% endif %}
+    {% endif %}
 {% endblock %}
 
-{% block main_class %} sticky-page-toolbar{% endblock %}
+{% block main_class %} {% if active_asset %}asset-detail{% else %}sticky-page-toolbar{% endif %}{% endblock %}
+
+{% macro entries(item, symbol_dividends) %}
+{% if item.transactions|length > 0 or symbol_dividends %}
+<div class="table-responsive" role="region" aria-label="Entries for {{ item.symbol }}" tabindex="0">
+    <table class="table records-table">
+        <caption class="visually-hidden">Asset Entries for {{ item.symbol }} in {{ item.portfolio.name }}</caption>
+        <thead>
+            <tr>
+                <th scope="col" class="records-cell history-choice">{{ history_all() }}</th>
+                <th scope="col" class="records-cell">Date</th>
+                <th scope="col" class="records-cell">Type</th>
+                <th scope="col" class="records-cell records-cell--number">Quantity</th>
+                <th scope="col" class="records-cell records-cell--number">Price</th>
+                <th scope="col" class="records-cell records-cell--number">Fee</th>
+                <th scope="col" class="records-cell records-cell--number">Cash Flow</th>
+                <th scope="col" class="records-cell records-cell--number">Total Amount</th>
+                <th scope="col" class="records-cell records-cell--number">Realized P&amp;L</th>
+                <th scope="col" class="records-cell records-cell--number" aria-label="Return" title="Return">Return</th>
+                <th scope="col" class="records-cell">Notes</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% set records = (item.transactions + symbol_dividends)|sort(attribute='date_short', reverse=true) %}
+            {% for entry in records %}
+            {% if entry.transaction_type is defined %}
+            {% set transaction = entry %}
+            <tr>
+                {{ history_choice('transaction', transaction.id, transaction.transaction_type, transaction.transaction_type ~ ' entry for ' ~ item.symbol ~ ' on ' ~ transaction.date_short,
+                    {'data-tx': {
+                        'id': transaction.id,
+                        'portfolioId': transaction.portfolio_id,
+                        'type': transaction.transaction_type,
+                        'symbol': transaction.symbol or '',
+                        'price': transaction.price|decimal_text,
+                        'quantity': transaction.quantity|decimal_text,
+                        'fees': transaction.fees|decimal_text,
+                        'notes': transaction.notes or '',
+                        'dateShort': transaction.date_short
+                    }|tojson|forceescape}) }}
+                <td class="records-cell"><small>{{ transaction.date_short }}</small></td>
+                <td class="records-cell">
+                    {{ record_type(transaction.transaction_type) }}
+                </td>
+                <td class="records-cell records-cell--number" data-label="Quantity">{{ quantity(transaction.quantity) }}</td>
+                <td class="records-cell records-cell--number" data-label="Price">{{ money(transaction.price, decimals=item.price_decimal_places) }}</td>
+                <td class="records-cell records-cell--number" data-label="Fee"><span class="num num--flat" title="{{ transaction.fees|fmt_decimal }}">{{ transaction.fees|fmt_display_decimal }}</span></td>
+                {% set financial = item.transaction_projections[transaction.id] %}
+                <td class="records-cell records-cell--number" data-label="Cash Flow">{{ money(financial.cash_effect, tone='sign', signed=true) }}</td>
+                <td class="records-cell records-cell--number" data-label="Total Amount">{{ money(financial.transaction_amount) }}</td>
+                {% if transaction.transaction_type == 'Sell' %}
+                    <td class="records-cell records-cell--number" data-label="Realized P&amp;L">
+                        {{ money(financial.realized_trading_pnl, tone='sign', signed=true) }}
+                    </td>
+                    <td class="records-cell records-cell--number" data-label="Return">
+                        {{ percent(financial.realized_trading_return) }}
+                    </td>
+                {% else %}
+                    <td class="records-cell records-cell--number" data-label="Realized P&amp;L"><span class="num num--flat">—</span></td>
+                    <td class="records-cell records-cell--number" data-label="Return"><span class="num num--flat">—</span></td>
+                {% endif %}
+                {{ record_note_cell(transaction.notes) }}
+            </tr>
+            {% else %}
+            {% set div = entry %}
+            <tr>
+                {{ history_choice('dividend', div.id, 'Dividends', 'dividend income entry for ' ~ item.symbol ~ ' on ' ~ div.date_short,
+                    {'data-div': {
+                        'id': div.id, 'portfolioId': div.portfolio_id, 'amount': div.amount|decimal_text,
+                        'dateShort': div.date_short, 'notes': div.notes or ''
+                    }|tojson|forceescape}) }}
+                <td class="records-cell"><small>{{ div.date_short }}</small></td>
+                <td class="records-cell">
+                    {{ record_type('Dividends') }}
+                </td>
+                <td class="records-cell records-cell--number" data-label="Quantity"><span class="num num--flat">—</span></td>
+                <td class="records-cell records-cell--number" data-label="Price"><span class="num num--flat">—</span></td>
+                <td class="records-cell records-cell--number" data-label="Fee"><span class="num num--flat">—</span></td>
+                <td class="records-cell records-cell--number" data-label="Cash Flow">{{ money(div.amount, tone='income', signed=true) }}</td>
+                <td class="records-cell records-cell--number" data-label="Total Amount">{{ money(div.amount, tone='income') }}</td>
+                <td class="records-cell records-cell--number" data-label="Realized P&amp;L"><span class="num num--flat">—</span></td>
+                <td class="records-cell records-cell--number" data-label="Return"><span class="num num--flat">—</span></td>
+                {{ record_note_cell(div.notes) }}
+            </tr>
+            {% endif %}
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% else %}
+<p class="inline-empty">
+    <button type="button" class="btn btn-secondary btn-sm js-add-transaction-btn"
+            data-portfolio-id="{{ item.portfolio.id }}"
+            data-portfolio="{{ item.portfolio.name|e }}"
+            data-symbol="{{ item.symbol|e }}">
+        {{ icon('plus') }} Add Entry
+    </button>
+</p>
+{% endif %}
+{% endmacro %}
 
 {% block content %}
 <div class="transactions-page stack">
 
+    {% if active_asset %}
+    {% set item = active_asset %}
+    <section class="asset-banner surface-engraved" aria-label="Asset Summary">
+        {% call metric('Quantity', visible=true) %}{{ quantity(item.summary.total_quantity_held) }}{% endcall %}
+        {% call metric('Avg. Cost', visible=true) %}{{ money(item.summary.average_unit_cost, decimals=item.average_unit_cost_decimal_places) }}{% endcall %}
+        {% call metric('Purchase Cost', visible=true) %}{{ money(item.summary.total_purchase_cost) }}{% endcall %}
+        {% call metric('Cumulative P&L', visible=true) %}{{ money(item.summary.total_realized_earnings, tone='sign', signed=true) }}{% endcall %}
+        {% call metric('Return', visible=true) %}{{ percent(item.summary.purchase_cost_return) }}{% endcall %}
+    </section>
+    <section class="asset-history" data-history>
+        {% set symbol_dividends = dividends_by_symbol.get((item.portfolio.id, item.symbol), []) %}
+        {{ history_heading('Entry History', item.transactions or symbol_dividends, item.portfolio, item.symbol) }}
+        {{ entries(item, symbol_dividends) }}
+    </section>
+    {% elif unavailable_portfolio %}
+        {% call empty_state('filter', 'Portfolio Unavailable',
+            'This portfolio may have been renamed or removed. Choose another portfolio or view all assets.') %}
+            <a class="btn btn-primary" href="{{ url_for('transactions.transaction_list') }}">View All Assets</a>
+        {% endcall %}
+    {% else %}
+    {% if holdings %}
+    <section class="asset-banner surface-engraved" aria-label="Holdings Summary">
+        {% call metric('Cost Basis', visible=true) %}{{ money(asset_totals.position_cost_basis) }}{% endcall %}
+        {% call metric('Realized P&L', visible=true) %}{{ money(asset_totals.realized_trading_pnl, tone='sign', signed=true) }}{% endcall %}
+        {% call metric('Dividends', visible=true) %}{{ money(asset_totals.dividend_income, tone='income', signed=true) }}{% endcall %}
+    </section>
+    {% endif %}
+    <div class="holdings-heading">
+        <h2>Holdings</h2>
+        <!-- Asset search -->
+        <div class="search-field">
+            {{ icon('search') }}
+            <label class="visually-hidden" for="symbolSearch">Search Asset</label>
+            <input type="text" class="form-control" id="symbolSearch"
+                   placeholder="Search Asset…" autocomplete="off">
+        </div>
+    </div>
         {% if holdings|length > 0 %}
         <section class="disclosure enter" aria-label="Asset List" data-summary-list="assets">
-            {{ summary_header('assets', 'Asset', ['Entries', 'Purchase Cost', 'Quantity', 'Avg. Cost', 'Cumulative P&L', 'Return', 'Dividends']) }}
+            {{ summary_header('assets', 'Asset', ['Quantity', 'Avg. Cost', 'Cost Basis', 'Dividends', 'Cumulative P&L', 'Return']) }}
             <div class="summary-list__body-scroll" data-summary-body tabindex="0"
                  role="region" aria-label="Asset summaries" aria-describedby="assets-scroll-help">
             <div class="summary-list__track summary-list__items" role="list">
@@ -84,38 +236,33 @@
             {% set symbol_key = (item.portfolio.id, item.symbol) %}
             {% set symbol_dividends = dividends_by_symbol.get(symbol_key, []) %}
             {% set symbol_dividend_total = dividend_totals.get(symbol_key, 0) %}
-            {% set show_dividend_rows = symbol_dividends|length > 0 %}
-            {% set panel_id = 'transactions-' ~ item.html_group_id %}
             <article class="disclosure__item symbol-card surface-card" data-symbol="{{ item.symbol }}" role="listitem">
 
                 <div class="disclosure__head">
-                    <button type="button" class="disclosure__toggle"
-                            aria-expanded="false" aria-controls="{{ panel_id }}"
-                            data-disclosure="{{ item.html_group_id }}"
-                            data-command="{{ item.symbol }} · {{ item.portfolio.name }}"
-                            data-command-group="Assets"
-                            data-command-icon="package">
-                        {{ icon('chevron-right', class='disclosure__chevron') }}
-
-                        <span class="disclosure__identity">
-                            <span class="disclosure__name" title="{{ item.symbol }}">{{ item.symbol }}</span>
-                            <span class="badge badge--secondary" title="{{ item.portfolio.name }}">{{ item.portfolio.name }}</span>
+                    <a class="asset-link"
+                       href="{{ url_for('transactions.transaction_list', portfolio=selected_portfolio or none, asset=item.html_group_id) }}"
+                       data-command="{{ item.symbol }} · {{ item.portfolio.name }}"
+                       data-command-group="Assets" data-command-icon="package">
+                        <span class="asset-identity">
+                            {{ icon('package') }}
+                            <span class="disclosure__identity">
+                                <span class="disclosure__name" title="{{ item.symbol }}">{{ item.symbol }}</span>
+                                <span class="badge badge--secondary" title="{{ item.portfolio.name }}">{{ item.portfolio.name }}</span>
+                            </span>
+                            <span class="visually-hidden">Entry History</span>
                         </span>
-
-
                         <span class="disclosure__metrics">
-                            {% call metric('Entries') %}{{ item.summary.transaction_count + symbol_dividends|length }}{% endcall %}
-                            {% call metric('Purchase Cost') %}{{ money(item.summary.total_purchase_cost) }}{% endcall %}
-                            {% call metric('Quantity') %}{{ quantity(item.summary.total_quantity_held) }}{% endcall %}
-                            {% call metric('Avg. Cost') %}{{ money(item.summary.average_unit_cost, decimals=item.average_unit_cost_decimal_places) }}{% endcall %}
-                            {% call metric('Cumulative P&L') %}{{ money(item.summary.total_realized_earnings, tone='sign', signed=true) }}{% endcall %}
-                            {% call metric('Return') %}{{ percent(item.summary.purchase_cost_return) }}{% endcall %}
-                            {% call metric('Dividends') %}{{ money(symbol_dividend_total, tone='income', signed=true) }}{% endcall %}
+                            {% call metric('Quantity', visible=true) %}{{ quantity(item.summary.total_quantity_held) }}{% endcall %}
+                            {% call metric('Avg. Cost', visible=true) %}{{ money(item.summary.average_unit_cost, decimals=item.average_unit_cost_decimal_places) }}{% endcall %}
+                            {% call metric('Cost Basis', visible=true) %}{{ money(item.summary.position_cost_basis) }}{% endcall %}
+                            {% call metric('Dividends', visible=true) %}{{ money(symbol_dividend_total, tone='income', signed=true) }}{% endcall %}
+                            {% call metric('Cumulative P&L', visible=true) %}{{ money(item.summary.total_realized_earnings, tone='sign', signed=true) }}{% endcall %}
+                            {% call metric('Return', visible=true) %}{{ percent(item.summary.purchase_cost_return) }}{% endcall %}
                         </span>
-                </button>
+                    </a>
 
                     <div class="disclosure__actions row-actions">
-                        {% call action_menu('Actions for ' ~ item.symbol ~ ' in ' ~ item.portfolio.name) %}
+                        {% call action_menu('Actions for ' ~ item.symbol ~ ' in ' ~ item.portfolio.name, item.symbol, item.portfolio.name) %}
                         <li>
                             <button type="button" class="dropdown-item js-add-transaction-btn"
                                 data-portfolio-id="{{ item.portfolio.id }}"
@@ -148,111 +295,12 @@
                         {% endcall %}
                     </div>
                 </div>
-
-                <div class="disclosure__panel" id="{{ panel_id }}" hidden>
-                    {% if item.transactions|length > 0 or show_dividend_rows %}
-                    <div class="table-responsive">
-                        <table class="table records-table">
-                            <caption class="visually-hidden">Asset Entries for {{ item.symbol }} in {{ item.portfolio.name }}</caption>
-                            <thead>
-                                <tr>
-                                    <th scope="col" class="records-cell">Date</th>
-                                    <th scope="col" class="records-cell">Type</th>
-                                    <th scope="col" class="records-cell records-cell--number">Price</th>
-                                    <th scope="col" class="records-cell records-cell--number">Quantity</th>
-                                    <th scope="col" class="records-cell records-cell--number">Fee</th>
-                                    <th scope="col" class="records-cell records-cell--number">Total Amount</th>
-                                    <th scope="col" class="records-cell records-cell--number">Realized P&amp;L</th>
-                                    <th scope="col" class="records-cell records-cell--number" aria-label="Return" title="Return">Return</th>
-                                    <th scope="col" class="records-cell">Notes</th>
-                                    <th scope="col" class="records-cell records-cell--actions">Actions</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                {% for transaction in item.transactions|reverse %}
-                                <tr>
-                                    <td class="records-cell"><small>{{ transaction.date_short }}</small></td>
-                                    <td class="records-cell">
-                                        {{ record_type(transaction.transaction_type) }}
-                                    </td>
-                                    <td class="records-cell records-cell--number">{{ money(transaction.price, decimals=item.price_decimal_places) }}</td>
-                                    <td class="records-cell records-cell--number">{{ quantity(transaction.quantity) }}</td>
-                                    <td class="records-cell records-cell--number"><span class="num num--flat" title="{{ transaction.fees|fmt_decimal }}">{{ transaction.fees|fmt_display_decimal }}</span></td>
-                                    {% set financial = item.transaction_projections[transaction.id] %}
-                                    <td class="records-cell records-cell--number">{{ money(financial.transaction_amount) }}</td>
-                                    {% if transaction.transaction_type == 'Sell' %}
-                                        <td class="records-cell records-cell--number">
-                                            {{ money(financial.realized_trading_pnl, tone='sign', signed=true) }}
-                                        </td>
-                                        <td class="records-cell records-cell--number">
-                                            {{ percent(financial.realized_trading_return) }}
-                                        </td>
-                                    {% else %}
-                                        <td class="records-cell records-cell--number"><span class="num num--flat">—</span></td>
-                                        <td class="records-cell records-cell--number"><span class="num num--flat">—</span></td>
-                                    {% endif %}
-                                    {{ record_note_cell(transaction.notes) }}
-                                    <td class="records-cell records-cell--actions">
-                                        {{ record_actions(transaction.transaction_type ~ ' entry for ' ~ item.symbol ~ ' on ' ~ transaction.date_short,
-                                            {'data-tx': {
-                                                'id': transaction.id,
-                                                'portfolioId': transaction.portfolio_id,
-                                                'type': transaction.transaction_type,
-                                                'symbol': transaction.symbol or '',
-                                                'price': transaction.price|decimal_text,
-                                                'quantity': transaction.quantity|decimal_text,
-                                                'fees': transaction.fees|decimal_text,
-                                                'notes': transaction.notes or '',
-                                                'dateShort': transaction.date_short
-                                            }|tojson|forceescape},
-                                            {'data-tx-id': transaction.id}, 'js-edit-transaction-btn', 'js-delete-transaction-btn') }}
-                                    </td>
-                                </tr>
-                                {% endfor %}
-                                {% if show_dividend_rows %}
-                                {% for div in symbol_dividends|reverse %}
-                                <tr>
-                                    <td class="records-cell"><small>{{ div.date_short }}</small></td>
-                                    <td class="records-cell">
-                                        {{ record_type('Dividends') }}
-                                    </td>
-                                    <td class="records-cell records-cell--number"><span class="num num--flat">—</span></td>
-                                    <td class="records-cell records-cell--number"><span class="num num--flat">—</span></td>
-                                    <td class="records-cell records-cell--number"><span class="num num--flat">—</span></td>
-                                    <td class="records-cell records-cell--number">{{ money(div.amount, tone='income') }}</td>
-                                    <td class="records-cell records-cell--number"><span class="num num--flat">—</span></td>
-                                    <td class="records-cell records-cell--number"><span class="num num--flat">—</span></td>
-                                    {{ record_note_cell(div.notes) }}
-                                    <td class="records-cell records-cell--actions">
-                                        {{ record_actions('dividend income entry for ' ~ item.symbol ~ ' on ' ~ div.date_short,
-                                            {'data-div': {
-                                                'id': div.id, 'portfolioId': div.portfolio_id, 'amount': div.amount|decimal_text,
-                                                'dateShort': div.date_short, 'notes': div.notes or ''
-                                            }|tojson|forceescape},
-                                            {'data-div-id': div.id}, 'js-edit-dividend-btn', 'js-delete-dividend-btn') }}
-                                    </td>
-                                </tr>
-                                {% endfor %}
-                                {% endif %}
-                            </tbody>
-                        </table>
-                    </div>
-                    {% else %}
-                    <p class="inline-empty">
-                        <button type="button" class="btn btn-secondary btn-sm js-add-transaction-btn"
-                                data-portfolio-id="{{ item.portfolio.id }}"
-                                data-portfolio="{{ item.portfolio.name|e }}"
-                                data-symbol="{{ item.symbol|e }}">
-                            {{ icon('plus') }} Add Entry
-                        </button>
-                    </p>
-                    {% endif %}
-                </div>
             </article>
             {% endfor %}
             </div>
             </div>
         </section>
+        <p class="inline-empty" id="asset-no-results" role="status" hidden>No Matching Assets</p>
 
         {% else %}
         {% call empty_state('square-plus', 'No Assets Yet',
@@ -267,7 +315,7 @@
             {% endif %}
         {% endcall %}
         {% endif %}
-
+    {% endif %}
 </div>
 
 <!-- Add Asset Modal -->
@@ -321,7 +369,7 @@
 </div>
 
 <!-- Add Asset Entry Modal -->
-<div class="modal fade" id="addTransactionModal" tabindex="-1" aria-labelledby="add_tx_modal_title">
+<div class="modal fade asset-dialog trade-dialog" id="addTransactionModal" aria-describedby="trade-context" tabindex="-1" aria-labelledby="add_tx_modal_title">
     <div class="modal-dialog modal-dialog-scrollable">
         <div class="modal-content">
             <form method="POST" action="{{ url_for('transactions.transaction_add') }}" autocomplete="off" novalidate>
@@ -329,7 +377,10 @@
                 <input type="hidden" name="mutation_token" value="{{ mutation_token() }}">
                 <input type="hidden" name="user_timezone" value="">
                 <div class="modal-header">
-                    <h5 class="modal-title" id="add_tx_modal_title">Add Asset Entry</h5>
+                    <div>
+                        <h5 class="modal-title" id="add_tx_modal_title">Add Asset Entry</h5>
+                        <p class="asset-context" id="trade-context" hidden></p>
+                    </div>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close">{{ icon('x') }}</button>
                 </div>
                 <div class="modal-body">
@@ -381,59 +432,47 @@
 
                     <!-- Buy/Sell fields -->
                     <div id="add_buysell_fields">
-                        <div class="row g-2">
-                            <div class="col-6">
-                                <div class="mb-3">
-                                    <label for="price" class="form-label">Price (Per Unit)</label>
-                                    <input type="text" inputmode="decimal" data-numeric="decimal" class="form-control {% if _tx_add_errs.get('price') %}is-invalid{% endif %}" id="price" name="price"
-                                        placeholder="0.0000" {{ field_attrs('price', _tx_add_errs.get('price')) }} required value="{{ _tx_add_vals.get('price', '') }}">
-                                    {{ field_error('price', _tx_add_errs.get('price')) }}
-                                </div>
+                        <div class="mb-3">
+                            <label for="quantity" class="form-label">Quantity</label>
+                            <div class="position-relative">
+                                <input type="text" inputmode="decimal" data-numeric="decimal" class="form-control {% if _tx_add_errs.get('quantity') %}is-invalid{% endif %} pe-5" id="quantity" name="quantity"
+                                    placeholder="0.0000" {{ field_attrs('quantity', _tx_add_errs.get('quantity')) }} required value="{{ _tx_add_vals.get('quantity', '') }}">
+                                <span id="add_sell_max_row" class="d-none sell-max-inline">
+                                    <button type="button" class="btn btn-link btn-sm sell-max-btn" id="add_sell_max_btn">Max</button>
+                                </span>
                             </div>
-                            <div class="col-6">
-                                <div class="mb-3">
-                                    <label for="quantity" class="form-label">Quantity</label>
-                                    <div class="position-relative">
-                                        <input type="text" inputmode="decimal" data-numeric="decimal" class="form-control {% if _tx_add_errs.get('quantity') %}is-invalid{% endif %} pe-5" id="quantity" name="quantity"
-                                            placeholder="0.0000" {{ field_attrs('quantity', _tx_add_errs.get('quantity')) }} required value="{{ _tx_add_vals.get('quantity', '') }}">
-                                        <span id="add_sell_max_row" class="d-none sell-max-inline">
-                                            <button type="button" class="btn btn-link btn-sm sell-max-btn" id="add_sell_max_btn">Max</button>
-                                        </span>
-                                    </div>
-                                    {{ field_error('quantity', _tx_add_errs.get('quantity')) }}
-                                </div>
-                            </div>
+                            {{ field_error('quantity', _tx_add_errs.get('quantity')) }}
                         </div>
-
-                        <div class="row g-2">
-                            <div class="col-6">
-                                <div class="mb-3">
-                                    <label for="fees" class="form-label">Fee (Optional)</label>
-                                    <input type="text" inputmode="decimal" data-numeric="decimal" autocomplete="off" class="form-control {% if _tx_add_errs.get('fees') %}is-invalid{% endif %}" id="fees" name="fees"
-                                        placeholder="0.00" {{ field_attrs('fees', _tx_add_errs.get('fees')) }} value="{{ _tx_add_vals.get('fees', '') }}">
-                                    {{ field_error('fees', _tx_add_errs.get('fees')) }}
-                                    <div id="transaction_amount_preview" class="tx-preview" aria-live="polite"><span class="tx-preview__label">Purchase Cost:</span><span class="tx-preview__value">—</span></div>
-                                </div>
-                            </div>
-                            <div class="col-6">
-                                <div class="mb-3">
-                                    <label for="add_tx_date" class="form-label">Date</label>
-                                    <input type="text" class="form-control {% if _tx_add_errs.get('date') %}is-invalid{% endif %}" id="add_tx_date" name="date" placeholder="YYYY-MM-DD" data-datepicker="flatpickr" {{ field_attrs('add_tx_date', _tx_add_errs.get('date')) }} required value="{{ _tx_add_vals.get('date', '') }}">
-                                    {{ field_error('add_tx_date', _tx_add_errs.get('date')) }}
-                                </div>
-                            </div>
+                        <div class="mb-3">
+                            <label for="price" class="form-label">Price (Per Unit)</label>
+                            <input type="text" inputmode="decimal" data-numeric="decimal" class="form-control {% if _tx_add_errs.get('price') %}is-invalid{% endif %}" id="price" name="price"
+                                placeholder="0.0000" {{ field_attrs('price', _tx_add_errs.get('price')) }} required value="{{ _tx_add_vals.get('price', '') }}">
+                            {{ field_error('price', _tx_add_errs.get('price')) }}
+                        </div>
+                        <div class="mb-3">
+                            <label for="fees" class="form-label">Fee (Optional)</label>
+                            <input type="text" inputmode="decimal" data-numeric="decimal" autocomplete="off" class="form-control {% if _tx_add_errs.get('fees') %}is-invalid{% endif %}" id="fees" name="fees"
+                                placeholder="0.00" {{ field_attrs('fees', _tx_add_errs.get('fees')) }} value="{{ _tx_add_vals.get('fees', '') }}">
+                            {{ field_error('fees', _tx_add_errs.get('fees')) }}
+                        </div>
+                        <div class="mb-3">
+                            <label for="add_tx_date" class="form-label">Date</label>
+                            <input type="text" class="form-control {% if _tx_add_errs.get('date') %}is-invalid{% endif %}" id="add_tx_date" name="date" placeholder="YYYY-MM-DD" data-datepicker="flatpickr" {{ field_attrs('add_tx_date', _tx_add_errs.get('date')) }} required value="{{ _tx_add_vals.get('date', '') }}">
+                            {{ field_error('add_tx_date', _tx_add_errs.get('date')) }}
                         </div>
                     </div>
 
-                    <div class="mb-3">
+                    <div class="mb-3 trade-notes">
                         <label for="notes" class="form-label">Notes (Optional)</label>
                         <textarea class="form-control js-notes-input" id="notes" name="notes" rows="2" maxlength="300" {{ field_attrs('notes', _tx_add_errs.get('notes')) }}>{{ _tx_add_vals.get('notes', '') }}</textarea>
                         <small class="notes-counter">0 / 300</small>
                         {{ field_error('notes', _tx_add_errs.get('notes')) }}
                     </div>
+                    <div id="transaction_amount_preview" class="tx-preview" aria-live="polite"><span class="tx-preview__label">Purchase Cost:</span><span class="tx-preview__value">—</span></div>
                 </div>
 
                 <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
                     <button type="submit" class="btn btn-primary" id="add_tx_submit_btn">Record Entry</button>
                 </div>
             </form>
@@ -541,40 +580,6 @@
     </div>
 </div>
 
-<!-- Remove Asset Entry Modal -->
-<div class="modal fade" id="deleteTransactionModal" tabindex="-1"
-     aria-labelledby="deleteTransactionModalTitle" aria-describedby="deleteTransactionDescription">
-    <div class="modal-dialog">
-        <div class="modal-content">
-            <form method="POST" id="deleteTransactionForm" novalidate>
-                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                <input type="hidden" name="mutation_token" value="{{ mutation_token() }}">
-                <div class="modal-header">
-                    <h5 class="modal-title" id="deleteTransactionModalTitle">
-                        {{ icon('trash', class='modal-title-icon') }}
-                        Remove Asset Entry
-                    </h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close">{{ icon('x') }}</button>
-                </div>
-                <div class="modal-body">
-                    {{ form_error() }}
-                    <p id="deleteTransactionDescription">{{ MESSAGES['CONFIRM_REMOVE_TRANSACTION'] }}</p>
-                    <div class="alert alert-warning">
-                        {{ icon('alert-triangle') }}
-                        This will recalculate average unit costs for this asset.
-                    </div>
-                </div>
-                <div class="modal-footer">
-                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
-                    <button type="submit" class="btn btn-danger">
-                        {{ icon('trash') }}Remove
-                    </button>
-                </div>
-            </form>
-        </div>
-    </div>
-</div>
-
 <!-- Remove Asset Modal -->
 <div class="modal fade" id="deleteSymbolModal" tabindex="-1"
      aria-labelledby="deleteSymbolModalTitle" aria-describedby="deleteSymbolDescription">
@@ -611,8 +616,8 @@
     </div>
 </div>
 
-<!-- Add Dividends Modal (standalone — opened from the $ button on each asset row) -->
-<div class="modal fade" id="addDividendModal" tabindex="-1" aria-labelledby="addDividendModalTitle">
+<!-- Add Dividends Modal (standalone — opened from the asset menu or history) -->
+<div class="modal fade asset-dialog dividend-dialog" id="addDividendModal" aria-describedby="dividend-context" tabindex="-1" aria-labelledby="addDividendModalTitle">
     <div class="modal-dialog">
         <div class="modal-content">
             <form method="POST" action="{{ url_for('transactions.dividend_add') }}" autocomplete="off" novalidate>
@@ -622,7 +627,10 @@
                 <input type="hidden" name="portfolio_id" id="add_div_portfolio_id" value="{{ _div_add_vals.get('portfolio_id', '') }}">
                 <input type="hidden" name="div_symbol" id="add_div_symbol" value="{{ _div_add_vals.get('div_symbol', '') }}">
                 <div class="modal-header">
-                    <h5 class="modal-title" id="addDividendModalTitle">Add Dividends</h5>
+                    <div>
+                        <h5 class="modal-title" id="addDividendModalTitle">Record Dividends</h5>
+                        <p class="asset-context" id="dividend-context" hidden></p>
+                    </div>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close">{{ icon('x') }}</button>
                 </div>
                 <div class="modal-body">
@@ -658,6 +666,7 @@
                     </div>
                 </div>
                 <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
                     <button type="submit" class="btn btn-primary" id="add_div_submit_btn">Record Dividends</button>
                 </div>
             </form>
@@ -717,39 +726,11 @@
     </div>
 </div>
 
-<!-- Remove Dividends Modal -->
-<div class="modal fade" id="deleteDividendModal" tabindex="-1"
-     aria-labelledby="deleteDividendModalTitle" aria-describedby="deleteDividendDescription">
-    <div class="modal-dialog">
-        <div class="modal-content">
-            <form method="POST" id="deleteDividendForm" novalidate>
-                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                <input type="hidden" name="mutation_token" value="{{ mutation_token() }}">
-                <div class="modal-header">
-                    <h5 class="modal-title" id="deleteDividendModalTitle">
-                        {{ icon('trash', class='modal-title-icon') }}
-                        Remove Dividends
-                    </h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close">{{ icon('x') }}</button>
-                </div>
-                <div class="modal-body">
-                    {{ form_error() }}
-                    <p id="deleteDividendDescription">{{ MESSAGES['CONFIRM_REMOVE_DIVIDEND'] }}</p>
-                </div>
-                <div class="modal-footer">
-                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
-                    <button type="submit" class="btn btn-danger">
-                        {{ icon('trash') }}Remove
-                    </button>
-                </div>
-            </form>
-        </div>
-    </div>
-</div>
-
+{% include 'partials/remove_entries_modal.html' %}
 {% endblock %}
 
 {% block extra_js %}
+<script src="{{ url_for('static', filename='js/history_selection.js', v=ASSET_VERSION) }}"></script>
 <script src="{{ url_for('static', filename='js/summary_lists.js', v=ASSET_VERSION) }}"></script>
 <script src="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/flatpickr.min.js"
         integrity="sha384-5JqMv4L/Xa0hfvtF06qboNdhvuYXUku9ZrhZh3bSk8VXF0A/RuSLHpLsSV9Zqhl6"
@@ -836,10 +817,6 @@ function openAddSymbolModal() {
                 if (modalEl) window.OnePortfolioDialogs.show(modalEl);
             }
 
-            if (which === 'deleteTransactionModal' && payload && payload.tx_id) {
-                deleteTransaction(payload.tx_id);
-            }
-
             if (which === 'deleteSymbolModal') {
                 const portfolioId = payload && payload.portfolio_id ? payload.portfolio_id : '';
                 const symbol = payload && payload.symbol ? payload.symbol : '';
@@ -881,20 +858,60 @@ function openAddSymbolModal() {
         }
     });
 })();
-// Search filters all rendered assets without limiting the visible matches.
-(function setupAssetSearch() {
-    var search = document.getElementById('symbolSearch');
-    if (!search) return;
-    var cards = Array.from(document.querySelectorAll('.symbol-card'));
-
-    function filter() {
-        search.value = search.value.toUpperCase();
-        var query = search.value.trim();
-        cards.forEach(function(card) {
-            card.hidden = !card.dataset.symbol.toUpperCase().includes(query);
+// Both entry forms use the same owner-scoped portfolio choices.
+(function setupEntryContext() {
+    const portfolios = document.getElementById('portfolio_id');
+    function bindContext(modal, context, portfolio, symbol) {
+        document.getElementById(modal).addEventListener('show.bs.modal', function() {
+            const output = document.getElementById(context);
+            const ticker = document.getElementById(symbol).value;
+            const id = document.getElementById(portfolio).value;
+            const option = Array.from(portfolios.options).find(choice => choice.value === id);
+            output.hidden = !ticker || !id || !option;
+            output.textContent = output.hidden ? '' : ticker + ' \u00b7 ' + option.textContent;
         });
     }
+    bindContext('addTransactionModal', 'trade-context', 'portfolio_id', 'symbol');
+    bindContext('addDividendModal', 'dividend-context', 'add_div_portfolio_id', 'add_div_symbol');
+    document.getElementById('transaction_type').addEventListener('change', function() {
+        document.getElementById('add_tx_submit_btn').textContent =
+            this.value === 'Sell' ? 'Record Sell' : this.value === 'Buy' ? 'Record Buy' : 'Record Entry';
+    });
+}());
 
+// Keep the list search in the URL fragment, scoped to this navigation.
+// It survives Back, reload and the history breadcrumb without a server query.
+(function setupAssetSearch() {
+    const search = document.getElementById('symbolSearch');
+    const saved = new URLSearchParams(location.hash.slice(1)).get('search');
+    if (!search) {
+        if (saved) {
+            document.querySelectorAll('.asset-path a').forEach(link => {
+                link.hash = new URLSearchParams({search: saved}).toString();
+            });
+        }
+        return;
+    }
+
+    const cards = Array.from(document.querySelectorAll('.symbol-card'));
+    const empty = document.getElementById('asset-no-results');
+    function filter() {
+        search.value = search.value.toUpperCase();
+        const query = search.value.trim();
+        const fragment = query ? new URLSearchParams({search: query}).toString() : '';
+        cards.forEach(card => {
+            card.hidden = !card.dataset.symbol.toUpperCase().includes(query);
+            card.querySelector('.asset-link').hash = fragment;
+        });
+        if (empty) empty.hidden = cards.some(card => !card.hidden);
+        if (fragment || location.hash.startsWith('#search=')) {
+            const url = new URL(location.href);
+            url.hash = fragment;
+            if (url.href !== location.href) history.replaceState(history.state, '', url);
+        }
+    }
+
+    if (saved) search.value = saved;
     search.addEventListener('input', filter);
     filter();
 }());
@@ -944,7 +961,7 @@ function openAddTransactionModal(portfolioId, portfolioName, symbol, forcedType)
     } else {
         if (typeSelect) typeSelect.value = 'Buy';
         if (typeGroup) typeGroup.classList.remove('d-none');
-        if (titleEl) titleEl.textContent = 'Add Asset Entry';
+        if (titleEl) titleEl.textContent = portfolioId && symbol ? 'Asset Entry' : 'Add Asset Entry';
         if (submitBtn) submitBtn.textContent = 'Record Entry';
     }
 
@@ -991,18 +1008,6 @@ function editTransaction(id, portfolioId, type, symbol, price, quantity, fees, n
 
     window.OnePortfolioDialogs.show(document.getElementById('editTransactionModal'));
 }
-
-// Submit handling for #deleteTransactionForm is wired by ModalAjaxHandler
-// (main.js) so the error banner renders identically to every other
-// delete modal in the app — alert-danger banner with the warning icon,
-// injected at the top of .modal-body. This wrapper just sets the form
-// action for the row the user clicked and shows the modal.
-window.deleteTransaction = function(id) {
-    window.OnePortfolioForms.prepare('deleteTransactionModal');
-    var form = document.getElementById('deleteTransactionForm');
-    form.action = '/transactions/delete/' + id;
-    window.OnePortfolioDialogs.show(document.getElementById('deleteTransactionModal'));
-};
 
 // Submit handling for #deleteSymbolForm is wired by ModalAjaxHandler
 // (main.js). This wrapper just primes the hidden inputs + warning copy
@@ -1164,41 +1169,23 @@ window.openDeleteSymbolModal = function(portfolioId, portfolioName, symbol, txCo
     });
 })();
 
-// Ensure header action buttons don't trigger row expand/collapse.
+document.addEventListener('history:edit', event => {
+    const { tx, div } = event.target.dataset;
+    if (tx) {
+        const row = JSON.parse(tx);
+        editTransaction(row.id, row.portfolioId, row.type, row.symbol, row.price, row.quantity, row.fees, row.notes, row.dateShort);
+    } else if (div) {
+        const row = JSON.parse(div);
+        openEditDividendModal(row.id, row.amount, row.dateShort, row.notes);
+    }
+});
+
+// Ensure header action buttons let Bootstrap close the menu after a selection.
 (function wireHeaderActionButtons() {
     document.addEventListener('click', function(ev) {
-        const editBtn = ev.target && ev.target.closest ? ev.target.closest('.js-edit-transaction-btn') : null;
-        if (editBtn) {
-            ev.preventDefault();
-            ev.stopPropagation();
-            if (ev.stopImmediatePropagation) ev.stopImmediatePropagation();
-
-            try {
-                const payload = editBtn.getAttribute('data-tx') || '{}';
-                const tx = JSON.parse(payload);
-                editTransaction(tx.id, tx.portfolioId, tx.type, tx.symbol, tx.price, tx.quantity, tx.fees, tx.notes, tx.dateShort);
-            } catch (e) {
-                // Fallback: do nothing (keeps page functional)
-            }
-            return;
-        }
-
-        const delTxBtn = ev.target && ev.target.closest ? ev.target.closest('.js-delete-transaction-btn') : null;
-        if (delTxBtn) {
-            ev.preventDefault();
-            ev.stopPropagation();
-            if (ev.stopImmediatePropagation) ev.stopImmediatePropagation();
-
-            const id = parseInt(delTxBtn.getAttribute('data-tx-id') || '0', 10);
-            if (id) deleteTransaction(id);
-            return;
-        }
-
         const addBtn = ev.target && ev.target.closest ? ev.target.closest('.js-add-transaction-btn') : null;
         if (addBtn) {
             ev.preventDefault();
-            ev.stopPropagation();
-            if (ev.stopImmediatePropagation) ev.stopImmediatePropagation();
 
             const portfolioId = parseInt(addBtn.getAttribute('data-portfolio-id') || '0', 10) || null;
             const portfolioName = addBtn.getAttribute('data-portfolio') || '';
@@ -1210,8 +1197,6 @@ window.openDeleteSymbolModal = function(portfolioId, portfolioName, symbol, txCo
         const delBtn = ev.target && ev.target.closest ? ev.target.closest('.js-delete-symbol-btn') : null;
         if (delBtn) {
             ev.preventDefault();
-            ev.stopPropagation();
-            if (ev.stopImmediatePropagation) ev.stopImmediatePropagation();
 
             const portfolioId = parseInt(delBtn.getAttribute('data-portfolio-id') || '0', 10) || null;
             const portfolioName = delBtn.getAttribute('data-portfolio') || '';
@@ -1225,43 +1210,16 @@ window.openDeleteSymbolModal = function(portfolioId, portfolioName, symbol, txCo
         const addDivBtn = ev.target && ev.target.closest ? ev.target.closest('.js-add-dividend-btn') : null;
         if (addDivBtn) {
             ev.preventDefault();
-            ev.stopPropagation();
-            if (ev.stopImmediatePropagation) ev.stopImmediatePropagation();
 
             const portfolioId = parseInt(addDivBtn.getAttribute('data-portfolio-id') || '0', 10) || null;
             const symbol = addDivBtn.getAttribute('data-symbol') || '';
             openStandaloneDividendModal(portfolioId, symbol);
         }
-
-        // Edit dividend button
-        const editDivBtn = ev.target && ev.target.closest ? ev.target.closest('.js-edit-dividend-btn') : null;
-        if (editDivBtn) {
-            ev.preventDefault();
-            ev.stopPropagation();
-            if (ev.stopImmediatePropagation) ev.stopImmediatePropagation();
-
-            try {
-                const payload = editDivBtn.getAttribute('data-div') || '{}';
-                const div = JSON.parse(payload);
-                openEditDividendModal(div.id, div.amount, div.dateShort, div.notes);
-            } catch (e) { /* noop */ }
-        }
-
-        // Delete dividend button
-        const delDivBtn = ev.target && ev.target.closest ? ev.target.closest('.js-delete-dividend-btn') : null;
-        if (delDivBtn) {
-            ev.preventDefault();
-            ev.stopPropagation();
-            if (ev.stopImmediatePropagation) ev.stopImmediatePropagation();
-
-            const divId = parseInt(delDivBtn.getAttribute('data-div-id') || '0', 10);
-            if (divId) deleteDividend(divId);
-        }
-    }, true);
+    });
 })();
 
 // -----------------------------------------------------------------------
-// Standalone Add Dividends Modal (opened from the $ button on asset rows)
+// Standalone Add Dividends Modal (opened from the asset menu or history)
 // -----------------------------------------------------------------------
 function openStandaloneDividendModal(portfolioId, symbol) {
     window.OnePortfolioForms.prepare('addDividendModal');
@@ -1311,15 +1269,5 @@ function openEditDividendModal(id, amount, dateShort, notes) {
 // stopImmediatePropagation() on invalid input. The same shared controller
 // resets inline/general feedback on hidden.bs.modal.
 
-// Submit handling for #deleteDividendForm is wired by ModalAjaxHandler
-// (main.js). This wrapper just sets the form action for the row the
-// user clicked and shows the modal.
-window.deleteDividend = function(id) {
-    window.OnePortfolioForms.prepare('deleteDividendModal');
-    var form = document.getElementById('deleteDividendForm');
-    if (!form) return;
-    form.action = '/transactions/dividends/delete/' + id;
-    window.OnePortfolioDialogs.show(document.getElementById('deleteDividendModal'));
-};
 </script>
 {% endblock %}

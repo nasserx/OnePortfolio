@@ -197,10 +197,8 @@ window.OnePortfolioDialogs.show(modal, pageAction); flush();
 eq(overlays.blocked(), false); eq((modal.listeners['hidden.bs.modal'] || []).length, 0);
 modal.removeEventListener('show.bs.modal', cancelShow);
 
-// Returning from a pointer-opened record dialog must keep focus without
-// pinning its actions. Keyboard-opened dialogs retain the normal focus cue.
-const recordRow = add(content, 'tr');
-const recordGroup = add(recordRow, 'div', {class: 'record-actions'});
+// Pointer and keyboard users both return to the shared toolbar.
+const recordGroup = add(content, 'div', {class: 'history-actions'});
 const recordButton = add(recordGroup, 'button');
 recordButton.addEventListener('click', () => window.OnePortfolioDialogs.show(modal));
 function returnToRecord(detail) {
@@ -210,17 +208,7 @@ function returnToRecord(detail) {
     eq(document.activeElement, recordButton);
 }
 returnToRecord(1);
-eq(recordGroup.getAttribute('data-dialog-return'), 'idle');
-recordRow.emit('pointermove');
-eq(recordGroup.getAttribute('data-dialog-return'), 'hover');
-recordButton.emit('keydown', {key: 'Tab'});
-eq(recordGroup.getAttribute('data-dialog-return'), null);
-returnToRecord(1);
-recordButton.emit('blur');
-recordRow.emit('pointermove');
-eq(recordGroup.getAttribute('data-dialog-return'), null);
 returnToRecord(0);
-eq(recordGroup.getAttribute('data-dialog-return'), null);
 
 let activations = 0; pageAction.addEventListener('click', () => { activations++; });
 palette.open(openNav); input.value = 'create'; input.emit('input');
@@ -229,9 +217,9 @@ input.emit('keydown', {key: 'Enter'}); flush(); eq(activations, 1); eq(document.
 palette.open(openNav); input.value = 'overview'; input.emit('input'); input.emit('keydown', {key: 'Enter'});
 eq(window.location.href, '/'); eq(paletteRoot.hidden, true);
 
-const actionMenu = add(content, 'div', {class: 'action-menu'});
-const trigger = add(actionMenu, 'button', {class: 'action-menu__trigger'});
-const menu = add(actionMenu, 'ul', {class: 'action-menu__menu'});
+const actionMenu = add(content, 'div', {class: 'dropdown action-menu'});
+const trigger = add(actionMenu, 'button', {class: 'action-menu__trigger', 'data-bs-toggle': 'dropdown'});
+const menu = add(actionMenu, 'ul', {class: 'dropdown-menu action-menu__menu'});
 const item = text => { const li = add(menu, 'li'); const button = add(li, 'button', {class: 'dropdown-item'}); button.textContent = text; return button; };
 const rename = item('Rename'); const remove = item('Remove'); const deposit = item('Deposit');
 const disabled = item('Disabled'); disabled.disabled = true;
@@ -241,7 +229,10 @@ eq(trigger.listeners.keydown.length, 1); eq(trigger.getAttribute('aria-haspopup'
 eq(trigger.getAttribute('aria-controls'), menu.id); eq(menu.getAttribute('aria-labelledby'), trigger.id);
 eq(menu.getAttribute('role'), 'menu'); eq(rename.getAttribute('role'), 'menuitem'); eq(rename.tabIndex, -1);
 eq(dropdownInstances.get(trigger).config.boundary, 'viewport');
-eq(dropdownInstances.get(trigger).config.popperConfig({}).strategy, 'fixed');
+const positioning = dropdownInstances.get(trigger).config.popperConfig({modifiers: [{name: 'offset'}]});
+eq(positioning.strategy, 'fixed');
+eq(positioning.modifiers[0].name, 'offset');
+eq(positioning.modifiers.find(m => m.name === 'preventOverflow').options.altAxis, true);
 trigger.emit('keydown', {key: 'Enter'}); eq(document.activeElement, rename);
 rename.emit('keydown', {key: 'End'}); eq(document.activeElement, deposit);
 deposit.emit('keydown', {key: 'Home'}); eq(document.activeElement, rename);
@@ -250,6 +241,19 @@ remove.emit('keydown', {key: 'r'}); eq(document.activeElement, rename);
 trigger.emit('hidden.bs.dropdown'); rename.emit('keydown', {key: 'd'}); eq(document.activeElement, deposit);
 for (const key of ['ArrowDown', 'ArrowUp', 'Escape', 'Tab']) eq(deposit.emit('keydown', {key}).defaultPrevented, false);
 trigger.emit('keydown', {key: ' '}); eq(document.activeElement, rename);
+// The portfolio filter shares the menu adapter and starts on the current link.
+const filter = add(content, 'div', {class: 'dropdown'});
+const filterButton = add(filter, 'button', {'data-bs-toggle': 'dropdown'});
+const filterOptions = add(filter, 'ul', {class: 'dropdown-menu'});
+const allLink = add(filterOptions, 'a', {class: 'dropdown-item', href: '/'});
+const currentLink = add(filterOptions, 'a', {class: 'dropdown-item', href: '/?portfolio_id=1', 'aria-current': 'page'});
+new window.TestMain.ActionMenuManager();
+eq(filterButton.getAttribute('aria-controls'), filterOptions.id);
+filterButton.emit('keydown', {key: 'Enter'}); eq(document.activeElement, currentLink);
+currentLink.emit('keydown', {key: 'Home'}); eq(document.activeElement, allLink);
+let clicks = 0;
+allLink.addEventListener('click', () => clicks++);
+allLink.emit('keydown', {key: ' '}); eq(clicks, 1);
 remove.addEventListener('click', () => window.OnePortfolioDialogs.show(modal));
 remove.click(); flush(); window.bootstrap.Modal.getOrCreateInstance(modal).hide(); flush();
 eq(document.activeElement, trigger);
@@ -261,7 +265,8 @@ let calendarOptions;
 window.flatpickr = (element, options) => {
     calendarOptions = options;
     const calendar = add(options.appendTo, 'div', {class: 'flatpickr-calendar'});
-    const instance = {calendarContainer: calendar, isOpen: true, close() { this.isOpen = false; }};
+    const monthsDropdownContainer = add(calendar, 'select');
+    const instance = {calendarContainer: calendar, monthsDropdownContainer, isOpen: true, close() { this.isOpen = false; }};
     options.onReady([], '', instance); element._flatpickr = instance; return instance;
 };
 modalField.value = '2024-01-02'; modalField.setAttribute('data-datepicker', 'flatpickr');
@@ -273,6 +278,15 @@ modal.rect = {top: 0, left: 0}; modal.scrollTop = 40;
 calendarOptions.position(calendar); eq(calendar.calendarContainer.style.top, '174px'); eq(calendar.calendarContainer.style.left, '100px');
 modalField.rect = {top: 650, bottom: 682, left: 950}; calendarOptions.position(calendar);
 eq(calendar.calendarContainer.style.top, '438px'); eq(calendar.calendarContainer.style.left, '780px');
+const month = calendar.monthsDropdownContainer;
+const option = add(month, 'option');
+eq(option.emit('keydown', {key: 'ArrowDown'}).stopped, true);
+eq(option.emit('keydown', {key: 'Enter'}).defaultPrevented, false);
+eq(month.emit('keyup', {key: 'Enter'}).stopped, true);
+const closeMonth = option.emit('keydown', {key: 'Escape'});
+eq(closeMonth.defaultPrevented, false);
+eq(closeMonth.stopped, true);
+eq(calendar.isOpen, true);
 const day = add(calendar.calendarContainer, 'button'); day.focus();
 const escape = day.emit('keydown', {key: 'Escape'});
 eq(escape.defaultPrevented, true); eq(escape.stopped, true); eq(calendar.isOpen, false); eq(document.activeElement, modalField);

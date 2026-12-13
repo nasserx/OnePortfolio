@@ -51,7 +51,7 @@ def _render_card(app):
     with app.app_context():
         return render_template_string(
             "{% from 'macros/ui.html' import fact, money %}"
-            '<section class="surface-card hero-figure">' + row.group(0) + '</section>',
+            '<section class="surface-card hero-figure surface-engraved">' + row.group(0) + '</section>',
             totals={
                 'net_contributions': Decimal('1200'),
                 'cash_balance': Decimal('300239.95'),
@@ -90,13 +90,7 @@ def test_book_value_metric_alignment(app, chromium_browser, tmp_path, width, the
                     helpWidth: helpRect ? helpRect.width : null,
                     helpHeight: helpRect ? helpRect.height : null};
             });
-            const dividers = [...document.querySelectorAll('.hero-figure__divider')].map(line => {
-                const rect = line.getBoundingClientRect();
-                return {x: rect.x + rect.width / 2, top: rect.top, bottom: rect.bottom,
-                    width: rect.width, display: getComputedStyle(line).display,
-                    hidden: line.getAttribute('aria-hidden')};
-            });
-            return {metrics, dividers};
+            return metrics;
         }
         const ordinary = measure();
         document.querySelector('.fact__label').firstChild.textContent =
@@ -111,7 +105,7 @@ def test_book_value_metric_alignment(app, chromium_browser, tmp_path, width, the
         f'<style>{css}</style><body>{card}<script>{script}</script></body></html>'
     )
     # A frame avoids desktop Chromium's minimum window width, so the mobile
-    # case really exercises the 32rem breakpoint.
+    # case really exercises the narrow card layout.
     page.write_text(
         f'<!doctype html><body><iframe style="border:0;width:{width}px;height:700px" '
         f'srcdoc="{escape(document, quote=True)}"></iframe></body>',
@@ -129,26 +123,13 @@ def test_book_value_metric_alignment(app, chromium_browser, tmp_path, width, the
     data = json.loads(match.group(1))
     assert data['viewport'] == width
     for scenario in ('ordinary', 'wrapped'):
-        rows = data[scenario]['metrics']
-        lines = data[scenario]['dividers']
+        rows = data[scenario]
         assert len(rows) == 3
-        assert len(lines) == 2
-        assert all(line['hidden'] == 'true' for line in lines)
-        if data['viewport'] <= 512:
-            assert all(b['top'] >= a['bottom'] for a, b in zip(rows, rows[1:]))
-            assert all(line['display'] == 'none' for line in lines)
-        else:
-            assert max(row['valueY'] for row in rows) - min(row['valueY'] for row in rows) < 1
-            assert max(row['bottom'] for row in rows) - min(row['bottom'] for row in rows) < 1
-            assert all(line['display'] != 'none' and line['width'] == 1 for line in lines)
-            for previous, current, line in zip(rows, rows[1:], lines):
-                assert abs(line['x'] - (previous['right'] + current['left']) / 2) < 1
-                assert abs(line['top'] - current['top']) < 1
-                assert abs(line['bottom'] - current['bottom']) < 1
-            if scenario == 'ordinary' and width == 900:
-                assert max(row['textY'] for row in rows) - min(row['textY'] for row in rows) < 1
-                for previous, current, line in zip(rows, rows[1:], lines):
-                    midpoint = (previous['contentRight'] + current['left']) / 2
-                    assert abs(line['x'] - midpoint) < 1
-        assert all(0 <= row['left'] < row['right'] <= data['viewport'] for row in rows)
+        assert all(b['top'] >= a['bottom'] for a, b in zip(rows, rows[1:]))
+        assert max(r['left'] for r in rows) - min(r['left'] for r in rows) < 1
+        assert max(r['contentRight'] for r in rows) - min(r['contentRight'] for r in rows) < 1
+        for row in rows:
+            assert 0 <= row['left'] < row['right'] <= width
+            assert abs(row['contentRight'] - row['right']) < 1
+            assert row['top'] <= row['valueY'] < row['bottom']
         assert rows[0]['helpWidth'] == rows[0]['helpHeight'] == 24

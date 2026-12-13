@@ -36,6 +36,46 @@ def summary_client(app):
     return client
 
 
+def test_asset_history_respects_filter_ownership_and_cash_flow(summary_client, app):
+    with app.app_context():
+        uid = User.query.filter_by(username='summary-reader').one().id
+        services = Services(user_id=uid)
+        pid = next(p.id for p in services.portfolio_repo.get_all() if p.name == 'Growth')
+        services.transaction_service.add_transaction(
+            portfolio_id=pid, transaction_type='Sell', symbol='ABC', price=Decimal('20'),
+            quantity=Decimal('0.25'), fees=Decimal('0.50'), date=datetime(2024, 1, 3),
+        )
+        services.transaction_service.add_dividend(pid, 'ABC', Decimal('3'), datetime(2024, 1, 4))
+        other = User(username='other-reader', email='other-reader@example.com', is_verified=True)
+        db.session.add(other)
+        db.session.commit()
+        other_id = other.id
+
+    page = Document(summary_client.get('/transactions/?portfolio=Growth').text).root
+    banner, = page.by_class('asset-banner')
+    assert [n.text for n in banner.by_class('metric__value')] == ['10.00', '+2.00', '+3.00']
+    link, = page.by_class('asset-link')
+    href = link.attrs['href']
+    assert 'portfolio=Growth' in href
+    detail = Document(summary_client.get(href).text).root
+    banner, = detail.by_class('asset-banner')
+    assert [n.text for n in banner.by_class('metric__value')] == ['1', '10.00', '12.50', '+5.00', '+40.00%']
+    history, = detail.by_class('asset-history')
+    assert 'Cash Flow' in history.text and '$' not in history.text + banner.text
+    body, = history.find(lambda n: n.tag == 'tbody')
+    rows = body.find(lambda n: n.tag == 'tr')
+    assert [row.find(lambda n: n.attrs.get('data-label') == 'Cash Flow')[0].text.strip() for row in rows] == ['+3.00', '+4.50', '-12.50']
+    assert [row.find(lambda n: n.attrs.get('data-label') == 'Total Amount')[0].text.strip() for row in rows] == ['3.00', '4.50', '12.50']
+    assert not history.by_class('entry-count')
+    assert len(history.find(lambda n: 'data-history-item' in n.attrs)) == 3
+    assert not page.by_class('records-table')
+    assert not page.find(lambda n: 'data-tx' in n.attrs or 'data-div' in n.attrs)
+    assert summary_client.get(href.replace('Growth', 'Income')).status_code == 302
+    other_client = app.test_client()
+    authenticate_client(other_client, other_id)
+    assert other_client.get(href).status_code == 302
+
+
 def test_dotted_and_underscored_assets_open_their_own_records(summary_client, app):
     with app.app_context():
         user = User.query.filter_by(username='summary-reader').one()
@@ -53,17 +93,48 @@ def test_dotted_and_underscored_assets_open_their_own_records(summary_client, ap
     cards = doc.by_class('symbol-card')
     assert {'BRK.B', 'BRK_B'} <= {card.attrs['data-symbol'] for card in cards}
     for item in cards:
-        toggle, = item.by_class('disclosure__toggle')
-        target, = doc.find(lambda n: n.attrs.get('id') == toggle.attrs['aria-controls'])
-        panel, = item.by_class('disclosure__panel')
-        assert target is panel
+        link, = item.by_class('asset-link')
+        detail = Document(summary_client.get(link.attrs['href']).text).root
+        assert detail.by_class('page__title')[0].text.strip() == item.attrs['data-symbol']
+        assert detail.by_class('asset-path')[0].text.strip().endswith(link.by_class('badge--secondary')[0].text)
+
+
+def test_portfolio_cards_link_to_their_own_metrics_and_funding_history(summary_client):
+    response = summary_client.get('/portfolios/')
+    assert response.status_code == 200
+    doc = Document(response.get_data(as_text=True)).root
+    main, = doc.by_class('shell__main')
+    assert 'sticky-page-toolbar' in main.attrs['class'].split()
+    deck, = main.by_class('portfolio-deck')
+    assert deck.attrs['role'] == 'list'
+    cards = deck.by_class('portfolio-card')
+    assert len(cards) == 2
+    for card in cards:
+        assert card.attrs['role'] == 'listitem'
+        toggle, = card.by_class('portfolio-card__toggle')
+        assert toggle.tag == 'button' and toggle.attrs['aria-expanded'] == 'false'
+        name, = toggle.by_class('portfolio-card__name')
+        assert name.attrs['title'] == name.text
+        assert toggle.by_class('portfolio-card__value')[0].text == '1,000.00'
+        assert card.by_class('action-menu__trigger') and not toggle.by_class('action-menu__trigger')
+        panel, = main.find(lambda n: n.attrs.get('id') == toggle.attrs['aria-controls'])
+        assert 'hidden' in panel.attrs
+        assert panel.find(lambda n: n.tag == 'h2')[0].text == name.text
+        assert [n.text for n in panel.by_class('metric__label')] == ['Net Contributions', 'Cash', 'Cost Basis']
+        assert [n.text.strip() for n in panel.by_class('metric__value')] == ['1,000.00', '987.50', '12.50']
+        assert not panel.by_class('entry-count')
+        assert len(panel.find(lambda n: 'data-history-item' in n.attrs)) == 1
+        tools, = panel.by_class('portfolio-tools')
+        for action in ('deposit', 'withdraw'):
+            button, = tools.by_class(f'js-{action}-funds-btn')
+            assert button.attrs['data-portfolio-id'] == toggle.attrs['data-disclosure']
+        assert panel.find(lambda n: n.tag == 'table')
+        assert all(n.attrs['scope'] == 'col' for n in panel.find(lambda n: n.tag == 'th'))
 
 
 @pytest.mark.parametrize('url,kind,identity,labels,values', [
-    ('/transactions/', 'assets', 'Asset', ['Entries', 'Purchase Cost', 'Quantity', 'Avg. Cost', 'Cumulative P&L', 'Return', 'Dividends'],
-     ['1', '12.50', '1.25', '10.00', '0.00', '0.00%', '0.00']),
-    ('/portfolios/', 'portfolios', 'Portfolio', ['Entries', 'Net Contributions', 'Cash', 'Cost Basis'],
-     ['1', '1,000.00', '987.50', '12.50']),
+    ('/transactions/', 'assets', 'Asset', ['Quantity', 'Avg. Cost', 'Cost Basis', 'Dividends', 'Cumulative P&L', 'Return'],
+     ['1.25', '10.00', '12.50', '0.00', '0.00', '0.00%']),
 ])
 def test_one_header_with_labelled_values_and_unchanged_controls(summary_client, url, kind, identity, labels, values):
     response = summary_client.get(url)
@@ -91,19 +162,22 @@ def test_one_header_with_labelled_values_and_unchanged_controls(summary_client, 
         classes = row.attrs['class'].split()
         assert 'surface-card' in classes
         assert 'surface-row' not in classes
-        toggle, = row.by_class('disclosure__toggle')
-        name, = toggle.by_class('badge--secondary')
+        link, = row.by_class('asset-link')
+        name, = link.by_class('badge--secondary')
+        assert link.tag == 'a' and 'asset=' in link.attrs['href']
         assert name.attrs['title'] == name.text
-        assert toggle.tag == 'button' and toggle.attrs['aria-expanded'] == 'false'
-        panel, = row.by_class('disclosure__panel')
-        assert toggle.attrs['aria-controls'] == panel.attrs['id'] and 'hidden' in panel.attrs
-        assert [n.text.strip() for n in toggle.by_class('metric__label')] == labels
-        assert all('visually-hidden' in n.attrs['class'] for n in toggle.by_class('metric__label'))
-        assert [' '.join(n.text.split()) for n in toggle.by_class('metric__value')] == values
-        assert not toggle.by_class('action-menu__trigger')
+        assert not row.by_class('disclosure__panel')
+        assert not row.find(lambda n: 'data-disclosure' in n.attrs)
+        assert [n.text.strip() for n in link.by_class('metric__label')] == labels
+        assert all('visually-hidden' not in n.attrs['class'] for n in link.by_class('metric__label'))
+        assert [' '.join(n.text.split()) for n in link.by_class('metric__value')] == values
+        assert not link.by_class('action-menu__trigger')
         assert row.by_class('action-menu__trigger')
-        assert panel.find(lambda n: n.tag == 'table')
-        assert all(n.attrs.get('scope') == 'col' for n in panel.find(lambda n: n.tag == 'th'))
+        detail = Document(summary_client.get(link.attrs['href']).text).root
+        assert len(detail.find(lambda n: 'data-history-item' in n.attrs)) == 1
+        assert detail.by_class('asset-banner')[0].by_class('metric__value')[2].text == '12.50'
+        table, = detail.by_class('records-table')
+        assert all(n.attrs.get('scope') == 'col' for n in table.find(lambda n: n.tag == 'th'))
     help_node, = doc.find(lambda n: n.attrs.get('id') == kind + '-scroll-help')
     assert 'Left and Right' in help_node.text
     for region in section.find(lambda n: 'data-summary-header' in n.attrs or 'data-summary-body' in n.attrs):
@@ -146,15 +220,10 @@ def test_shared_geometry_sticky_ownership_and_fixed_menu_escape():
     assert 'grid-template-columns: var(--summary-columns)' in rule('.disclosure__metrics')
     assert '--summary-actions-width: 4rem' in rule('.disclosure')
     assert 'width: var(--summary-actions-width)' in rule('.disclosure__actions')
-    action_cell = rule('.disclosure__panel .records-cell--actions')
-    assert 'width: calc(var(--summary-actions-width) + 2 * var(--space-3))' in action_cell
-    assert 'padding-inline: var(--space-3)' in action_cell
-    record_actions = rule('.disclosure__panel .record-actions')
-    assert 'width: var(--summary-actions-width)' in record_actions
-    assert 'padding-inline-start: calc((var(--control-h) - var(--record-action-size)) / 2)' in record_actions
+    assert '.disclosure__panel .record-actions' not in css
     assert 'min-width: var(--summary-min-width)' in rule('.summary-list__track')
     assert 'padding:' not in rule('.summary-list__track')
-    assert 'width: 1rem' in rule('.summary-list__chevron-space')
+    assert '.summary-list__chevron-space' not in css
     assert 'scrollbar-width: none' in rule('.summary-list__body-scroll')
     assert 'scrollbar-width: none' not in rule('.summary-list__header-scroll,\n  .summary-list__body-scroll')
     for selector in ('.summary-list__track', '.summary-list__items', '.summary-list__header-scroll,\n  .summary-list__body-scroll', '.disclosure__item'):
@@ -229,10 +298,20 @@ def test_all_groups_and_records_are_rendered_without_pagination(summary_client, 
         assert len(groups) == 103
         assert all('hidden' not in group.attrs for group in groups)
         assert 'pagination-bar' not in html and 'PAGE_SIZE' not in html
+        if group_class == 'symbol-card':
+            assert len(doc.by_class('asset-link')) == 103
+            assert not doc.by_class('records-table')
+            active = [group for group in groups if group.attrs['data-symbol'] == 'ABC']
+            groups = [Document(summary_client.get(group.by_class('asset-link')[0].attrs['href']).text).root
+                      for group in active]
         counts = []
         for group in groups:
-            panel, = group.by_class('disclosure__panel')
-            assert 'hidden' in panel.attrs  # Unlimited rows do not force expansion.
+            if group_class == 'portfolio-card':
+                button, = group.find(lambda n: 'data-disclosure' in n.attrs)
+                panel, = doc.find(lambda n: n.attrs.get('id') == button.attrs['aria-controls'])
+                assert 'hidden' in panel.attrs
+            else:
+                panel, = group.by_class('asset-history')
             for body in panel.find(lambda n: n.tag == 'tbody'):
                 rows = body.find(lambda n: n.tag == 'tr')
                 assert all('hidden' not in row.attrs for row in rows)
@@ -241,7 +320,7 @@ def test_all_groups_and_records_are_rendered_without_pagination(summary_client, 
 
 
 @pytest.mark.parametrize('url', ['/transactions/', '/portfolios/'])
-def test_empty_expanded_content_retains_inline_feedback_and_disclosure(app, url):
+def test_empty_history_retains_inline_feedback(app, url):
     with app.app_context():
         user = User(username='empty-summary', email='empty-summary@example.com', is_verified=True)
         db.session.add(user)
@@ -257,8 +336,18 @@ def test_empty_expanded_content_retains_inline_feedback_and_disclosure(app, url)
     doc = Document(response.get_data(as_text=True)).root
     row, = doc.by_class('disclosure__item')
     assert 'surface-card' in row.attrs['class']
-    panel, = row.by_class('disclosure__panel')
-    assert 'hidden' in panel.attrs
+    if url == '/transactions/':
+        link, = row.by_class('asset-link')
+        panel, = Document(client.get(link.attrs['href']).text).root.by_class('asset-history')
+    else:
+        button, = row.find(lambda n: 'data-disclosure' in n.attrs)
+        panel, = doc.find(lambda n: n.attrs.get('id') == button.attrs['aria-controls'])
+        assert 'hidden' in panel.attrs
+    assert not panel.by_class('entry-count')
+    assert not panel.find(lambda n: 'data-history-all' in n.attrs)
+    toolbar, = panel.by_class('history-actions')
+    edit, remove = toolbar.find(lambda n: n.tag == 'button')
+    assert all('disabled' in btn.attrs for btn in (edit, remove))
     empty, = panel.by_class('inline-empty')
     assert not panel.find(lambda n: n.tag == 'table')
     if url == '/transactions/':

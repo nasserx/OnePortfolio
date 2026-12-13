@@ -11,7 +11,7 @@ from portfolio_app.services.factory import Services
 from tests._auth import authenticate_client
 from tests.test_financial_baseline import ledger
 from tests.test_final_financial_vocabulary import FinancialPage
-from tests.test_portfolio_transfers import pair, day, D, buy
+from tests.test_portfolio_transfers import pair, day, D, buy, transfer
 
 
 @pytest.mark.parametrize('sale_price,tone,percentage,amount', [
@@ -99,9 +99,9 @@ def test_transfer_menu_and_context_are_scoped_and_non_destructive(pair, app):
     assert [menu.index(label) for label in labels] == sorted(menu.index(label) for label in labels)
     assert '#op-icon-arrows-exchange' in menu
     transfer = menu.split('data-transfer-action="create"', 1)[1].split('</button>', 1)[0]
-    assert '#op-icon-arrow-up-circle' not in transfer
+    assert '#op-icon-withdraw' not in transfer
     assert 'PRIVATE PORTFOLIO' not in html
-    modal = html.split('id="transferModal"', 1)[1].split('id="deleteTransferModal"', 1)[0]
+    modal = html.split('id="transferModal"', 1)[1].split('</form>', 1)[0]
     assert 'id="transfer_source_picker" hidden' in modal
     assert re.search(r'id="transfer_source_portfolio_id"[^>]*disabled', modal)
     assert 'id="transfer_context_source" type="hidden" name="source_portfolio_id"' in modal
@@ -131,18 +131,40 @@ def test_transfer_errors_retain_shared_form_and_field_contracts(pair, app):
 
 def test_book_value_pnl_value_sizes_preserve_label_size_and_wrapping():
     css = Path('portfolio_app/static/css/app.css').read_text(encoding='utf-8')
-    assert '.hero-figure__pnl-label' not in css
     block = css.split('.hero-figure__realized {', 1)[1].split('}', 1)[0]
     assert 'flex-wrap: wrap' in block
-    assert 'font-size: var(--text-xs)' in block
+    assert 'font-size: var(--hero-copy)' in block
     for selector in ('.hero-figure__pnl-value', '.hero-figure__return-value'):
         value_rule = css.split(selector + ' {', 1)[1].split('}', 1)[0]
-        assert 'font-size: 0.75rem;' in value_rule
-    assert re.search(
-        r'@media \(max-width: 47\.999rem\)\s*\{\s*'
-        r'\.hero-figure__pnl-value,\s*\.hero-figure__return-value\s*'
-        r'\{\s*font-size: 0\.875rem;\s*\}', css,
-    )
-    assert '.hero-figure__return' in css
+        assert 'font-size: var(--hero-result);' in value_rule
     assert 'overflow-wrap: anywhere' in css.split('.hero-figure__pnl-value {', 1)[1].split('}', 1)[0]
-    assert re.search(r'@media \(max-width: 32rem\).*?\.hero-figure__facts\s*\{\s*grid-template-columns: minmax\(0, 1fr\)', css, re.S)
+    assert '.hero-figure__pnl-label { order: -1; flex-basis: 100%; }' in css
+
+
+def test_filtered_overview_uses_owned_portfolio_and_its_return_basis(app, pair):
+    transfer(pair)
+    buy(pair, pair.b, '80')
+    pair.svc.transaction_service.add_transaction(
+        pair.b, 'Sell', 'BTC', D('90'), D('1'), D('0'), date=day(4),
+    )
+    client = app.test_client()
+    authenticate_client(client, pair.uid)
+    html = client.get(f'/?portfolio_id={pair.b}').get_data(as_text=True)
+    assert 'data-portfolio-count="1"' in html
+    assert 'data-portfolio-name="Destination"' in html
+    assert 'data-portfolio-name="Third"' not in html
+    assert 'Incoming Transfers' in html
+    assert '110.00' in html and '(+10.00%)' in html
+    assert 'Gross External Deposits' in client.get('/').get_data(as_text=True)
+
+
+def test_overview_rejects_foreign_and_invalid_portfolios(app, pair):
+    other = User(username='separate', email='separate@example.com', is_verified=True)
+    db.session.add(other)
+    db.session.commit()
+    client = app.test_client()
+    authenticate_client(client, other.id)
+    for key in (pair.b, 'invalid', -1):
+        response = client.get(f'/?portfolio_id={key}')
+        assert response.status_code == 302 and response.location == '/'
+        assert 'Destination' not in response.get_data(as_text=True)

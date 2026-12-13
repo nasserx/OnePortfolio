@@ -59,7 +59,7 @@ read boundary described below keeps all inputs to a complete report coherent.
   `get_symbol_financials` are read adapters, not performance methodologies.
 - `/api/portfolio-summary` serializes the same canonical portfolio rows.
 - `/api/holdings` remains a lightweight, sequence-independent quantity read.
-- Allocation charts retain positive-value filtering, Top-N/Other grouping and
+- Allocation charts retain positive-value filtering, top-three grouping with an Others slice and
   presentation-only numeric serialization. Allocation is not trading return.
 - Services retain chronological quantity walks, prospective daily cash paths and fee
   validation. These are mutation safeguards, not alternate reporting engines.
@@ -256,20 +256,19 @@ Higher storage/calculation precision does not alter these formatting conventions
 
 ## Presentation / accessibility
 
-Overview places Cumulative P&L and its capital-return pill below the Book Value hero;
-Net Contributions, Cash and Dividends form the unboxed supporting grid.
-Total Realized Earnings supplies that P&L slot, with no additional earnings card.
-Portfolios has four summary metrics
-without Book Value. Assets retains seven compact summary metrics. Display labels
-deliberately differ from internal identifiers: see the glossary's display mapping.
-Only Overview has formula info dots: Book Value, Net Contributions, and one
-shared Cumulative P&L / Return indicator after the return pill. Its exactly two
-formula lines describe consolidated earnings and return on Gross External
-Deposits, including Initial funding once. It contains no other scope's formulas. Each
-formula bolds only its leading metric name before the equals sign, with no
-duplicate heading. Indicators have aria labels and explicit hover/focus triggers.
-Cash, Dividends, Assets and Portfolios have no help indicators. The original whole-row
-disclosure buttons and existing number-formatting/visual conventions remain intact.
+Overview resolves the selected portfolio ID within the authenticated user's
+snapshot. The consolidated view uses gross external deposits for Return.
+For an individual portfolio the denominator includes incoming transfers.
+The Return tooltip reflects that choice. The two allocation views rank
+positive values independently. A grouped slice is identified by the dataset's
+`grouped` flag and position, since a portfolio can itself be named Others.
+
+Portfolios shows Book Value on the cards and funding details for one selected
+portfolio. Assets totals come from the filtered portfolio snapshots. Entry
+History resolves a symbol within one portfolio and retains per-entry cash
+flows, proceeds and sale results. See the [display mapping](DOMAIN_AND_CALCULATIONS.md#user-facing-placement)
+and [interaction rules](DESIGN_SYSTEM.md#interaction-ownership) for labels,
+keyboard access and selection behavior.
 
 The `income` tone/CSS role remains an intentional design token, not a generic
 income domain model. Dividend, PortfolioEvent, existing mutation routes, and
@@ -383,9 +382,8 @@ Portfolio Book Value = Net Contributions + Net Internal Transfers + Realized Tra
 The primary Cash + Cost Basis formula is unchanged, as is Realized Trading Return.
 
 Portfolio history projects each linked record once per endpoint, with the same
-transfer ID and raw edit payload, without persisting side records. The existing
-Entries count includes each visible side once. Existing funding history order
-and money formatting are preserved. No Overview card or help indicator is added.
+transfer ID and raw edit payload, without persisting side records. Funding history
+order and money formatting are preserved. No Overview card or help indicator is added.
 
 Authenticated CSRF-protected mutation routes are POST `/portfolios/transfers/add`,
 `/portfolios/transfers/edit/<id>` and `/portfolios/transfers/delete/<id>`.

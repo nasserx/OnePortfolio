@@ -24,67 +24,99 @@ def _rule(css, selector):
     return max(matches, key=len)
 
 
-def test_settings_shell_uses_shared_panels_and_independent_tab_navigation():
-    template = _source('auth/settings.html')
-    assert '<nav aria-label="Settings Sections">' in template
-    assert template.count('class="card settings-panel"') == 3
-    assert template.count('settings-sidebar-link') == 3
-    assert 'settings-section-heading settings-sidebar-link' not in template
-    assert template.count('data-bs-toggle="tab"') == 3
-    assert all(label in template for label in ('Profile', 'Security', 'Account'))
-
+def test_settings_shell_shares_landscape_and_navigation():
+    layout = _source('auth/settings_layout.html')
+    for page in ('settings', 'update_email'):
+        assert "extends 'auth/settings_layout.html'" in _source(f'auth/{page}.html')
+    assert '<nav aria-label="Settings Sections">' in layout
+    assert layout.count('class="card settings-panel"') == 1
+    assert layout.count('class="settings-landscape surface-engraved"') == 1
     css = APP_CSS.read_text(encoding='utf-8')
     sidebar = _rule(css, '.settings-sidebar-link')
-    assert 'color: var(--tab-foreground)' in sidebar
+    assert 'color: var(--foreground)' in sidebar
     assert 'border-radius: var(--radius-md)' in sidebar
     active = _rule(css, '.settings-sidebar-link.active')
-    assert 'background-color: var(--tab-active-background)' in active
-    assert 'color: var(--foreground)' in active
-    assert 'border-color: var(--tab-active-border)' in active
+    assert 'var(--lime)' in active and 'color: var(--pine)' in active
     assert not re.search(r'financial-|chart-|destructive', sidebar + active)
 
 
-def test_settings_content_headings_and_information_rows_share_contracts():
-    template = _source('auth/settings.html')
-    headings = re.findall(
-        r'<h2 class="settings-section-heading">\s*'
-        r"\{\{ icon\('([^']+)'\) \}\}<span>([^<]+)</span>\s*</h2>",
-        template,
-    )
-    assert headings == [
-        ('user-circle', 'Profile'),
-        ('shield-lock', 'Security'),
-        ('user-cog', 'Account'),
-    ]
-    assert 'Sign-In Method' in template
-    assert 'Email Verification Code' in template
-    assert 'Update Email' in template
-    assert 'class="settings-action-row"' in template
+def test_settings_navigation_and_email_form_context(app):
+    from tests._html import Document
 
+    with app.app_context():
+        user = User(username='Nasser Ali', email='profile@example.com', is_verified=True)
+        db.session.add(user)
+        db.session.commit()
+        uid = user.id
+    client = app.test_client()
+    authenticate_client(client, uid)
+    for tab in ('profile', 'security', 'account', 'unknown'):
+        doc = Document(client.get('/settings', query_string={'tab': tab}).text).root
+        active = 'profile' if tab == 'unknown' else tab
+        buttons = doc.by_class('settings-sidebar-link')
+        assert len(buttons) == 3
+        for button in buttons:
+            assert button.attrs['data-bs-toggle'] == 'tab'
+            assert button.attrs['role'] == 'tab'
+            assert button.attrs['id'].startswith('tab-')
+            key = button.attrs['id'][len('tab-'):]
+            assert button.attrs['aria-selected'] == str(key == active).lower()
+            panel, = doc.find(lambda n: n.attrs.get('id') == button.attrs['aria-controls'])
+            assert panel.attrs['aria-labelledby'] == button.attrs['id']
+            classes = panel.attrs['class'].split()
+            assert ('active' in classes) == (key == active)
+            assert 'fade' not in classes  # Rapid switches must show the target immediately.
+        card, = doc.by_class('settings-panel')
+        assert card.by_class('user-avatar')[0].text.strip() == 'NA'
+        assert all(label in card.text for label in ('Sign-In Method', 'Email Verification Code', 'Update Email'))
+
+    for response in (client.get('/update-email'),
+                     client.post('/update-email', data={'email': 'bad-address'})):
+        assert response.status_code == 200
+        doc = Document(response.text).root
+        nav = doc.by_class('settings-sidebar-link')
+        assert [item.attrs['href'] for item in nav] == [
+            '/settings?tab=profile', '/settings?tab=security', '/settings?tab=account']
+        assert nav[1].attrs['aria-current'] == 'location'
+        card, = doc.by_class('settings-panel')
+        assert 'profile@example.com' in card.text
+        assert not card.by_class('settings-danger-zone')
+        field, = card.find(lambda n: n.attrs.get('id') == 'email')
+        assert 'email-hint' in field.attrs['aria-describedby'].split()
+    assert field.attrs['value'] == 'bad-address'
+    assert field.attrs['aria-invalid'] == 'true'
+    assert 'email-error' in field.attrs['aria-describedby'].split()
+
+
+def test_settings_without_email_shows_missing_address_and_blocks_deletion(app):
+    from tests._html import Document
+
+    with app.app_context():
+        user = User(username='No Email', email=None, is_verified=True)
+        db.session.add(user)
+        db.session.commit()
+        uid = user.id
+    client = app.test_client()
+    authenticate_client(client, uid)
+    doc = Document(client.get('/settings?tab=security').text).root
+    card, = doc.by_class('settings-panel')
+    email, = card.by_class('settings-email')
+    assert 'No email address' in email.text
+    assert 'None' not in card.text
+    assert 'Add and verify an email' in card.text
+    assert not card.by_class('settings-verified-badge')
+    assert not card.find(lambda n: n.attrs.get('id') == 'btn-show-delete-confirm')
+
+
+def test_settings_icons_scale_locally_without_changing_shared_icons():
     css = APP_CSS.read_text(encoding='utf-8')
-    heading = _rule(css, '.settings-section-heading')
-    assert 'display: flex' in heading
-    assert 'align-items: center' in heading
-    assert 'gap: var(--space-2)' in heading
-    action = _rule(css, '.settings-action-title')
-    assert 'gap: var(--space-2)' in action
-    assert 'color: var(--foreground)' in action
-
-
-def test_settings_content_heading_icons_inherit_the_shared_fixed_icon_size():
-    app = APP_CSS.read_text(encoding='utf-8')
-    components = COMPONENTS_CSS.read_text(encoding='utf-8')
-    heading_icon = _rule(app, '.settings-section-heading .icon')
-    shared_icon = _rule(components, '.icon')
-
-    assert 'width:' not in heading_icon
-    assert 'height:' not in heading_icon
-    assert 'var(--icon-' not in heading_icon
-    assert 'width: 1rem' in shared_icon
-    assert 'height: 1rem' in shared_icon
-    assert 'flex: none' in shared_icon
-    assert 'width: 100%' not in shared_icon
-    assert '.settings-sidebar-link .icon' not in app
+    for selector in ('.settings-section-heading .icon', '.settings-sidebar-link .icon'):
+        rule = _rule(css, selector)
+        assert re.search(r'width: [0-9.]+em;', rule)
+        assert re.search(r'height: [0-9.]+em;', rule)
+    shared = _rule(COMPONENTS_CSS.read_text(encoding='utf-8'), '.icon')
+    assert 'width: 1rem' in shared and 'height: 1rem' in shared
+    assert 'flex: none' in shared and 'width: 100%' not in shared
 
 
 def test_settings_profile_mutes_only_static_labels_in_rendered_page(app):
@@ -115,13 +147,11 @@ def test_settings_profile_mutes_only_static_labels_in_rendered_page(app):
 def test_settings_text_roles_preserve_values_actions_and_feedback_colors():
     css = APP_CSS.read_text(encoding='utf-8')
     for selector, role in {
-        '.settings-field-value': 'foreground',
-        '.settings-action-title': 'foreground',
+        '.settings-field-value, .settings-action-title': 'foreground',
         '.settings-action-desc': 'muted-foreground',
-        '.settings-group-label': 'muted-foreground',
-        '.settings-danger-desc': 'muted-foreground',
-        '.settings-danger-header': 'destructive',
-        '.settings-danger-warning': 'destructive',
+        '.settings-danger-summary .icon': 'destructive',
+        '.settings-danger-header': 'foreground',
+        '.settings-danger-desc, .settings-danger-warning': 'foreground',
     }.items():
         assert f'color: var(--{role})' in _rule(css, selector)
     components = COMPONENTS_CSS.read_text(encoding='utf-8')
@@ -147,9 +177,10 @@ def test_settings_forms_keep_routes_names_csrf_and_destructive_description():
     assert 'aria-describedby="delete-account-description delete-account-warning"' in template
 
 
-def test_auth_shell_is_centered_shared_surface_without_marketing_showcase():
+def test_auth_shell_shares_brand_and_responsive_landscape():
     template = _source('auth_base.html')
-    assert 'class="auth-card surface-card"' in template
+    assert 'class="auth-content"' in template
+    assert "include 'components/logo_mark.html'" in template
     assert "include 'components/icon_sprite.html'" in template
     assert 'family=Geist:' in template
     assert 'auth__showcase' not in template
@@ -157,10 +188,13 @@ def test_auth_shell_is_centered_shared_surface_without_marketing_showcase():
 
     css = APP_CSS.read_text(encoding='utf-8')
     auth = _rule(css, '.auth')
-    card = _rule(css, '.auth-card')
-    assert 'place-items: center' in auth
+    card = _rule(css, '.auth-content')
+    assert 'grid-template-columns: minmax(0, 52.2fr) minmax(0, 47.8fr)' in auth
+    assert 'auth-mountains.webp' in _rule(css, '.auth::after')
+    assert (APP_CSS.parent.parent / 'art/auth-mountains.webp').is_file()
+    assert 'place-self: center' in card
     assert 'background-color: var(--background)' in auth
-    assert 'width: min(24rem, 100%)' in card
+    assert 'width: min(79%, 36rem)' in card
     assert not re.search(r'#[0-9a-f]{3,8}\b|(?:oklch|rgba?)\(', auth + card, re.I)
 
 
@@ -195,13 +229,15 @@ def test_auth_status_and_rate_limit_use_shared_contracts_and_title_case():
     assert 'Rate Limit Reached' in rate_limit
     assert 'Slow Down for a Moment' in rate_limit
     assert 'Back Home' in rate_limit
-    assert "include 'components/logo_mark.html'" in rate_limit
+    assert "extends 'auth_base.html'" in rate_limit
+    assert "url_for('dashboard.index')" in rate_limit
 
 
 def test_scoped_templates_use_tabler_macro_without_bootstrap_icons_or_raw_svg():
     sources = '\n'.join(
         _source(path)
         for path in (
+            'auth/settings_layout.html',
             'auth/settings.html',
             'auth/update_email.html',
             'auth/login.html',

@@ -23,31 +23,18 @@ class Region {
     addEventListener(type, fn, options) { this.listeners.push({type, fn, options}); }
     scroll(left, target = this) {
         this.scrollLeft = left;
-        this.listeners.forEach(({fn}) => fn({target}));
+        this.listeners.filter(({type}) => type === 'scroll').forEach(({fn}) => fn({target}));
     }
 }
-function fixture(withObserver = true, list = 'assets', storage = new Map(), rowCount = 21, navigation = {}, withToolbar = true) {
+function fixture(withObserver = true, withToolbar = true) {
     const header = new Region();
     const body = new Region();
     const shellListeners = {};
     const pageHeader = withToolbar ? {offsetHeight: 56} : null;
-    const rows = Array.from({length: rowCount}, () => ({}));
-    const panel = {
-        hidden: true,
-        querySelectorAll: selector => selector === 'tbody tr' ? rows : [],
-    };
-    const toggle = {
-        dataset: {disclosure: '1'},
-        attrs: {'aria-controls': 'panel-1', 'aria-expanded': 'false'},
-        closest: selector => selector === '[data-disclosure]' ? toggle : null,
-        getAttribute(name) { return this.attrs[name]; },
-        setAttribute(name, value) { this.attrs[name] = value; },
-    };
     const root = {
-        dataset: {summaryList: list},
+        dataset: {summaryList: 'assets'},
         style: {setProperty(name, value) { this[name] = value; }},
         addEventListener(type, handler) { this[type] = handler; },
-        querySelectorAll: () => [toggle],
         querySelector: selector => selector === '[data-summary-header]' ? header : body,
         closest: selector => selector === '.sticky-page-toolbar'
             ? {querySelector: () => pageHeader}
@@ -56,10 +43,7 @@ function fixture(withObserver = true, list = 'assets', storage = new Map(), rowC
     header.parentElement = {offsetHeight: 64};
     const observers = [];
     const windowListeners = {};
-    const url = 'https://example.test/' + list;
     const window = {
-        location: {href: navigation.href || url},
-        performance: {getEntriesByType: () => [{type: navigation.type || 'navigate'}]},
         addEventListener: (type, fn) => { windowListeners[type] = fn; },
     };
     if (withObserver) window.ResizeObserver = class {
@@ -68,54 +52,156 @@ function fixture(withObserver = true, list = 'assets', storage = new Map(), rowC
     };
     const context = vm.createContext({
         window,
-        document: {referrer: navigation.referrer ?? url, querySelectorAll: () => [root], getElementById: id => id === 'panel-1' ? panel : null},
+        document: {querySelectorAll: () => [root]},
+    });
+    vm.runInContext(source, context);
+    return {header, body, pageHeader, root, observers, windowListeners, shellListeners, context};
+}
+
+{
+    const list = fixture();
+    eq(list.root.click, undefined); // Row navigation belongs to native links.
+    eq(list.root.style['--page-header-height'], '56px');
+    eq(list.observers[0].targets.includes(list.pageHeader), true);
+    for (const height of [104, 152, 56]) {
+        list.pageHeader.offsetHeight = height;
+        list.observers[0].fn();
+        eq(list.root.style['--page-header-height'], `${height}px`);
+        eq(list.root.style['--summary-header-height'], '64px');
+    }
+}
+
+// Exercise the same filter on list load, input and history navigation.
+{
+    const template = fs.readFileSync('portfolio_app/templates/assets.html', 'utf8');
+    const script = setupScript(template, 'setupAssetSearch');
+    const location = new URL('https://example.test/transactions/?portfolio=Growth');
+    const history = {replaceState(_, title, url) { location.href = url.href; }};
+    const cards = ['ABC', 'BRK.B', 'BRK_B'].map(symbol => ({
+        dataset: {symbol}, link: new URL(location.href + '&asset=1:' + symbol),
+        querySelector() { return this.link; },
+    }));
+    const search = {value: '', addEventListener(type, fn) { this[type] = fn; }};
+    const empty = {};
+    const back = new URL(location.href);
+    const document = {
+        getElementById(id) { return id === 'symbolSearch' ? search : empty; },
+        querySelectorAll(selector) { return selector === '.symbol-card' ? cards : [back]; },
+    };
+    const context = {document, location, history, URLSearchParams, URL};
+    vm.runInNewContext(script, context);
+    eq(empty.hidden, true);
+    search.value = 'brk.b';
+    search.input();
+    eq(cards.map(card => card.hidden), [true, false, true]);
+    eq(location.hash, '#search=BRK.B');
+    eq(cards[1].link.hash, location.hash);
+    vm.runInNewContext(script, {...context, location: cards[1].link,
+        document: {...document, getElementById() { return null; }}});
+    eq(back.href, location.href);
+    search.value = '';
+    vm.runInNewContext(script, context);
+    eq(search.value, 'BRK.B');
+    search.value = 'unmatched';
+    search.input();
+    eq(empty.hidden, false);
+    search.value = '';
+    search.input();
+    eq(empty.hidden, true);
+    eq(cards[1].link.hash, '');
+    eq(location.search, '?portfolio=Growth');
+}
+
+// Portfolio cards always own one detail panel, even with legacy multi-open state.
+function portfolioDeck(saved) {
+    const storage = new Map();
+    const href = 'https://example.test/portfolios/';
+    if (saved) {
+        storage.set('portfoliosOpen', JSON.stringify(saved));
+        storage.set('portfoliosOpenRef', href);
+    }
+    const deck = new Region(300, 600);
+    const menu = {open: false, hide() { this.open = false; }};
+    deck.querySelector = () => menu.open ? menu : null;
+    deck.getBoundingClientRect = () => ({left: 0, right: 300});
+    deck.scrollTo = ({left}) => { deck.scrollLeft = left; };
+    const previous = new Region(), next = new Region();
+    const controls = {querySelectorAll: () => [previous, next]};
+    deck.firstElementChild.offsetWidth = 288;
+    const panels = {};
+    const buttons = ['1', '2'].map((id, i) => {
+        panels[id] = {hidden: true};
+        return {
+            dataset: {disclosure: id},
+            closest(selector) { return selector === '[data-disclosure]' ? this : null; },
+            getAttribute(name) { return name === 'aria-controls' ? id : this.expanded; },
+            setAttribute(name, value) { this.expanded = value; },
+            getBoundingClientRect: () => ({left: i * 300 - deck.scrollLeft, right: (i + 1) * 300 - deck.scrollLeft}),
+        };
+    });
+    const listeners = [];
+    const root = {
+        dataset: {summaryList: 'portfolios'}, style: {setProperty() {}}, closest: () => null,
+        querySelector: name => ({'.portfolio-deck': deck, '.portfolio-paging': controls})[name],
+        querySelectorAll: () => buttons,
+        addEventListener(name, fn) { if (name === 'click') listeners.push(fn); },
+    };
+    vm.runInNewContext(source, {
+        window: {location: {href}, addEventListener() {}, bootstrap: {Dropdown: {getInstance: el => el}}},
+        getComputedStyle: () => ({columnGap: '12px'}),
+        document: {referrer: href, querySelectorAll: () => [root], getElementById: id => panels[id]},
         sessionStorage: {
             getItem: key => storage.get(key), setItem: (key, value) => storage.set(key, value),
             removeItem: key => storage.delete(key),
         },
     });
-    vm.runInContext(source, context);
-    return {header, body, pageHeader, root, observers, windowListeners, shellListeners, context, toggle, panel, rows};
+    return {
+        panels, buttons, deck, storage, menuState: menu,
+        click: i => listeners.forEach(fn => fn({target: buttons[i]})),
+        menu: i => deck.listeners.find(e => e.type === 'show.bs.dropdown').fn({
+            target: {closest: () => ({querySelector: () => buttons[i]})},
+        }),
+        step: button => (button === 'next' ? next : previous).listeners[0].fn(),
+    };
 }
 
-for (const [list, key] of [['assets', 'txOpen'], ['portfolios', 'portfoliosOpen']]) {
-    const storage = new Map([[key, '["1"]'], [key + 'Ref', 'https://example.test/' + list]]);
-    const restored = fixture(true, list, storage);
-    eq(restored.root.style['--page-header-height'], '56px');
-    eq(restored.observers[0].targets.includes(restored.pageHeader), true);
-    // Wrapping and unwrapping the toolbar updates the sticky-table offset.
-    for (const height of [104, 152, 56]) {
-        restored.pageHeader.offsetHeight = height;
-        restored.observers[0].fn();
-        eq(restored.root.style['--page-header-height'], `${height}px`);
-        eq(restored.root.style['--summary-header-height'], '64px');
-    }
-    eq(restored.panel.hidden, false);
-    eq(restored.toggle.getAttribute('aria-expanded'), 'true');
-    eq(restored.rows.filter(row => !row.hidden), restored.rows);
-    eq(fixture(true, list, new Map(storage), 21, {type: 'reload', referrer: ''}).panel.hidden, false);
-    eq(fixture(true, list, new Map(storage), 21, {href: restored.context.window.location.href + '?portfolio=Other'}).panel.hidden, true);
-    restored.root.click({target: restored.toggle});
-    eq(restored.panel.hidden, true);
-    eq(storage.get(key), '[]');
-
-    const denied = new Proxy({}, {get() { throw new Error('Storage is blocked'); }});
-    const {root, panel, toggle, rows} = fixture(true, list, denied, 1001);
-    root.click({target: {closest: () => null}}); // Sibling actions do not expand the summary.
-    eq(panel.hidden, true);
-    root.click({target: toggle});
-    eq(panel.hidden, false);
-    eq(toggle.getAttribute('aria-expanded'), 'true');
-    eq(rows.filter(row => !row.hidden), rows);
-    root.click({target: toggle});
-    eq(toggle.getAttribute('aria-expanded'), 'false');
-    root.click({target: toggle});
-    eq(rows.filter(row => !row.hidden), rows);
-
-    const empty = fixture(true, list, new Map(), 0);
-    empty.root.click({target: empty.toggle});
-    eq(empty.panel.hidden, false);
+const portfolios = portfolioDeck();
+function selected(id) {
+    eq(Object.keys(portfolios.panels).filter(key => !portfolios.panels[key].hidden), [id]);
+    eq(portfolios.buttons.filter(b => b.expanded === 'true').map(b => b.dataset.disclosure), [id]);
 }
+selected('1');
+portfolios.click(0);
+selected('1');
+portfolios.click(1);
+selected('2');
+eq(portfolios.storage.get('portfoliosOpen'), '["2"]');
+eq(portfolios.deck.scrollLeft, 300);
+portfolios.click(1);
+selected('2');
+portfolios.step('previous');
+selected('1');
+eq(portfolios.deck.scrollLeft, 0);
+portfolios.step('next');
+selected('2');
+portfolios.deck.scroll(0);
+selected('1');
+portfolios.menu(1);
+selected('2');
+portfolios.menuState.open = true;
+portfolios.deck.scroll(0);
+selected('1');
+eq(portfolios.menuState.open, false);
+for (const i of [0, 1, 0, 1, 1, 0, 0, 1]) {
+    portfolios.click(i);
+    selected(String(i + 1));
+}
+const migrated = portfolioDeck(['1', '2', '99']);
+eq(migrated.deck.scrollLeft, 300);
+eq(migrated.panels[1].hidden, true);
+eq(migrated.panels[2].hidden, false);
+eq(portfolioDeck(['99']).panels[1].hidden, false);
+eq(portfolioDeck([]).panels[1].hidden, false);
 
 const f = fixture();
 eq(f.header.tabIndex, 0);
@@ -189,7 +275,7 @@ eq(fallback.body.tabIndex, -1);
 eq(fallback.header.scrollLeft, 0);
 
 // Lists without the scoped toolbar retain their original zero top offset.
-const noToolbar = fixture(true, 'assets', new Map(), 1, {}, false);
+const noToolbar = fixture(true, false);
 eq(noToolbar.root.style['--page-header-height'], '0px');
 eq(noToolbar.observers[0].targets.length, 4);
 
@@ -211,13 +297,17 @@ function setupScript(template, name) {
 const searchSource = setupScript(assets, 'setupAssetSearch');
 const cards = Array.from({length: 505}, (_, i) => ({
     dataset: {symbol: (i % 3 ? 'ABC' : 'DEF') + i},
+    querySelector: () => ({}),
 }));
 const search = {
     value: '',
     addEventListener(type, handler) { assert.equal(type, 'input'); this.input = handler; },
 };
+const browser = {URL, URLSearchParams, location: new URL('https://example.test/transactions/'),
+    history: {replaceState() {}}};
 vm.runInNewContext(searchSource, {
-    document: {querySelectorAll: () => cards, getElementById: () => search},
+    ...browser,
+    document: {querySelectorAll: () => cards, getElementById: id => id === 'symbolSearch' ? search : null},
 });
 function visible(expected) { eq(cards.filter(card => !card.hidden), expected); }
 visible(cards);
@@ -233,10 +323,10 @@ search.input();
 visible(cards);
 // Empty lists and absent search controls remain safe.
 vm.runInNewContext(searchSource, {
-    document: {querySelectorAll: () => [], getElementById: () => search},
+    ...browser, document: {querySelectorAll: () => [], getElementById: () => search},
 });
 search.input();
 checks++;
-vm.runInNewContext(searchSource, {document: {getElementById: () => null}});
+vm.runInNewContext(searchSource, {...browser, document: {getElementById: () => null}});
 checks++;
 console.log(`${checks} summary-list assertions passed`);

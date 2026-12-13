@@ -16,8 +16,8 @@
     <meta name="description" content="Track portfolios manually: net contributions, asset activity, income, and realized results from your own entries. No live prices, no broker connections, no market noise.">
 
     {% include 'components/favicon_links.html' %}
-    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
-    <meta name="theme-color" content="#0a0a0a" media="(prefers-color-scheme: dark)">
+    <meta name="theme-color" content="#f9f8f4" media="(prefers-color-scheme: light)">
+    <meta name="theme-color" content="#071611" media="(prefers-color-scheme: dark)">
 
     <script nonce="{{ csp_nonce }}">
     (function () {
@@ -49,7 +49,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400..700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Geist:wght@400..700&display=swap" rel="stylesheet">
 
     <link rel="stylesheet" href="{{ url_for('static', filename='css/tokens.css', v=ASSET_VERSION) }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/base.css', v=ASSET_VERSION) }}">
@@ -64,15 +64,12 @@
 
 <header class="lp-nav">
     <div class="lp-shell lp-nav__inner">
-        <a href="{{ url_for('dashboard.index') }}" class="brand" aria-label="OnePortfolio home">
-            {% include 'components/logo_mark.html' %}
-            <span class="brand__word">OnePortfolio</span>
-        </a>
+        {% include 'components/logo_mark.html' %}
 
         <nav class="lp-nav__links" aria-label="Sections">
-            <a href="#product">Product</a>
-            <a href="#how">How It Works</a>
-            <a href="#limits">What It Isn’t</a>
+            <a href="#product">{{ icon('stack') }} Product</a>
+            <a href="#how">{{ icon('package') }} How It Works</a>
+            <a href="#limits">{{ icon('info-circle') }} What It Isn’t</a>
         </nav>
 
         <div class="lp-nav__actions">
@@ -80,7 +77,8 @@
                 {{ icon('moon', class='theme-icon theme-icon--moon') }}
                 {{ icon('sun', class='theme-icon theme-icon--sun') }}
             </button>
-            <a class="btn btn-primary" href="{{ url_for('auth.login') }}">Get Started</a>
+            <a class="btn btn-outline-secondary" href="{{ url_for('auth.login') }}">Sign In</a>
+            <a class="btn btn-primary" href="{{ url_for('auth.login') }}">Get Started {{ icon('arrow-up-right') }}</a>
         </div>
     </div>
 </header>
@@ -89,8 +87,6 @@
 
     <!-- ══ Hero ══════════════════════════════════════════════════════════ -->
     <section class="lp-hero">
-        {# No decorative backdrop: the preview and typography carry the
-           hierarchy without adding another visual palette. #}
         <div class="lp-shell lp-hero__grid">
             <div class="lp-hero__copy">
                 <h1 class="lp-title">
@@ -106,7 +102,7 @@
                 <div class="lp-cta">
                     <a class="btn btn-primary btn-lg" href="{{ url_for('auth.login') }}">
                         Create Portfolio
-                        {{ icon('arrow-right') }}
+                        {{ icon('arrow-up-right') }}
                     </a>
                 </div>
 
@@ -142,17 +138,21 @@
                         </div>
                         <div class="fact supporting-item">
                             <span class="fact__label supporting-item__label">Dividends</span>
-                            <span class="fact__value supporting-item__value num num--income" data-landing-metric="dividendIncome">+{{ landing_preview.metrics.dividend_income|fmt_display_money }}</span>
+                            <span class="fact__value supporting-item__value num" data-landing-metric="dividendIncome"><span class="num--income">+{{ landing_preview.metrics.dividend_income|fmt_display_money }}</span></span>
                         </div>
                         <div class="fact supporting-item">
                             <span class="fact__label supporting-item__label">Cumulative P&amp;L</span>
-                            <span class="fact__value supporting-item__value num num--pos" data-landing-metric="totalRealizedEarnings">+{{ landing_preview.metrics.total_realized_earnings|fmt_display_money }}</span>
+                            <span class="fact__value supporting-item__value num" data-landing-metric="totalRealizedEarnings"><span class="num--pos">+{{ landing_preview.metrics.total_realized_earnings|fmt_display_money }}</span></span>
                         </div>
                     </div>
 
                     <div class="lp-shot__split">
-                        <div class="lp-shot__chart">
-                            <canvas id="landingChart" role="img" aria-label="Sample portfolio split by book value" aria-describedby="landingLegend landingChartStatus">Sample portfolio split by book value. Details follow in the legend.</canvas>
+                        <div class="lp-shot__allocation">
+                            <span class="lp-shot__label">Allocation</span>
+                            <div class="lp-shot__chart">
+                                <canvas id="landingChart" role="img" aria-label="Sample portfolio split by book value" aria-describedby="landingLegend landingChartStatus">Sample portfolio split by book value. Details follow in the legend.</canvas>
+                                <span class="lp-shot__count">{{ landing_preview.portfolios|length }} <small>Portfolios</small></span>
+                            </div>
                         </div>
                         <ul class="allocation-legend" id="landingLegend" aria-label="Sample portfolio split by book value legend"></ul>
                         <p class="visually-hidden" id="landingChartStatus" aria-live="polite"></p>
@@ -170,7 +170,7 @@
                 <p>Four ideas hold the whole product together.</p>
             </header>
 
-            <div class="lp-grid lp-grid--4">
+            <div class="lp-grid">
                 {% set features = [
                     ('notebook', 'Manual by Design',
                      'You decide what is recorded and when. Nothing is imported behind your back, and nothing appears that you did not enter.'),
@@ -211,6 +211,25 @@
                     <span class="lp-step__num" aria-hidden="true">{{ '%02d'|format(loop.index) }}</span>
                     <h3>{{ title }}</h3>
                     <p>{{ body }}</p>
+                    {# Non-interactive examples. Values use the same public sample as the overview. #}
+                    <div class="lp-example surface-card" aria-hidden="true">
+                        {% if loop.first %}
+                            <strong>{{ icon('stack') }} New Portfolio</strong>
+                            <span>Portfolio Name</span>
+                            <div>Long Term</div>
+                            <footer>Cancel <span>Create</span></footer>
+                        {% elif loop.index == 2 %}
+                            <strong>{{ icon('cash-banknote') }} Record Dividends</strong>
+                            <span>Dividend Income</span>
+                            <div class="num num--income">+{{ landing_preview.metrics.dividend_income|fmt_display_money }}</div>
+                            <footer>Cancel <span>Record Dividends</span></footer>
+                        {% else %}
+                            <strong>{{ icon('chart-pie') }} Overview</strong>
+                            <span>Book Value</span>
+                            <div class="num">{{ landing_preview.metrics.book_value|fmt_display_money }}</div>
+                            <footer>Return <span class="num">{{ landing_preview.metrics.capital_return|fmt_display_percent(signed=True) }}</span></footer>
+                        {% endif %}
+                    </div>
                 </li>
                 {% endfor %}
             </ol>
@@ -231,9 +250,9 @@
             </header>
 
             <ul class="lp-limits__list" data-reveal style="--reveal-index:1">
-                <li>{{ icon('x') }} No Live Prices or Position Valuations</li>
-                <li>{{ icon('x') }} No Broker or Exchange Connections</li>
-                <li>{{ icon('x') }} No Background Imports or Auto-Sync</li>
+                <li><span class="lp-excluded" aria-hidden="true">{{ icon('broadcast') }}</span> No Live Prices or Position Valuations</li>
+                <li><span class="lp-excluded" aria-hidden="true">{{ icon('arrows-exchange') }}</span> No Broker or Exchange Connections</li>
+                <li><span class="lp-excluded" aria-hidden="true">{{ icon('refresh') }}</span> No Background Imports or Auto-Sync</li>
                 <li>{{ icon('check', class='lp-yes') }} Just the Record You Keep, Computed Carefully</li>
             </ul>
         </div>
@@ -241,7 +260,7 @@
 
     <!-- ══ Close ═════════════════════════════════════════════════════════ -->
     <section class="lp-close">
-        <div class="lp-shell lp-close__panel surface-card" data-reveal>
+        <div class="lp-shell lp-close__panel" data-reveal>
             <div>
                 <h2>Start With Your Own Numbers</h2>
                 <p>Start with your own entries and keep the record under your control.</p>
@@ -249,7 +268,7 @@
             <div class="lp-cta">
                 <a class="btn btn-primary btn-lg" href="{{ url_for('auth.login') }}">
                     Create Portfolio
-                    {{ icon('arrow-right') }}
+                    {{ icon('arrow-up-right') }}
                 </a>
             </div>
         </div>
@@ -259,10 +278,11 @@
 
 <footer class="lp-footer">
     <div class="lp-shell lp-footer__inner">
-        <span>&copy; 2026 OnePortfolio</span>
+        {% include 'components/logo_mark.html' %}
         <nav class="lp-footer__links" aria-label="Footer">
             <a href="#product">Product</a>
             <a href="#how">How It Works</a>
+            <a href="#limits">What It Isn’t</a>
             <a href="{{ url_for('auth.login') }}">Continue</a>
             {# Leaves the site, so it is set apart from the in-page links
                rather than hidden among them. #}
@@ -272,6 +292,7 @@
                 <span>Source</span>
             </a>
         </nav>
+        <span>&copy; 2026 OnePortfolio</span>
     </div>
 </footer>
 

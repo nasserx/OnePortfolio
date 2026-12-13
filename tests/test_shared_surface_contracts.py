@@ -45,28 +45,30 @@ def test_surface_consumers_are_declared_in_templates():
     macros = (TEMPLATES / 'macros' / 'ui.html').read_text(encoding='utf-8')
     auth = (TEMPLATES / 'auth_base.html').read_text(encoding='utf-8')
 
-    assert 'class="hero-figure surface-card"' in index
+    assert 'class="hero-figure surface-card surface-engraved"' in index
     assert 'class="card alloc-panel"' in index
-    assert 'class="ledger surface-table"' in index
+    assert 'class="ledger"' in index
     assert 'portfolio-card surface-card' in portfolios
     assert 'symbol-card surface-card' in assets
     assert 'class="empty-state surface-card"' in macros
-    assert 'class="auth-card surface-card"' in auth
+    assert 'class="auth-content"' in auth and 'surface-card' not in auth
     assert 'auth__showcase' not in auth
 
 
-def test_disclosure_has_neutral_hover_and_keyboard_focus_on_the_toggle():
+def test_asset_links_and_portfolio_toggles_have_keyboard_focus():
     app = APP.read_text(encoding='utf-8')
     assert '.disclosure__item .disclosure__head:hover,' in app
     assert '.disclosure__item .disclosure__head:focus-within,' in app
     expanded = _rule(app, '.disclosure__item .disclosure__head:has([aria-expanded="true"])')
     assert 'background-color: var(--muted)' in expanded
-    assert 'outline: 2px solid var(--ring)' in _rule(app, '.disclosure__toggle:focus-visible')
+    assert 'outline: 2px solid var(--ring)' in _rule(app, '.asset-link:focus-visible')
 
-    for template in ('portfolios.html', 'assets.html'):
-        source = (TEMPLATES / template).read_text(encoding='utf-8')
-        assert '<button type="button" class="disclosure__toggle"' in source
-        assert 'disclosure__head' in source
+    assets = (TEMPLATES / 'assets.html').read_text(encoding='utf-8')
+    assert '<a class="asset-link"' in assets
+    assert 'disclosure__head' in assets
+    portfolios = (TEMPLATES / 'portfolios.html').read_text(encoding='utf-8')
+    assert '<button type="button" class="portfolio-card__toggle"' in portfolios
+    assert 'outline: 3px solid var(--ink)' in _rule(app, '.portfolio-card__toggle:focus-visible')
 
 
 def test_table_edges_use_one_canonical_separator_layer():

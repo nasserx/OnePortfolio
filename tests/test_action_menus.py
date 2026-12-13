@@ -175,7 +175,7 @@ def _render_pages(app):
     authenticate_client(client, user_id)
 
     rendered = {}
-    for path in ('/portfolios/', '/transactions/'):
+    for path in ('/portfolios/', '/transactions/', f"/transactions/?asset={ids['portfolio_id']}:AAPL"):
         response = client.get(path)
         assert response.status_code == 200, path
         html = response.get_data(as_text=True)
@@ -205,6 +205,55 @@ def test_action_menus_render_the_expected_entity_actions(app):
     assert 'class="btn btn-primary js-add-symbol-btn"' in rendered['/transactions/'][0]
 
 
+def test_shared_menus_identify_the_entity_and_current_portfolio(app):
+    from tests._html import Document
+
+    with app.app_context():
+        user_id = _seed_user()
+        ids = _seed_activity(user_id)
+    client = app.test_client()
+    authenticate_client(client, user_id)
+    for path, selection in (
+        ('/', 'All Portfolios'),
+        (f"/?portfolio_id={ids['portfolio_id']}", 'Growth'),
+        ('/transactions/', 'All Portfolios'),
+        ('/transactions/?portfolio=Growth', 'Growth'),
+    ):
+        doc = Document(client.get(path).text).root
+        options, = doc.by_class('portfolio-options')
+        current, = options.find(lambda node: node.attrs.get('aria-current') == 'page')
+        assert current.text.strip() == selection
+        assert 'active' in current.attrs['class'].split()
+        account, = doc.by_class('sidenav__user')
+        assert account.by_class('dropdown-header')[0].text.strip() == 'action_menu_user'
+        assert account.by_class('dropdown-item--danger')[0].text.strip() == 'Sign Out'
+        if path.startswith('/transactions/'):
+            actions, = doc.by_class('action-menu__menu')
+            header, = actions.by_class('dropdown-header')
+            assert header.text.split() == ['AAPL', 'Growth']
+
+
+def test_stale_asset_filter_is_distinct_from_an_empty_portfolio(app):
+    from tests._html import Document
+
+    with app.app_context():
+        uid = _seed_user()
+        _seed_activity(uid)
+        Services(user_id=uid).portfolio_service.create_portfolio('Empty', user_id=uid)
+    client = app.test_client()
+    authenticate_client(client, uid)
+    stale = Document(client.get('/transactions/?portfolio=OldName').text).root
+    assert 'Portfolio Unavailable' in stale.text
+    assert 'No Assets Yet' not in stale.text
+    assert not stale.by_class('symbol-card')
+    recovery, = stale.by_class('empty-state')[0].find(lambda n: n.tag == 'a')
+    assert recovery.attrs['href'] == '/transactions/'
+    assert 'AAPL' in client.get(recovery.attrs['href']).text
+    empty = client.get('/transactions/?portfolio=Empty').text
+    assert 'No Assets Yet' in empty
+    assert 'Portfolio Unavailable' not in empty
+
+
 def test_action_menu_triggers_keep_bootstrap_and_accessibility_contracts(app):
     rendered, _ids = _render_pages(app)
     menus = rendered['/portfolios/'][1] + rendered['/transactions/'][1]
@@ -229,7 +278,7 @@ def test_action_menu_triggers_keep_bootstrap_and_accessibility_contracts(app):
 def test_action_menus_share_viewport_safe_popper_positioning():
     source = MAIN_JS.read_text(encoding='utf-8')
 
-    assert "querySelectorAll('.action-menu__trigger')" in source
+    assert "querySelectorAll('[data-bs-toggle=\"dropdown\"]')" in source
     assert "boundary: 'viewport'" in source
     assert "strategy: 'fixed'" in source
 
@@ -270,10 +319,10 @@ def test_action_items_preserve_dispatch_classes_and_payloads(app):
     assert asset.item('Remove').attrs['data-dividend-count'] == '1'
 
 
-def test_record_rows_expose_two_named_icon_buttons_with_exact_payloads(app):
+def test_history_rows_share_actions_with_exact_edit_payloads(app):
     rendered, ids = _render_pages(app)
     expected = {
-        'Deposit entry on 2024-01-01': ('portfolio-event', 'event', 'event_id'),
+        'Deposit entry on 2024-01-01': ('event', 'event', 'event_id'),
         'Buy entry for AAPL on 2024-01-02': ('transaction', 'tx', 'transaction_id'),
         'dividend income entry for AAPL on 2024-01-04': ('dividend', 'div', 'income_id'),
     }
@@ -281,46 +330,48 @@ def test_record_rows_expose_two_named_icon_buttons_with_exact_payloads(app):
     for html, _ in rendered.values():
         for table in Document(html).root.by_class('records-table'):
             assert not table.by_class('action-menu')
-            action_header = table.find(lambda n: n.tag == 'th')[-1]
-            assert 'records-cell--actions' in action_header.attrs['class'].split()
+            assert not table.find(lambda n: n.tag == 'button')
+            header = table.find(lambda n: n.tag == 'th')[0]
+            assert header.find(lambda n: 'data-history-all' in n.attrs)[0].attrs['aria-label'] == 'Select all entries'
             for row in table.find(lambda n: n.tag == 'tbody')[0].find(lambda n: n.tag == 'tr'):
-                cell = row.find(lambda n: n.tag == 'td')[-1]
-                assert 'records-cell--actions' in cell.attrs['class'].split()
-                group, = cell.by_class('record-actions')
-                edit, remove = group.find(lambda n: n.tag == 'button')
-                assert 'row-actions' in group.attrs['class'].split()
-                assert group.attrs['role'] == 'group'
-                label = group.attrs['aria-label']
+                choice, = row.find(lambda n: 'data-history-item' in n.attrs)
+                assert choice.tag == 'input' and choice.attrs['type'] == 'checkbox'
+                label = choice.attrs['aria-label'].split('Select ')[1]
                 hook, attr, id_key = expected[label]
                 found.append(label)
-                for button, verb, glyph in ((edit, 'Edit', 'edit'), (remove, 'Remove', 'trash')):
-                    assert button.attrs['aria-label'] == button.attrs['title'] == verb
-                    assert button.attrs['type'] == 'button' and 'data-bs-toggle' not in button.attrs
-                    assert not button.text.strip()
-                    assert [n.attrs['href'] for n in button.find(lambda n: n.tag == 'use')] == ['#op-icon-' + glyph]
-                assert 'btn-danger' in remove.attrs['class'].split()
-                assert 'js-edit-' + hook + '-btn' in edit.attrs['class'].split()
-                assert 'js-delete-' + hook + '-btn' in remove.attrs['class'].split()
-                payload = json.loads(edit.attrs['data-' + attr])
+                assert choice.attrs['value'] == f'{hook}:{ids[id_key]}'
+                payload = json.loads(choice.attrs['data-' + attr])
                 assert payload['id'] == ids[id_key]
                 if attr == 'tx':
                     assert payload['notes'] == 'A "quote", an apostrophe \' & <tag>'
-                assert remove.attrs['data-' + attr + '-id'] == str(ids[id_key])
+        for group in Document(html).root.by_class('history-actions'):
+            assert group.attrs['role'] == 'group' and 'hidden' not in group.attrs
+            edit, remove = group.find(lambda n: n.tag == 'button')
+            for button, verb, glyph in ((edit, 'Edit', 'edit'), (remove, 'Remove', 'trash')):
+                assert button.text.strip() == verb and button.attrs['type'] == 'button'
+                assert [n.attrs['href'] for n in button.find(lambda n: n.tag == 'use')] == ['#op-icon-' + glyph]
+            assert 'btn-danger' in remove.attrs['class'].split()
+            assert all('disabled' in btn.attrs for btn in (edit, remove))
     assert sorted(found) == sorted(expected)
+
+
+def test_portfolio_dialog_clicks_reach_bootstrap_menu_dismissal():
+    source = (TEMPLATES / 'portfolios.html').read_text(encoding='utf-8')
+    dispatch = source.split('function wireActionButtons()', 1)[1].split('})();', 1)[0]
+    # Bootstrap's delegated document listener closes the menu on bubble.
+    assert 'ev.stopPropagation()' not in dispatch
+    assert 'ev.stopImmediatePropagation()' not in dispatch
 
 
 def test_existing_delegated_dispatch_still_owns_every_menu_action():
     sources = {
         'portfolios.html': {
             'js-rename-portfolio-btn', 'js-deposit-funds-btn', 'js-withdraw-funds-btn',
-            'js-delete-portfolio-btn', 'js-edit-portfolio-event-btn',
-            'js-delete-portfolio-event-btn',
+            'js-delete-portfolio-btn',
         },
         'assets.html': {
             'js-add-transaction-btn', 'js-add-dividend-btn',
-            'js-delete-symbol-btn', 'js-edit-transaction-btn',
-            'js-delete-transaction-btn', 'js-edit-dividend-btn',
-            'js-delete-dividend-btn',
+            'js-delete-symbol-btn',
         },
     }
 
@@ -345,10 +396,10 @@ def test_remove_items_keep_destructive_presentation(app):
 
     css = COMPONENTS_CSS.read_text(encoding='utf-8')
     dropdown_item_rule = css.split('.dropdown-item {', 1)[1].split('}', 1)[0]
-    assert 'font-size: var(--text-sm);' in dropdown_item_rule
-    assert 'line-height: var(--leading-normal);' in dropdown_item_rule
-    assert 'gap: 0.375rem;' in dropdown_item_rule
-    assert 'padding: var(--space-1) 0.375rem;' in dropdown_item_rule
+    assert 'font-size: var(--menu-text);' in dropdown_item_rule
+    assert 'line-height: var(--leading-snug);' in dropdown_item_rule
+    assert 'gap: var(--space-3);' in dropdown_item_rule
+    assert 'padding: var(--space-2) var(--space-3);' in dropdown_item_rule
     assert 'border-radius: var(--radius-md);' in dropdown_item_rule
     assert '.dropdown-item--danger { color: var(--destructive); }' in css
     assert '.dropdown-item--danger:hover,' in css

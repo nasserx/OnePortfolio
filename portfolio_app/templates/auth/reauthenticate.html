@@ -1,10 +1,10 @@
 {% extends 'auth_base.html' %}
+{% from 'macros/icons.html' import icon %}
 {% from 'macros/forms.html' import form_error %}
 {% block title %}Confirm Your Identity — OnePortfolio{% endblock %}
 {% block auth_content %}
 <header class="auth-header">
-    {% set logo_class = 'auth-logo' %}
-    {% include 'components/logo_mark.html' %}
+    {{ icon('shield-lock', class='auth-emblem') }}
     <h1 class="auth-title">Confirm It’s You</h1>
     <p class="auth-subtitle">We’ll email you a verification code before this sensitive change.</p>
 </header>
@@ -19,7 +19,7 @@
 <form class="auth-form" method="post" action="{{ url_for('auth.reauthenticate') }}">
     {{ form_error(submission_error) }}
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-    <button type="submit" class="btn btn-primary btn-lg btn-auth w-100">Send Code</button>
+    <button type="submit" class="btn btn-primary btn-lg btn-auth w-100">Send Code {{ icon('arrow-right') }}</button>
 </form>
-<a href="{{ url_for('auth.settings', tab='security') }}" class="btn btn-outline-secondary btn-sm w-100 auth-cancel">Cancel</a>
+<a href="{{ url_for('auth.settings', tab='security') }}" class="btn btn-link auth-cancel">Cancel</a>
 {% endblock %}

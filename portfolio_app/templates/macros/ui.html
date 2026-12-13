@@ -27,7 +27,7 @@
 } %}
 
 
-{# Financial record type text: semantic foreground only, never a badge fill. #}
+{# Financial record type and semantic role. #}
 {%- macro record_type(value) -%}
   {%- set role = {
     'Buy': 'positive',
@@ -122,16 +122,14 @@
   Compact summary metrics live inside the disclosure button. Formula help is
   intentionally limited to the Overview, not these dense summary strips.
 #}
-{%- macro metric(label) -%}
+{%- macro metric(label, visible=false) -%}
   <span class="metric">
-    <span class="metric__label visually-hidden">{{ label }}</span>
+    <span class="metric__label{% if not visible %} visually-hidden{% endif %}">{{ label }}</span>
     <span class="metric__value">{{ caller() }}</span>
   </span>
 {%- endmacro -%}
 
-{# The visual column strip mirrors the disclosure button's layout. Each
-   actual value keeps its own accessible label; this is a disclosure list,
-   not a second table or an interactive grid. #}
+{# The visual strip mirrors the linked rows. Each value also has its own label. #}
 {%- macro summary_header(kind, identity, labels) -%}
   <p class="visually-hidden" id="{{ kind }}-scroll-help">Scroll horizontally to see all summary columns. Use Left and Right arrow keys when the scroll region is focused.</p>
   <div class="summary-list__sticky">
@@ -140,8 +138,7 @@
          aria-describedby="{{ kind }}-scroll-help">
       <div class="summary-list__track">
         <div class="disclosure__head summary-list__columns" aria-hidden="true">
-          <span class="disclosure__toggle">
-            <span class="summary-list__chevron-space"></span>
+          <span class="summary-list__fields">
             <span class="disclosure__identity">{{ identity }}</span>
             <span class="disclosure__metrics">
               {% for label in labels %}<span class="summary-list__label">{{ label }}</span>{% endfor %}
@@ -181,8 +178,10 @@
 {%- endmacro -%}
 
 
-{%- macro cumulative_return_info() -%}
-  {%- set lines = [financial_hints['Cumulative P&L'], financial_hints['Return']] -%}
+{%- macro cumulative_return_info(portfolio=false) -%}
+  {%- set basis = 'Return = Cumulative P&L ÷ (Gross External Deposits + Incoming Transfers) × 100'
+                 if portfolio else financial_hints['Return'] -%}
+  {%- set lines = [financial_hints['Cumulative P&L'], basis] -%}
   {{ info(lines|join('\n')) }}
 {%- endmacro -%}
 
@@ -191,7 +190,7 @@
   Entity action menu. The caller owns the menu items so action-specific
   classes and data attributes stay with the page that dispatches them.
 #}
-{%- macro action_menu(label) -%}
+{%- macro action_menu(label, title, detail=none) -%}
   <div class="dropdown action-menu">
     <button type="button"
             class="btn btn-icon dropdown-toggle action-menu__trigger"
@@ -203,18 +202,43 @@
       {{ icon('dots-vertical') }}
     </button>
     <ul class="dropdown-menu dropdown-menu-end action-menu__menu">
+      <li class="dropdown-header">
+        <span>{{ title }}</span>
+        {% if detail %}<span class="menu-context">{{ detail }}</span>{% endif %}
+      </li>
       {{ caller() }}
     </ul>
   </div>
 {%- endmacro -%}
 
-{%- macro record_actions(label, edit_attrs, remove_attrs, edit_hook='', remove_hook='') -%}
-  <div class="row-actions record-actions" role="group" aria-label="{{ label }}">
-    <button type="button" class="btn btn-icon btn-sm {{ edit_hook }}" aria-label="Edit"
-            title="Edit"{{ edit_attrs|xmlattr }}>{{ icon('edit') }}</button>
-    <button type="button" class="btn btn-icon btn-sm btn-danger {{ remove_hook }}" aria-label="Remove"
-            title="Remove"{{ remove_attrs|xmlattr }}>{{ icon('trash') }}</button>
+{%- macro history_all() -%}
+  <label class="history-check"><input type="checkbox" autocomplete="off" data-history-all aria-label="Select all entries"></label>
+{%- endmacro -%}
+
+{%- macro history_heading(title, has_entries, portfolio, symbol='') -%}
+  <div class="history-heading" data-portfolio-id="{{ portfolio.id }}" data-portfolio="{{ portfolio.name }}" data-symbol="{{ symbol }}">
+    {% if symbol %}<h2>{{ title }}</h2>{% else %}<h3>{{ title }}</h3>{% endif %}
+    {% if has_entries %}{{ history_all() }}{% endif %}
+    <div class="history-actions" role="group" aria-label="Selected entries">
+      <span role="status" aria-atomic="true"></span>
+      <button type="button" class="btn btn-outline-secondary" data-history-edit disabled>{{ icon('edit') }}Edit</button>
+      <button type="button" class="btn btn-danger" data-history-remove disabled>{{ icon('trash') }}Remove</button>
+    </div>
   </div>
+{%- endmacro -%}
+
+{%- macro history_choice(kind, id, type, label, attrs) -%}
+  <td class="records-cell history-choice">
+    <label class="history-check">
+      <input type="checkbox" autocomplete="off" data-history-item value="{{ kind }}:{{ id }}"
+             data-entry-type="{{ type }}" aria-label="Select {{ label }}"{{ attrs|xmlattr }}>
+    </label>
+  </td>
+{%- endmacro -%}
+
+
+{%- macro user_avatar(username) -%}
+  <span class="user-avatar" aria-hidden="true">{% for word in username.split()[:2] %}{{ word[0].upper() }}{% endfor %}</span>
 {%- endmacro -%}
 
 

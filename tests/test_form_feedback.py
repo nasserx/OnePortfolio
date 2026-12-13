@@ -31,7 +31,7 @@ def seeded_client(app):
     return client, portfolio_id, dividend_id
 
 
-@pytest.mark.parametrize('path,count', [('/transactions/', 8), ('/portfolios/', 9)])
+@pytest.mark.parametrize('path,count', [('/transactions/', 7), ('/portfolios/', 8)])
 def test_every_financial_dialog_has_one_persistent_general_error(app, path, count):
     client, _, _ = seeded_client(app)
     response = client.get(path)
@@ -48,7 +48,7 @@ def test_every_financial_dialog_has_one_persistent_general_error(app, path, coun
     assert len(ids) == len(set(ids))
 
 
-@pytest.mark.parametrize('path,count', [('/transactions/', 8), ('/portfolios/', 9)])
+@pytest.mark.parametrize('path,count', [('/transactions/', 7), ('/portfolios/', 8)])
 def test_financial_dialog_error_placement_and_accessibility_associations(app, path, count):
     """Check all 17 rendered dialogs, including shared portfolio transfers."""
     from tests.test_modal_accessible_names import VOID_TAGS

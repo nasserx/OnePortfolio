@@ -11,6 +11,7 @@ from portfolio_app.services.mutation import abort_mutation
 from portfolio_app.repositories.read_snapshot import coherent_read
 from portfolio_app.services import get_services, ValidationError
 from portfolio_app.calculators import PortfolioCalculator
+from portfolio_app.calculators.financial_snapshots import build_global_snapshot
 from portfolio_app.forms import (
     TransactionAddForm, TransactionEditForm, SymbolAddForm, SymbolDeleteForm,
     DividendAddForm, DividendEditForm,
@@ -157,6 +158,7 @@ def _get_transactions_page_context(portfolio_filter=''):
 
     return {
         'holdings': holdings,
+        'asset_totals': build_global_snapshot(snapshots.values()).totals,
         'portfolios': portfolios,
         'transaction_types': Config.TRANSACTION_TYPES,
         'selected_portfolio': portfolio_filter,
@@ -171,6 +173,13 @@ def transaction_list():
     """Transactions page."""
     portfolio_filter = request.args.get('portfolio', '')
     ctx = _get_transactions_page_context(portfolio_filter)
+    asset_key = request.args.get('asset')
+    if asset_key:
+        # Resolve the opaque key against this user's already filtered holdings.
+        selected = next((item for item in ctx['holdings'] if item['html_group_id'] == asset_key), None)
+        if selected is None:
+            return redirect(url_for('transactions.transaction_list', portfolio=portfolio_filter or None))
+        ctx['active_asset'] = selected
     return render_template(
         'assets.html',
         **ctx,

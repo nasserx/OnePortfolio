@@ -5,8 +5,6 @@
 {% block title %}Continue — OnePortfolio{% endblock %}
 {% block auth_content %}
 <header class="auth-header">
-    {% set logo_class = 'auth-logo' %}
-    {% include 'components/logo_mark.html' %}
     <h1 class="auth-title">Continue to OnePortfolio</h1>
     <p class="auth-subtitle">Sign in or create an account with your email.</p>
 </header>
@@ -32,7 +30,7 @@
         </div>
         {{ field_error('email', form_errors.get('email')) }}
     </div>
-    <button type="submit" class="btn btn-primary btn-lg btn-auth w-100">Continue</button>
+    <button type="submit" class="btn btn-primary btn-lg btn-auth w-100">Continue {{ icon('arrow-right') }}</button>
 </form>
 <p class="auth-subtitle auth-footnote">We’ll email you a verification code.</p>
 {% endblock %}

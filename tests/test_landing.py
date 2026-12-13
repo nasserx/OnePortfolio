@@ -118,10 +118,7 @@ def test_landing_hero_is_not_bound_to_the_root_scroll_timeline(app):
         for name in ('tokens.css', 'base.css', 'components.css', 'landing.css')
     ).lower()
 
-    # There is no backdrop layer left to bind to anything, which is the
-    # strongest form this contract has taken: the multi-second boundary-
-    # overscroll stalls in desktop Chromium came from tying a full-bleed
-    # decorative layer to root scrolling, and the layer itself is gone.
+    # Keep the decorative landscape static to avoid overscroll stalls.
     for retired in ('hero-media', 'hero-media--lift', 'lp-heroart'):
         assert retired not in classes
 
@@ -244,43 +241,27 @@ def test_landing_product_preview_composes_the_shared_card_surface():
         assert visual_edge not in card
 
 
-def test_landing_intro_carries_no_decorative_media(app):
-    """The preview is the hero's only graphic; no decorative media is loaded."""
+def test_landing_decorative_art_keeps_the_preview_live_and_accessible(app):
     html = _landing_html(app)
-
-    for banned in ('/static/img/hero', 'hero-media', 'lp-heroart', '<picture'):
-        assert banned not in html
-
-    # The one canvas on this page is the product preview's allocation ring,
-    # which is data rather than decoration.
     assert html.count('<canvas') == 1
-
-    # Scoped to the intro rather than the page: the wordmark in the header is
-    # an image and is meant to be. Inside this section, the only graphic is
-    # the preview card's ring, which is the product drawing its own data —
-    # the ban is on decoration, not on the product.
-    start = html.index('<section class="lp-hero">')
-    intro = html[start:html.index('</section>', start)]
-    for element in ('<img', '<picture'):
-        assert element not in intro, (
-            f'{element}> inside the intro; apart from the preview card the '
-            f'section carries type and nothing else'
-        )
-    assert '<path' not in intro
-    assert '#op-icon-' in intro
-
-    landing_css = _landing_css()
-    assert 'background-image' not in _rule(landing_css, '.lp-hero')
-    assert '--intro-wash' not in landing_css + _TOKENS.read_text(encoding='utf-8')
+    intro = html.split('<section class="lp-hero">', 1)[1].split('</section>', 1)[0]
+    assert '<img' not in intro and '<picture' not in intro
+    css = _landing_css()
+    for name in ('sky', 'range', 'objects'):
+        assert f'url("../art/{name}.webp")' in css
+        assert Path(f'portfolio_app/static/art/{name}.webp').is_file()
+    assert 'color: var(--engraved-ink)' in css
+    assert '--intro-wash' not in css + _TOKENS.read_text(encoding='utf-8')
 
 
-def test_the_hero_title_uses_the_neutral_preset_foreground_in_both_themes():
-    """The headline uses the preset foreground without private stop tokens."""
-    css = _TOKENS.read_text(encoding='utf-8')
-    landing = Path('portfolio_app/static/css/landing.css').read_text(encoding='utf-8')
-    title = re.search(r'\.lp-hero \.lp-title\s*\{([^}]*)\}', landing)
-    assert title and 'color: var(--foreground)' in title.group(1)
-    assert '--hero-title-' not in css + landing
+def test_step_examples_preserve_public_number_formatting(app):
+    html = _landing_html(app)
+    steps = html.split('<ol class="lp-steps">', 1)[1].split('</ol>', 1)[0]
+    assert steps.count('class="lp-example surface-card" aria-hidden="true"') == 3
+    assert '<button' not in steps and '<input' not in steps
+    for value in ('+2,410.00', '42,180.00', '+12.60%'):
+        assert value in steps
+    assert '$' not in _visible_text(html)
 
 
 def test_landing_sample_data_is_internally_consistent():
@@ -315,7 +296,8 @@ def test_landing_links_anchors_and_removed_terms(app):
     assert 'href="/register"' not in html
     header = re.search(r'<header class="lp-nav">(.*?)</header>', html, re.DOTALL)
     assert header
-    assert '>Get Started</a>' in header.group(1)
+    assert 'Get Started' in _visible_text(header.group(1))
+    assert 'Sign In' in _visible_text(header.group(1))
     assert '>Continue</a>' not in header.group(1)
 
     # Every in-page anchor must resolve to a section that actually exists.

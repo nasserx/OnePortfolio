@@ -129,6 +129,8 @@
     var root = document.documentElement;
 
     document.querySelectorAll('[data-sidebar-toggle]').forEach(function (button) {
+      button.setAttribute('aria-label', root.getAttribute('data-sidebar') === 'collapsed'
+        ? 'Expand navigation' : 'Collapse navigation');
       button.addEventListener('click', function () {
         var next = root.getAttribute('data-sidebar') === 'collapsed' ? 'expanded' : 'collapsed';
         root.setAttribute('data-sidebar', next);
@@ -240,7 +242,9 @@
     }, TOAST_DISMISS_MS);
 
     // Reading a message should not race a timer.
-    element.addEventListener('mouseenter', function () { window.clearTimeout(timer); });
+    function pause() { window.clearTimeout(timer); }
+    element.addEventListener('mouseenter', pause);
+    element.addEventListener('focusin', pause);
   };
 
   Toasts.show = function (message, type) {
@@ -395,7 +399,8 @@
     this.close();
     if (item.element && !window.OnePortfolioOverlays.available(item.element)) return;
     if (item.href) {
-      window.location.href = item.href;
+      // Page links may acquire a search fragment after the palette is built.
+      window.location.href = item.element?.getAttribute('href') || item.href;
     } else if (item.element) {
       item.element.focus();
       item.element.click();

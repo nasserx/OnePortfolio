@@ -3,6 +3,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
+let edit;
 const elements = new Map();
 function option(value, textContent) {
     return {value, textContent, cloneNode() { return option(value, textContent); }};
@@ -23,10 +24,11 @@ const document = {
         if (!elements.has(id)) elements.set(id, element(id));
         return elements.get(id);
     },
-    addEventListener(name, fn) { if (name === 'click') click = fn; },
+    addEventListener(name, fn) { if (name === 'click') click = fn; if (name === 'history:edit') edit = fn; },
 };
 const source = document.getElementById('transfer_source_portfolio_id');
 source.options = [option('', 'Select Portfolio'), option('7', 'ETFs'), option('8', 'Crypto'), option('9', 'Stocks')];
+source.options[1].dataset = {cash: '9,000.00', fullCash: '9,000.00'};
 const destination = document.getElementById('transfer_destination_portfolio_id');
 const context = vm.createContext({document, Date, window: {
     OnePortfolioNumeric: {restoreValue(field, value) { field.value = value; }},
@@ -37,6 +39,7 @@ vm.runInContext(fs.readFileSync(path.join(__dirname, '../portfolio_app/static/js
 let checks = 0;
 const equal = (actual, expected) => { assert.equal(actual, expected); checks++; };
 function action(kind, data) {
+    if (kind === 'edit') return edit({target: {dataset: {transfer: JSON.stringify(data)}}});
     click({target: {closest() { return {dataset: {transferAction: kind, transfer: JSON.stringify(data)}}; }},
         preventDefault() {}, stopPropagation() {}});
 }
@@ -44,6 +47,8 @@ action('create', {source_portfolio_id: 7});
 equal(document.getElementById('transferForm').action, '/portfolios/transfers/add');
 equal(source.value, '7');
 equal(source.disabled, true);
+equal(document.getElementById('transfer_cash').hidden, false);
+equal(document.getElementById('transfer_cash_value').textContent, '9,000.00');
 equal(document.getElementById('transfer_source_picker').hidden, true);
 equal(document.getElementById('transfer_source_context').hidden, false);
 equal(document.getElementById('transfer_context_source').value, '7');
@@ -61,6 +66,7 @@ equal(document.getElementById('transfer_date').value, '2024-01-02');
 equal(document.getElementById('transfer_notes').value, 'exact notes');
 equal(document.getElementById('transferModalTitle').textContent, 'Edit Transfer');
 equal(source.disabled, false);
+equal(document.getElementById('transfer_cash').hidden, true);
 equal(document.getElementById('transfer_context_source').disabled, true);
 equal(document.getElementById('transfer_source_picker').hidden, false);
 equal(document.getElementById('transfer_source_context').hidden, true);
@@ -73,9 +79,6 @@ destination.value = '9';
 source.value = '7';
 source.handlers.change();
 equal(destination.value, '9');
-action('delete', {id: 42});
-equal(document.getElementById('deleteTransferForm').action, '/portfolios/transfers/delete/42');
-equal(shown, 'deleteTransferModal');
 action('create', {source_portfolio_id: 8});
 equal(document.getElementById('transfer_amount').value, '');
 equal(document.getElementById('transfer_notes').value, '');

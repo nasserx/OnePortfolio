@@ -144,6 +144,10 @@ def test_verification_ui_uses_concise_generic_copy_and_accessible_controls(
     code_input = re.search(r'<input\b[^>]*id="code"[^>]*>', html)[0]
     assert 'inputmode="numeric"' in code_input
     assert 'data-numeric' not in code_input
+    assert html.count('name="code"') == 1
+    assert 'maxlength="6"' in code_input
+    slots = re.search(r'<div class="auth-code__slots" aria-hidden="true">(.*?)</div>', html, re.S)
+    assert slots and slots[1].count('<span></span>') == 6
     assert 'Send New Code' in html
     assert '>Back</a>' in html
     assert 'alice@example.com' not in html

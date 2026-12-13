@@ -8,6 +8,7 @@
     content        the page body
 #}
 {% from 'macros/icons.html' import icon %}
+{% from 'macros/ui.html' import user_avatar %}
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -17,8 +18,8 @@
     <title>{% block title %}OnePortfolio{% endblock %}</title>
 
     {% include 'components/favicon_links.html' %}
-    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
-    <meta name="theme-color" content="#0a0a0a" media="(prefers-color-scheme: dark)">
+    <meta name="theme-color" content="#f9f8f4" media="(prefers-color-scheme: light)">
+    <meta name="theme-color" content="#071611" media="(prefers-color-scheme: dark)">
 
     {#
       Applied before the first paint so a stored preference never flashes
@@ -41,7 +42,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400..700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Geist:wght@400..700&display=swap" rel="stylesheet">
 
     {# tokens.css declares the cascade layers and pulls Bootstrap into
        `vendor`, so it must stay first. #}
@@ -64,11 +65,8 @@
     <aside class="sidenav" id="sidenav" aria-label="Main navigation">
 
         <div class="sidenav__brand">
-            <a class="brand" href="{{ url_for('dashboard.index') }}">
-                {% include 'components/logo_mark.html' %}
-                <span class="brand__word">OnePortfolio</span>
-            </a>
-            <button type="button" class="icon-button sidenav__collapse d-none d-lg-inline-flex"
+            {% include 'components/logo_mark.html' %}
+            <button type="button" class="icon-button sidenav__collapse"
                     data-sidebar-toggle aria-label="Collapse navigation">
                 {{ icon('chevron-left') }}
             </button>
@@ -77,7 +75,7 @@
             </button>
         </div>
 
-        <button type="button" class="nav-search" data-palette-open aria-label="Open command palette">
+        <button type="button" class="nav-search" data-palette-open aria-label="Open command palette" title="Search (Ctrl K)">
             {{ icon('search') }}
             <span class="nav-search__label">Search</span>
             <kbd class="kbd">Ctrl K</kbd>
@@ -85,13 +83,13 @@
 
         <nav class="sidenav__nav">
             {% set nav_items = [
-                ('dashboard.index',              'dashboard', 'Overview'),
-                ('portfolios.portfolios_list',   'wallet',    'Portfolios'),
+                ('dashboard.index',              'home', 'Overview'),
+                ('portfolios.portfolios_list',   'stack',    'Portfolios'),
                 ('transactions.transaction_list','package',   'Assets')
             ] %}
             {% for endpoint, icon_name, label in nav_items %}
             <a class="navlink {% if request.endpoint == endpoint %}active{% endif %}"
-               href="{{ url_for(endpoint) }}" data-label="{{ label }}"
+               href="{{ url_for(endpoint) }}" data-label="{{ label }}" aria-label="{{ label }}"
                {% if request.endpoint == endpoint %}aria-current="page"{% endif %}>
                 {{ icon(icon_name) }}
                 <span class="navlink__text">{{ label }}</span>
@@ -102,15 +100,16 @@
 
         {% if current_user.is_authenticated %}
         <div class="sidenav__footer">
-            <div class="dropup sidenav__user">
+            <div class="dropdown sidenav__user">
                 <button class="userchip" type="button"
                         data-bs-toggle="dropdown" data-bs-offset="0,8"
-                        aria-expanded="false" aria-label="Account menu">
-                    <span class="user-avatar" aria-hidden="true">{{ current_user.username[0].upper() }}</span>
+                        aria-expanded="false" aria-label="Account menu" title="{{ current_user.username }}">
+                    {{ user_avatar(current_user.username) }}
                     <span class="userchip__name">{{ current_user.username }}</span>
-                    {{ icon('chevron-up', class='userchip__chevron') }}
+                    {{ icon('chevron-down', class='userchip__chevron') }}
                 </button>
-                <ul class="dropdown-menu">
+                <ul class="dropdown-menu dropdown-menu-end">
+                    <li class="dropdown-header">{{ current_user.username }}</li>
                     <li>
                         <a class="dropdown-item" href="{{ url_for('auth.settings') }}">
                             {{ icon('settings') }} Settings
@@ -120,7 +119,7 @@
                     <li>
                         <form method="post" action="{{ url_for('auth.logout') }}" class="m-0">
                             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                            <button type="submit" class="dropdown-item btn-logout">
+                            <button type="submit" class="dropdown-item dropdown-item--danger">
                                 {{ icon('logout') }} Sign Out
                             </button>
                         </form>
@@ -140,15 +139,19 @@
 
     <!-- ══ Main ══════════════════════════════════════════════════════════ -->
     <div class="shell__main{% block main_class %}{% endblock %}">
+        <div class="mobile-header">
+            {% include 'components/logo_mark.html' %}
+            <button type="button" class="icon-button page__menu"
+                    data-nav-open-toggle aria-controls="sidenav" aria-expanded="false"
+                    aria-label="Open navigation">
+                {{ icon('menu') }}
+            </button>
+        </div>
         <main class="page" id="main">
 
+            {% block page_breadcrumb %}{% endblock %}
             <header class="page__header">
                 <div class="page__heading">
-                    <button type="button" class="icon-button page__menu"
-                            data-nav-open-toggle aria-controls="sidenav" aria-expanded="false"
-                            aria-label="Open navigation">
-                        {{ icon('menu') }}
-                    </button>
                     <h1 class="page__title">{% block page_title %}{% endblock %}</h1>
                     {% block page_subtitle %}{% endblock %}
                 </div>
@@ -191,8 +194,8 @@
    data-command="Label" — see shell.js CommandPalette.collect(). #}
 <script type="application/json" id="commandPaletteData">
 {{ [
-    {'label': 'Overview',   'group': 'Navigate', 'icon': 'dashboard', 'href': url_for('dashboard.index')},
-    {'label': 'Portfolios', 'group': 'Navigate', 'icon': 'wallet',    'href': url_for('portfolios.portfolios_list')},
+    {'label': 'Overview',   'group': 'Navigate', 'icon': 'home', 'href': url_for('dashboard.index')},
+    {'label': 'Portfolios', 'group': 'Navigate', 'icon': 'stack',    'href': url_for('portfolios.portfolios_list')},
     {'label': 'Assets',     'group': 'Navigate', 'icon': 'package',   'href': url_for('transactions.transaction_list')},
     {'label': 'Settings',   'group': 'Navigate', 'icon': 'settings',  'href': url_for('auth.settings')}
 ] | tojson }}

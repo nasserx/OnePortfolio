@@ -107,36 +107,16 @@
         setTimeout(() => { if (lastClick === event) lastClick = null; }, 0);
     }, true);
 
-    // Restored pointer focus is not a request to keep the ledger actions open.
-    // Resume hover on the next pointer movement, even if the row never changes.
-    function restoreRecordAction(button, group) {
-        const row = group.closest('tr');
-        group.dataset.dialogReturn = 'idle';
-        function resumeHover() { group.dataset.dialogReturn = 'hover'; }
-        function clear() {
-            group.removeAttribute('data-dialog-return');
-            row.removeEventListener('pointermove', resumeHover);
-            button.removeEventListener('blur', clear);
-            button.removeEventListener('keydown', clear);
-        }
-        row.addEventListener('pointermove', resumeHover, {once: true});
-        button.addEventListener('blur', clear);
-        button.addEventListener('keydown', clear);
-        restore(button);
-    }
-
     function showDialog(element, opener) {
         if (!element || programmaticDialogs.has(element) || element.classList.contains('show')) return;
         const click = lastClick?.eventPhase ? lastClick : null;
         const clickOpener = click?.target.closest(focusSelector);
         const target = returnTarget(opener || clickOpener || document.activeElement);
-        const recordGroup = click?.detail > 0 && target === clickOpener && target?.closest('.record-actions');
         const modal = window.bootstrap.Modal.getOrCreateInstance(element);
         programmaticDialogs.add(element);
         const onHidden = () => {
             if (blocked()) return;
-            if (recordGroup && available(target)) restoreRecordAction(target, recordGroup);
-            else restore(target);
+            restore(target);
         };
         // Document's hidden listener clears ownership before this callback.
         const onHiddenAfterBubble = () => {

@@ -11,6 +11,10 @@ ASSETS = (ROOT / 'portfolio_app' / 'templates' / 'assets.html').read_text(
 PORTFOLIOS = (
     ROOT / 'portfolio_app' / 'templates' / 'portfolios.html'
 ).read_text(encoding='utf-8')
+ASSETS = ASSETS.replace(
+    "{% include 'partials/remove_entries_modal.html' %}",
+    (ROOT / 'portfolio_app/templates/partials/remove_entries_modal.html').read_text(encoding='utf-8'),
+)
 APP_CSS = (ROOT / 'portfolio_app' / 'static' / 'css' / 'app.css').read_text(
     encoding='utf-8'
 )
@@ -32,7 +36,7 @@ def _rule(css, selector):
 
 
 def test_page_controls_keep_shared_nova_and_filter_contracts():
-    assert '{% block page_title %}Assets{% endblock %}' in ASSETS
+    assert '{% else %}Assets{% endif %}{% endblock %}' in ASSETS
     assert 'class="btn btn-outline-secondary filter-dropdown-btn"' in ASSETS
     assert 'class="filter-dropdown-btn__label"' in ASSETS
     assert "selected_portfolio or 'All Portfolios'" in ASSETS
@@ -48,11 +52,12 @@ def test_page_controls_keep_shared_nova_and_filter_contracts():
     assert 'white-space: nowrap' in label
 
 
-def test_asset_disclosures_preserve_metrics_formatters_and_neutral_identity():
+def test_asset_links_preserve_metrics_formatters_and_neutral_identity():
     assert 'class="disclosure enter" aria-label="Asset List"' in ASSETS
     assert 'symbol-card surface-card' in ASSETS
-    assert 'disclosure__toggle' in ASSETS
-    assert "{{ icon('chevron-right', class='disclosure__chevron') }}" in ASSETS
+    assert '<a class="asset-link"' in ASSETS
+    assert 'data-disclosure' not in ASSETS and 'disclosure__panel' not in ASSETS
+    assert 'disclosure__chevron' not in ASSETS
     assert 'badge badge--secondary' in ASSETS
     assert 'data-summary-list="assets"' in ASSETS
     assert 'role="listitem"' in ASSETS
@@ -61,19 +66,22 @@ def test_asset_disclosures_preserve_metrics_formatters_and_neutral_identity():
     assert 'style="--metric-columns:7"' not in ASSETS
 
     expected = (
-        ("metric('Entries')", 'item.summary.transaction_count + symbol_dividends|length'),
-        ("metric('Purchase Cost')", 'money(item.summary.total_purchase_cost)'),
-        ("metric('Quantity')", 'quantity(item.summary.total_quantity_held)'),
-        ("metric('Avg. Cost')", 'money(item.summary.average_unit_cost'),
-        ("metric('Cumulative P&L')", "money(item.summary.total_realized_earnings, tone='sign', signed=true)"),
-        ("metric('Return')", 'percent(item.summary.purchase_cost_return'),
-        ("metric('Dividends')", "money(symbol_dividend_total, tone='income', signed=true)"),
+        ("metric('Quantity', visible=true)", 'quantity(item.summary.total_quantity_held)'),
+        ("metric('Avg. Cost', visible=true)", 'money(item.summary.average_unit_cost'),
+        ("metric('Cost Basis', visible=true)", 'money(item.summary.position_cost_basis)'),
+        ("metric('Dividends', visible=true)", "money(symbol_dividend_total, tone='income', signed=true)"),
+        ("metric('Cumulative P&L', visible=true)", "money(item.summary.total_realized_earnings, tone='sign', signed=true)"),
+        ("metric('Return', visible=true)", 'percent(item.summary.purchase_cost_return'),
     )
+    assert "history_heading('Entry History', item.transactions or symbol_dividends," in ASSETS
+    assert "metric('Purchase Cost', visible=true)" in ASSETS
+    assert 'money(item.summary.total_purchase_cost)' in ASSETS
+    rows = ASSETS.split("summary_header('assets'")[1]
     positions = []
     for label, formatter in expected:
         assert label in ASSETS
         assert formatter in ASSETS
-        positions.append(ASSETS.index(label))
+        positions.append(rows.index(label))
     assert positions == sorted(positions)
 
     badge = _rule(COMPONENTS_CSS, '.badge--secondary')
@@ -87,6 +95,18 @@ def test_asset_disclosures_preserve_metrics_formatters_and_neutral_identity():
     assert 'font-size: var(--text-sm)' in _rule(APP_CSS, '.disclosure__name')
 
 
+def test_portfolio_caption_and_history_actions_are_not_clipped():
+    caption = _rule(APP_CSS, '.asset-link .disclosure__identity > .badge')
+    for declaration in ('height: auto', 'border-radius: 0', 'overflow: visible',
+                        'white-space: normal', 'overflow-wrap: anywhere'):
+        assert declaration in caption
+
+    panel = _rule(APP_CSS, '[data-history] .records-table')
+    assert 'font-size: clamp(1rem,' in panel
+    assert 'min-height: 2.75rem' in _rule(APP_CSS, '.history-actions .btn')
+    assert 'display: none' in _rule(APP_CSS, '.history-heading > .history-check')
+
+
 def test_asset_groups_use_card_surfaces_and_distinct_summary_states():
     row = _rule(COMPONENTS_CSS, '.card,\n  .panel,\n  .surface-card,\n  .surface-table')
     assert 'border: 0' in row
@@ -96,12 +116,12 @@ def test_asset_groups_use_card_surfaces_and_distinct_summary_states():
     assert '.disclosure__item:not([hidden]) ~ .disclosure__item:not([hidden])' not in APP_CSS
     assert 'gap: var(--space-3)' in _rule(APP_CSS, '.summary-list__items')
     assert 'background-color: var(--muted-half)' in _rule(APP_CSS, '.disclosure__head')
-    focus = _rule(APP_CSS, '.disclosure__toggle:focus-visible')
+    focus = _rule(APP_CSS, '.asset-link:focus-visible')
     assert 'outline: 2px solid var(--ring)' in focus
     assert 'box-shadow: none' in focus
     expanded = _rule(APP_CSS, '.disclosure__item .disclosure__head:has([aria-expanded="true"])')
     assert 'background-color: var(--muted)' in expanded
-    text_state = _rule(APP_CSS, '.disclosure__item .disclosure__head:has([aria-expanded="true"]) .disclosure__toggle')
+    text_state = _rule(APP_CSS, '.disclosure__item .disclosure__head:has([aria-expanded="true"]) .asset-link')
     assert '--muted-foreground: var(--accent-foreground)' in text_state
     assert '--financial-flat: var(--accent-foreground)' in text_state
     assert '--muted-foreground:' not in expanded  # Action menus retain their own text roles.
@@ -119,7 +139,7 @@ def test_transaction_and_income_rows_share_financial_table_contract():
     # Entry results remain explicitly trading-only, unlike dividend-inclusive summaries.
     assert '<th scope="col" class="records-cell records-cell--number" aria-label="Return" title="Return">Return</th>' in ASSETS
     assert '>Realized Return</th>' not in ASSETS
-    assert "metric('Return')" in ASSETS
+    assert "metric('Return', visible=true)" in ASSETS
     assert 'percent(financial.realized_trading_return)' in ASSETS
     assert '{{ record_type(transaction.transaction_type) }}' in ASSETS
     assert "{{ record_type('Dividends') }}" in ASSETS
@@ -137,13 +157,13 @@ def test_transaction_and_income_rows_share_financial_table_contract():
 
 def test_asset_actions_use_short_remove_controls_and_explicit_dialog_titles():
     assert ASSETS.count('<span>Remove</span>') == 1
-    assert ASSETS.count("{{ icon('trash') }}Remove") == 3
+    assert ASSETS.count("{{ icon('trash') }}Remove") == 2
     for forbidden in ('Remove Asset</span>', 'Remove Entry</span>', 'Remove Dividends</span>'):
         assert forbidden not in ASSETS
-    for title in ('Remove Asset Entry', 'Remove Asset', 'Remove Dividends'):
+    for title in ('Remove Selected Entries', 'Remove Asset'):
         assert title in ASSETS
     assert ASSETS.count('dropdown-item--danger') == 1
-    assert ASSETS.count('class="btn btn-danger"') == 3
+    assert ASSETS.count('class="btn btn-danger"') == 2
 
 
 def test_asset_dialogs_keep_forms_fields_and_transaction_semantics():
@@ -151,14 +171,13 @@ def test_asset_dialogs_keep_forms_fields_and_transaction_semantics():
         "url_for('transactions.symbol_add')",
         "url_for('transactions.transaction_add')",
         'id="editTransactionForm"',
-        'id="deleteTransactionForm"',
+        'id="removeEntriesForm"',
         'id="deleteSymbolForm"',
         "url_for('transactions.dividend_add')",
         'id="editDividendForm"',
-        'id="deleteDividendForm"',
     ):
         assert form_contract in ASSETS
-    assert ASSETS.count('name="csrf_token"') == 8
+    assert ASSETS.count('name="csrf_token"') == 7
     for name in (
         'symbol_portfolio_id', 'symbol_ticker', 'portfolio_id',
         'transaction_type', 'symbol', 'price', 'quantity', 'fees', 'date',

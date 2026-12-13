@@ -30,23 +30,24 @@ class Elements(HTMLParser):
 def test_typography_preserves_brand_and_removes_lightweight_overrides():
     components = source('static/css/components.css')
     brand = re.search(r'\.brand\s*\{([^}]+)', components)[1]
-    assert 'font-weight: var(--weight-semibold)' in brand
+    assert 'font-family: var(--font-heading)' in brand
+    assert 'font-weight: var(--weight-body)' in brand
     assert 'font-size: var(--brand-font-size)' in brand
-    assert 'letter-spacing: -0.02em' in brand
+    assert 'letter-spacing: -0.027em' in brand
     tokens = source('static/css/tokens.css')
-    assert '--brand-font-size: 1.125rem;' in tokens
-    assert '--weight-semibold: 550;' in tokens
+    assert '--brand-font-size: clamp(1.25rem, 2.1vw, 2rem);' in tokens
+    assert '--weight-semibold: 650;' in tokens
     for file in ('tokens.css', 'app.css', 'base.css', 'components.css', 'landing.css', 'flatpickr-nova.css'):
         assert '--weight-light' not in source('static/css/' + file)
-    # Both themes use the same approved 550 weight mapping.
+    # Both themes use the same body and emphasis weights.
     all_css = '\n'.join(path.read_text(encoding='utf-8') for path in (ROOT / 'static/css').glob('*.css'))
-    for role in ('body', 'emphasis'):
-        assert re.findall(r'--weight-' + role + r':\s*([^;]+);', all_css) == ['var(--weight-semibold)']
+    for role, expected in [('body', '400'), ('emphasis', '600')]:
+        assert re.findall(r'--weight-' + role + r':\s*([^;]+);', all_css) == [expected]
     return_rule = re.search(
         r'\.hero-figure__return-value\s*\{([^}]+)\}', source('static/css/app.css')
     ).group(0)
-    assert 'font-weight: var(--weight-body);' in return_rule
-    assert 'font-size: 0.75rem;' in return_rule
+    assert 'font-weight: var(--weight-emphasis);' in return_rule
+    assert 'font-size: var(--hero-result);' in return_rule
     assert set(re.findall(r'font-weight:\s*([^;{}]+?)(?:;|\s*})', all_css)) <= {
         'inherit', 'var(--weight-body)', 'var(--weight-emphasis)', 'var(--weight-semibold)',
     }
@@ -61,14 +62,12 @@ def test_component_weights_preserve_nova_hierarchy_with_approved_adjustment():
 
     for file, selectors in {
         'base.css': ['h1', 'h2', 'h3, h4, h5, h6'],
-        'components.css': ['.btn', '.panel__title', '.modal-title', '.table thead th',
+        'components.css': ['.btn', '.user-avatar', '.table thead th',
                            'label.form-label', '.badge', '.record-type', '.tx-type-tab',
                            '.supporting-item__value', '.empty-state-title', '.dropdown-header',
                            '.segmented__option'],
-        'app.css': ['.page__title', '.hero-figure__label', '.hero-figure__value', '.auth-title',
-                    '.navlink.active', '.ledger__row--head', '.metric__value',
-                    '.settings-sidebar-link', '.settings-section-heading', '.auth-inner-title'],
-        'landing.css': ['.lp-title', '.lp-head h2', '.lp-shot__value', '.lp-card h3', '.lp-step h3'],
+        'app.css': ['.hero-figure__label',
+                    '.navlink.active', '.ledger__row--head', '.metric__value'],
         'flatpickr-nova.css': ['.op-flatpickr .flatpickr-current-month'],
     }.items():
         for selector in selectors:
@@ -76,9 +75,11 @@ def test_component_weights_preserve_nova_hierarchy_with_approved_adjustment():
 
     for file, selectors in {
         'base.css': ['body'],
-        'components.css': ['.supporting-item__label', '.marker', '.user-avatar'],
-        'app.css': ['.navlink', '.metric__label', '.userchip__name'],
-        'landing.css': ['.lp-nav__links a', '.lp-shot__label'],
+        'components.css': ['.supporting-item__label', '.marker', '.panel__title', '.modal-title'],
+        'app.css': ['.auth-title', '.page__title', '.hero-figure__value', '.navlink', '.metric__label', '.userchip__name',
+                    '.settings-sidebar-link', '.settings-section-heading'],
+        'landing.css': ['.lp-nav__links a', '.lp-shot__label', '.lp-title', '.lp-head h2',
+                        '.lp-shot__value', '.lp-card h3', '.lp-step h3'],
         'flatpickr-nova.css': ['.op-flatpickr span.flatpickr-weekday', '.op-flatpickr .flatpickr-day'],
     }.items():
         for selector in selectors:
@@ -89,11 +90,11 @@ def test_compact_scale_preserves_mobile_readability_and_control_geometry():
     tokens = source('static/css/tokens.css')
     root = tokens.split(':root {', 1)[1].split('}', 1)[0]
     for name, value in {
-        'text-2xs': '0.6875rem', 'text-xs': '0.6875rem', 'text-sm': '0.75rem',
-        'text-md': '0.8125rem', 'text-lg': '0.875rem', 'text-xl': '1rem',
-        'text-2xl': '1.125rem', 'num-sm': '0.75rem', 'num-lg': '0.9375rem',
-        'control-h': '2rem', 'control-h-sm': '1.75rem', 'row-h': '2.5rem',
-        'num-hero': 'clamp(2rem, 1.2rem + 2.6vw, 3.25rem)',
+        'text-2xs': '0.6875rem', 'text-xs': '0.8125rem', 'text-sm': '0.9375rem',
+        'text-md': '1rem', 'text-lg': '1.125rem', 'text-xl': '1.25rem',
+        'text-2xl': '1.5rem', 'num-sm': '0.875rem', 'num-lg': '1.125rem',
+        'control-h': '2.875rem', 'control-h-sm': '2.25rem', 'row-h': '3.25rem',
+        'num-hero': 'clamp(2.5rem, 5.6vw, 5.75rem)',
     }.items():
         assert f'--{name}: {value};' in root
     mobile = tokens.split('@media (max-width: 47.999rem)', 1)[1]
@@ -107,7 +108,7 @@ def test_compact_scale_preserves_mobile_readability_and_control_geometry():
     assert 'font-size: var(--text-xs)' in re.search(r'\.btn-sm\s*\{([^}]+)', components)[1]
     hero = re.search(r'\.hero-figure__value\s*\{([^}]+)', source('static/css/app.css'))[1]
     assert 'font-size: var(--num-hero)' in hero
-    assert 'font-weight: var(--weight-emphasis)' in hero
+    assert 'font-weight: var(--weight-body)' in hero
     overview = source('templates/index.html')
     assert 'title="{{ totals.book_value|fmt_money }}">{{ totals.book_value|fmt_display_money }}' in overview
     for selector in ('.lp-title', '.lp-head h2', '.lp-close__panel h2', '.lp-shot__value'):

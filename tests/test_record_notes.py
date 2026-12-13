@@ -54,6 +54,7 @@ def test_all_record_notes_keep_full_text_and_edit_payloads(app, notes):
         dividend = services.transaction_service.add_dividend(
             portfolio.id, 'ABC', Decimal('2'), datetime(2024, 1, 3), notes=notes,
         )
+        history_url = f"/transactions/?asset={portfolio.id}:ABC"
         records = [(type(record), record.id, record.notes)
                    for record in (event, transaction, dividend)]
 
@@ -61,7 +62,7 @@ def test_all_record_notes_keep_full_text_and_edit_payloads(app, notes):
     authenticate_client(client, uid)
     for url, payloads in (
         ('/portfolios/', ('data-event',)),
-        ('/transactions/', ('data-tx', 'data-div')),
+        (history_url, ('data-tx', 'data-div')),
     ):
         response = client.get(url)
         assert response.status_code == 200
@@ -75,8 +76,8 @@ def test_all_record_notes_keep_full_text_and_edit_payloads(app, notes):
             assert all(isinstance(child, str) for child in preview.children)
             assert cell.attrs.get('title') == (notes or None)
         for attribute in payloads:
-            button, = doc.find(lambda node: node.tag == 'button' and attribute in node.attrs)
-            assert json.loads(button.attrs[attribute])['notes'] == notes
+            choice, = doc.find(lambda node: 'data-history-item' in node.attrs and attribute in node.attrs)
+            assert json.loads(choice.attrs[attribute])['notes'] == notes
 
     with app.app_context():
         for model, record_id, stored_notes in records:

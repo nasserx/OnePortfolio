@@ -65,15 +65,22 @@ class ActionMenuManager {
         if (!window.bootstrap || !window.bootstrap.Dropdown) return;
 
         const scope = root || document;
-        scope.querySelectorAll('.action-menu__trigger').forEach(function(trigger) {
+        scope.querySelectorAll('[data-bs-toggle="dropdown"]').forEach(function(trigger) {
             if (trigger.dataset.menuMounted) return;
-            const menu = trigger.closest('.action-menu').querySelector('.action-menu__menu');
+            const menu = trigger.closest('.dropdown')?.querySelector('.dropdown-menu');
             if (!menu) return;
             trigger.dataset.menuMounted = 'true';
             const dropdown = window.bootstrap.Dropdown.getOrCreateInstance(trigger, {
                 boundary: 'viewport',
+                offset: [0, 8],
                 popperConfig: function(defaultConfig) {
-                    return Object.assign({}, defaultConfig, { strategy: 'fixed' });
+                    // On short screens neither side of the trigger may fit.
+                    // Let Popper shift the menu vertically after trying a flip.
+                    const modifiers = (defaultConfig.modifiers || []).concat({
+                        name: 'preventOverflow',
+                        options: { boundary: 'viewport', altAxis: true, tether: false, padding: 8 }
+                    });
+                    return Object.assign({}, defaultConfig, { strategy: 'fixed', modifiers });
                 }
             });
             const id = ++ActionMenuManager.nextId;
@@ -92,11 +99,16 @@ class ActionMenuManager {
             const items = () => Array.from(menu.querySelectorAll('.dropdown-item')).filter(item =>
                 !item.disabled && !item.classList.contains('disabled') &&
                 item.getAttribute('aria-disabled') !== 'true' && item.getClientRects().length);
+            trigger.addEventListener('shown.bs.dropdown', () => {
+                const current = menu.querySelector('[aria-current="page"]');
+                if (current) menu.scrollTop = current.offsetTop - (menu.clientHeight - current.offsetHeight) / 2;
+            });
             trigger.addEventListener('keydown', event => {
                 if (!['Enter', ' '].includes(event.key) || trigger.disabled) return;
                 event.preventDefault();
                 dropdown.show();
-                const first = items()[0];
+                const choices = items();
+                const first = choices.find(item => item.getAttribute('aria-current')) || choices[0];
                 if (first) first.focus();
             });
             let search = '';
@@ -109,6 +121,11 @@ class ActionMenuManager {
                 const choices = items();
                 if (!choices.length) return;
                 let next;
+                if (event.key === ' ' && event.target.matches('a[href]')) {
+                    event.preventDefault();
+                    event.target.click();
+                    return;
+                }
                 if (event.key === 'Home') next = choices[0];
                 else if (event.key === 'End') next = choices[choices.length - 1];
                 else if (event.key.length === 1 && event.key !== ' ') {
@@ -174,6 +191,17 @@ function initDateField(el) {
         nextArrow: '<svg class="icon" aria-hidden="true"><use href="#op-icon-chevron-right"></use></svg>',
         onReady: function(selectedDates, dateStr, fp) {
             fp.calendarContainer.classList.add('op-flatpickr');
+            // Native picker events can bubble from individual options. Flatpickr
+            // handles arrows on the calendar and reads Enter keyup as a year.
+            const month = fp.monthsDropdownContainer;
+            if (month) {
+                month.addEventListener('keydown', event => {
+                    if (event.key !== 'Tab') event.stopPropagation();
+                });
+                month.addEventListener('keyup', event => {
+                    if (event.key === 'Enter') event.stopPropagation();
+                });
+            }
         }
     });
 
@@ -186,7 +214,7 @@ function initDateField(el) {
             instance.close();
         }, true);
         modal.addEventListener('keydown', event => {
-            if (event.key !== 'Escape' || !instance.isOpen ||
+            if (event.key !== 'Escape' || !instance.isOpen || event.target.matches('option') ||
                 (event.target !== el && !instance.calendarContainer.contains(event.target))) return;
             event.preventDefault();
             event.stopPropagation();
@@ -285,6 +313,14 @@ class TooltipManager {
 
     initialize() {
         const tooltipElements = document.querySelectorAll('[data-bs-toggle="tooltip"]');
+        document.addEventListener('keydown', event => {
+            if (event.key !== 'Escape') return;
+            tooltipElements.forEach(element => {
+                if (element.getAttribute('aria-describedby')) {
+                    bootstrap.Tooltip.getInstance(element)?.hide();
+                }
+            });
+        });
 
         tooltipElements.forEach(element => {
             try {
@@ -595,16 +631,13 @@ class ModalAjaxHandler {
             { modalId: 'depositFundsModal',         formSelector: '#depositFundsForm' },
             { modalId: 'withdrawFundsModal',        formSelector: '#withdrawFundsForm' },
             { modalId: 'transferModal',             formSelector: '#transferForm' },
-            { modalId: 'deleteTransferModal',       formSelector: '#deleteTransferForm' },
             { modalId: 'editPortfolioEventModal',   formSelector: '#editPortfolioEventForm' },
             { modalId: 'addSymbolModal',            formSelector: 'form[action$="/symbols/add"]' },
             // Delete-confirm dialogs share this owner so every workflow uses
             // the same modal-body error banner and submit lifecycle.
-            { modalId: 'deletePortfolioEventModal', formSelector: '#deletePortfolioEventForm' },
             { modalId: 'deletePortfolioModal',      formSelector: '#deletePortfolioForm' },
-            { modalId: 'deleteTransactionModal',    formSelector: '#deleteTransactionForm' },
+            { modalId: 'removeEntriesModal',        formSelector: '#removeEntriesForm' },
             { modalId: 'deleteSymbolModal',         formSelector: '#deleteSymbolForm' },
-            { modalId: 'deleteDividendModal',       formSelector: '#deleteDividendForm' },
         ];
 
         modalForms.forEach(({ modalId, formSelector }) => {

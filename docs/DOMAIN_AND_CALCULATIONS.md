@@ -90,7 +90,7 @@ currency conversion, FX and cross-user transfers are not supported.
 Linked portfolios cannot be individually removed until transfers are explicitly
 resolved. Confirmed whole-account deletion removes wholly owned transfers with
 both portfolios atomically. History shows each side once, as Transfer Out/Transfer
-In with its counterparty; the existing Entries count includes these visible rows.
+In with its counterparty.
 
 ## Dividend Income and realized earnings
 
@@ -172,7 +172,7 @@ for scanability. The mapping below is deliberate, not a second accounting model.
 | dividend_income | Dividends |
 | total_realized_earnings | Cumulative P&L (summaries) |
 | purchase_cost_return / capital_return | Return (summaries) |
-| realized_trading_pnl | Realized P&L (sale rows) |
+| realized_trading_pnl | Realized P&L (holdings totals and sale rows) |
 | realized_trading_return | Return (sale rows, including accessible label and hover text) |
 | transaction_amount | Total Amount (shared Buy/Sell column) |
 | total_purchase_cost | Purchase Cost |
@@ -180,38 +180,39 @@ for scanability. The mapping below is deliberate, not a second accounting model.
 | position_cost_basis | Cost Basis |
 | book_value | Book Value |
 
-Overview: Book Value hero, then Cumulative P&L with the Return pill;
-supporting facts are Net Contributions, Cash and Dividends. P&L includes dividends
-in the existing slot; there is no additional earnings card.
+### Where to find each figure
 
-Portfolios: Entries, Net Contributions, Cash and Cost Basis. No duplicated
-Book Value summary and no help icons. Assets: Entries, Purchase Cost, Quantity,
-Avg. Cost, Cumulative P&L, Return and Dividends, without help icons.
+- **Overview** places Cumulative P&L and Return under Book Value, followed by
+  Net Contributions, Cash and Dividends. The portfolio selector changes the
+  scope of the figures, the allocation ring and the Return explanation.
+- **Portfolios** shows Book Value on each card. The selected portfolio shows
+  Net Contributions, Cash, Cost Basis and its funding entries.
+- **Assets** totals Cost Basis, Realized P&L and Dividends for the current
+  portfolio filter. Each holding shows Quantity, Avg. Cost, Cost Basis,
+  Dividends, Cumulative P&L and Return.
+- **Entry History** identifies one symbol in one portfolio. The summary shows
+  Quantity, Avg. Cost, Purchase Cost, Cumulative P&L and Return. Historical
+  Purchase Cost still includes earlier buys after a sale. Both trades and
+  dividends can be selected in the history.
 
-Expanded Assets transaction rows use Realized P&L and Return (including accessible
-label and hover text), retaining sale-specific calculations without
-attributing dividends to individual sales. The short Return header fits the
-existing narrow column without changing the table layout.
+In Entry History, Total Amount for a buy is Purchase Cost including fees.
+For a sale it is Net Proceeds after fees. The entry form uses those same
+labels for its advisory preview. A sale row's Realized P&L and Return
+exclude dividends. The asset summary includes them in Cumulative P&L.
+The `realized_trading_*` fields keep their trading-only meanings.
 
-The shared Buy/Sell column remains Total Amount: Purchase Cost including fees for
-buys, Net Proceeds after fees for sells. The calculated form preview uses Purchase
-Cost for buys and Net Proceeds for sells. Internal `realized_trading_*` identifiers
-and API fields retain their precise trading-only meanings.
+### Overview help
 
-Only Overview has help indicators: Book Value, Net Contributions and one shared
-Cumulative P&L / Return indicator after the return pill. Their formulas are:
+Book Value and Net Contributions each have a help control. A third control
+explains Cumulative P&L and Return together. These controls support hover and
+keyboard focus. Each formula emphasizes the metric name.
 
 - **Book Value** = Cash + Cost Basis
 - **Net Contributions** = Deposits − Withdrawals
 - **Cumulative P&L** = Net Sale Proceeds − Released Cost Basis + Dividends
-- **Return** = Cumulative P&L ÷ Gross External Deposits × 100
+- **Return across all portfolios** = Cumulative P&L ÷ Gross External Deposits × 100
+- **Return for one selected portfolio** = Cumulative P&L ÷ (Gross External Deposits + Incoming Transfers) × 100
 
-The shared indicator contains exactly the last two formula lines, explaining
-only the consolidated metrics. Gross External Deposits includes Initial funding
-and Deposit events, each counted once; Initial funding is not added again.
-Asset and portfolio return policies remain documented above, not in this tooltip.
-Only the leading metric names are bold, not the equals signs or formulas.
-
-Shared info dots preserve hover/focus tooltips, keyboard focusability and accessible
-labels. Cash and Dividends have no help icons. Number formatting, financial tones
-and the original disclosure-button interaction are unchanged.
+The Return help displays only the formula for the selected scope. Gross
+External Deposits includes Initial funding and Deposit events, each counted
+once. The asset denominator remains historical Purchase Cost.

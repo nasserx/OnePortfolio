@@ -28,13 +28,13 @@ VOID_TAGS = {
 
 ASSETS_MODALS = {
     'addSymbolModal', 'addTransactionModal', 'editTransactionModal',
-    'deleteTransactionModal', 'deleteSymbolModal', 'addDividendModal',
-    'editDividendModal', 'deleteDividendModal',
+    'removeEntriesModal', 'deleteSymbolModal', 'addDividendModal',
+    'editDividendModal',
 }
 PORTFOLIO_MODALS = {
     'depositFundsModal', 'withdrawFundsModal', 'newPortfolioModal',
     'renamePortfolioModal', 'deletePortfolioModal', 'editPortfolioEventModal',
-    'deletePortfolioEventModal',
+    'removeEntriesModal',
 }
 
 

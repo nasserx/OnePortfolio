@@ -432,8 +432,6 @@ class TransactionService:
                 proposed_quantity,
             ))
 
-        walk.sort(key=lambda item: transaction_order_key(item[0], item[2], item[1]))
-
         # Identify the proposed row (if present) so we can distinguish two
         # very different dip causes:
         #   * dip lands on the proposed Sell itself  → the user's Sell
@@ -446,16 +444,7 @@ class TransactionService:
         else:
             proposed_id = None  # delete, or old-stream check after symbol change
 
-        running = Decimal('0')
-        for _date, tid, ttype, qty in walk:
-            if ttype == 'Buy':
-                running = exact_add(running, qty)
-            else:
-                running = exact_subtract(running, qty)
-                if running < 0:
-                    if proposed_id is not None and tid == proposed_id:
-                        raise ValidationError(MESSAGES['INSUFFICIENT_QUANTITY'])
-                    raise ValidationError(MESSAGES['LATER_SELL_NEEDS_BUY'])
+        validate_quantity_walk(walk, proposed_id)
 
     # ------------------------------------------------------------------
     # Dividend operations
@@ -537,3 +526,18 @@ class TransactionService:
         self.cash_account.validate(dividend.portfolio_id, remove=(dividend,))
 
         self.dividend_repo.delete(dividend)
+
+
+def validate_quantity_walk(walk, proposed_id=None):
+    """Validate the complete proposed trade stream in canonical replay order."""
+    walk.sort(key=lambda item: transaction_order_key(item[0], item[2], item[1]))
+    running = Decimal('0')
+    for _date, tid, ttype, qty in walk:
+        if ttype == 'Buy':
+            running = exact_add(running, qty)
+        else:
+            running = exact_subtract(running, qty)
+            if running < 0:
+                if proposed_id is not None and tid == proposed_id:
+                    raise ValidationError(MESSAGES['INSUFFICIENT_QUANTITY'])
+                raise ValidationError(MESSAGES['LATER_SELL_NEEDS_BUY'])

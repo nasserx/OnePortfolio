@@ -12,19 +12,20 @@ const empty = element();
 const status = element();
 const elements = {allocationChart: canvas, allocationLegend: legend, allocationChartStatus: status};
 const paletteReads = [];
-const typeTokens = {'--weight-body': '550', '--weight-emphasis': '550', '--font-sans': 'Geist',
+const typeTokens = {'--weight-body': '550', '--weight-emphasis': '550', '--font-sans': 'Geist', '--font-heading': 'DM Serif Display',
     '--chart-text-size': '11', '--chart-value-size': '14'};
 const context = vm.createContext({
-    window: {OnePortfolioDisplay: {}},
-    document: {documentElement: {}, getElementById: id => elements[id],
+    window: {},
+    document: {documentElement: {}, querySelectorAll: () => [], getElementById: id => elements[id],
         querySelector: selector => selector === '[data-alloc-empty]' ? empty : null},
     getComputedStyle: () => ({getPropertyValue: name => {
         paletteReads.push(name);
         return typeTokens[name] || name;
     }}),
 });
+vm.runInContext(fs.readFileSync('portfolio_app/static/js/display_formatters.js', 'utf8'), context);
 vm.runInContext(source.replace('window.initPortfolioAllocationChart =',
-    'window.TestCentreText = centreText; window.TestAllocationChart = AllocationChart; window.initPortfolioAllocationChart ='), context);
+    'window.TestSlices = sliceLabels; window.TestCentreText = centreText; window.TestAllocationChart = AllocationChart; window.initPortfolioAllocationChart ='), context);
 const chart = new context.window.TestAllocationChart({
     book_value_chart: {categories: [], allocations: [], values: [], total: null, unavailable: true},
     net_contributions_chart: {categories: ['Normal'], allocations: [100], values: [25], total: 25},
@@ -32,7 +33,17 @@ const chart = new context.window.TestAllocationChart({
 assert.deepEqual(paletteReads, ['--chart-1', '--chart-2', '--chart-3', '--chart-4', '--chart-5']);
 assert.deepEqual(Array.from(chart.colors), paletteReads);
 assert.equal(chart.colorFor('Normal'), '--chart-1');
-assert.equal(chart.colorFor('Other Portfolios'), '--chart-5');
+assert.equal(chart.colorFor('Others', true), '--chart-5');
+// A real portfolio named Others must remain independent of the grouped tail.
+const split = new context.window.TestAllocationChart({
+    book_value_chart: {categories: ['Others', 'B', 'C', 'Others'], grouped: true},
+    net_contributions_chart: {categories: ['D', 'E', 'B', 'Others'], grouped: true},
+});
+assert.equal(split.colorFor('Others'), '--chart-1');
+assert.equal(split.swatchClass('Others', true), 'swatch swatch-other');
+assert.equal(split.swatchClass('Others'), 'swatch swatch-1');
+assert.equal(split.colorFor('B'), '--chart-2');
+assert.equal(new Set(['D', 'E', 'B', 'Others'].map((name, i) => split.colorFor(name, i === 3))).size, 4);
 let renders = 0;
 chart.renderChart = () => { renders++; };
 chart.renderLegend = () => {};
@@ -57,21 +68,45 @@ assert.match(status.textContent, /No portfolio data available/);
 // without rendering pixels or starting a browser.
 const painted = [];
 const drawing = {
-    config: {options: {plugins: {centreText: {label: 'Book Value', value: '12.34K'}}}},
+    config: {options: {plugins: {centreText: {label: 'Portfolios', value: '7'}}}},
     getDatasetMeta: () => ({data: [{innerRadius: 60, x: 80, y: 80}]}),
     ctx: {save() {}, restore() {}, fillText(text) { painted.push({text, font: this.font, color: this.fillStyle}); }},
 };
 context.window.TestCentreText.afterDraw(drawing);
-assert.equal(painted[0].font, '550 11px Geist');
-assert.equal(painted[1].font, '550 14px Geist');
-assert.equal(painted[0].text, 'Book Value');
-assert.equal(painted[1].text, '12.34K');
-assert.equal(painted[0].color, '--muted-foreground');
+assert.equal(painted[0].font, '550 14px Geist');
+assert.equal(painted[1].font, '550 25px DM Serif Display');
+assert.equal(painted[0].text, 'Portfolios');
+assert.equal(painted[1].text, '7');
+assert.equal(painted[0].color, '--foreground');
 assert.equal(painted[1].color, '--foreground');
+drawing.getDatasetMeta = () => ({data: [{innerRadius: 32, x: 45, y: 45}]});
 typeTokens['--chart-text-size'] = '12'; typeTokens['--chart-value-size'] = '15';
 context.window.TestCentreText.afterDraw(drawing);
 assert.equal(painted[2].font, '550 12px Geist');
-assert.equal(painted[3].font, '550 15px Geist');
+assert.equal(painted[3].font, '550 15px DM Serif Display');
+// Narrow or hidden slices must not receive labels suggesting a new percentage.
+const arc = {innerRadius: 70, outerRadius: 140, x: 150, y: 150, startAngle: 0, endAngle: 6};
+drawing.getDatasetMeta = () => ({data: [{...arc, circumference: 6}, {...arc, circumference: 0.01}]});
+drawing.getDataVisibility = () => true;
+drawing.width = 300;
+drawing.ctx.measureText = () => ({width: 45});
+drawing.data = {datasets: [{data: [99.9, 0.1], labelColors: ['light', 'dark']}]};
+context.window.TestSlices.afterDatasetsDraw(drawing);
+assert.equal(painted.length, 5);
+assert.equal(painted[4].text, '99.9%');
+assert.equal(painted[4].color, 'light');
+drawing.getDataVisibility = i => i === 0;
+context.window.TestSlices.afterDatasetsDraw(drawing);
+assert.equal(painted.length, 5);
+
+// A small but legible wedge can fit the full percentage at a narrower width.
+drawing.getDataVisibility = () => true;
+drawing.getDatasetMeta = () => ({data: [{...arc, circumference: 0.39}]});
+drawing.data.datasets[0].data = [6.2];
+context.window.TestSlices.afterDatasetsDraw(drawing);
+assert.equal(painted.length, 6);
+assert.equal(painted[5].text, '6.2%');
+
 let tooltipChecks = 0;
 for (const name of ['overview_charts.js', 'landing.js']) {
     const code = fs.readFileSync('portfolio_app/static/js/' + name, 'utf8');
@@ -86,4 +121,4 @@ for (const name of ['overview_charts.js', 'landing.js']) {
         tooltipChecks += 3;
     }
 }
-console.log(`${24 + tooltipChecks} Overview chart range/palette/typography assertions passed`);
+console.log(`${35 + tooltipChecks} Overview chart range/palette/typography assertions passed`);

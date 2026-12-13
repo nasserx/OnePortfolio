@@ -30,8 +30,7 @@
     return colors;
   }
 
-  /* Large figures collapse to B/M so the ring's centre label always fits;
-     everything else keeps two decimals so the legend column stays aligned. */
+  /* Legend rows and their total share the existing compact money format. */
   function compact(value) { return display.compactMoney(value); }
 
   function truncate(text, max) {
@@ -49,25 +48,36 @@
     );
   }
 
-  /* One colour index per portfolio name, shared across both datasets. */
-  function buildColorMap(chartData) {
-    var map = {};
-    var next = 0;
+  // The aggregate is the final slice of a grouped dataset. A real portfolio
+  // can also be called "Others", so names alone cannot identify that slice.
+  function portfolioNames(dataset) {
+    var categories = dataset.categories || [];
+    return dataset.grouped ? categories.slice(0, -1) : categories;
+  }
 
+  function isGroup(dataset, index) {
+    return dataset.grouped && index === dataset.categories.length - 1;
+  }
+
+  /* Preserve shared portfolio colours when the two top threes differ.
+     Reuse colours from portfolios absent in the other view. */
+  function buildColorMap(chartData) {
+    var map = Object.create(null);
     ['book_value_chart', 'net_contributions_chart'].forEach(function (key) {
-      var dataset = chartData[key] || {};
-      (dataset.categories || []).forEach(function (name) {
-        if (name !== 'Other Portfolios' && map[name] === undefined) {
-          map[name] = next;
-          next += 1;
-        }
+      var names = portfolioNames(chartData[key] || {});
+      var used = names.map(function (name) { return map[name]; });
+      var next = 0;
+      names.forEach(function (name) {
+        if (map[name] !== undefined) return;
+        while (used.indexOf(next) !== -1) next += 1;
+        map[name] = next;
+        next += 1;
       });
     });
-
     return map;
   }
 
-  /* Centre label plugin — the total belongs inside the ring, not beside it. */
+  /* Count portfolios, not slices (a slice may group several portfolios). */
   var centreText = {
     id: 'centreText',
     afterDraw: function (chart) {
@@ -77,23 +87,53 @@
       var arc = chart.getDatasetMeta(0).data[0];
       if (!arc) return;
 
-      // CSS owns the compact type scale independently of chart diameter.
-      var valueSize = Number(cssVar('--chart-value-size'));
-      var labelSize = Number(cssVar('--chart-text-size'));
+      var valueSize = Math.max(Number(cssVar('--chart-value-size')), Math.round(arc.innerRadius * 0.42));
+      var labelSize = Math.max(Number(cssVar('--chart-text-size')), Math.round(arc.innerRadius * 0.24));
 
       var ctx = chart.ctx;
       ctx.save();
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
 
-      ctx.fillStyle = cssVar('--muted-foreground');
+      ctx.fillStyle = cssVar('--foreground');
       ctx.font = cssVar('--weight-body') + ' ' + labelSize + 'px ' + cssVar('--font-sans');
-      ctx.fillText(options.label, arc.x, arc.y - Math.round(valueSize * 0.72));
+      ctx.fillText(options.label, arc.x, arc.y + Math.round(valueSize * 0.48));
 
       ctx.fillStyle = cssVar('--foreground');
-      ctx.font = cssVar('--weight-emphasis') + ' ' + valueSize + 'px ' + cssVar('--font-sans');
-      ctx.fillText(options.value, arc.x, arc.y + Math.round(valueSize * 0.55));
+      ctx.font = cssVar('--weight-body') + ' ' + valueSize + 'px ' + cssVar('--font-heading');
+      ctx.fillText(options.value, arc.x, arc.y - Math.round(valueSize * 0.38));
 
+      ctx.restore();
+    }
+  };
+
+  /* Keep the server's percentages. When a slice is hidden Chart.js rescales
+     the rest, so preserve the original shares in tooltips and accessible labels. */
+  var sliceLabels = {
+    id: 'sliceLabels',
+    afterDatasetsDraw: function (chart) {
+      var arcs = chart.getDatasetMeta(0).data;
+      if (arcs.some(function (_, i) { return !chart.getDataVisibility(i); })) return;
+      var ctx = chart.ctx;
+      var dataset = chart.data.datasets[0];
+      ctx.save();
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.font = cssVar('--weight-emphasis') + ' ' + Math.max(12, Math.round(chart.width / 17))
+        + 'px ' + cssVar('--font-sans');
+      arcs.forEach(function (arc, i) {
+        var text = display.percentage(dataset.data[i], 1, false);
+        var radius = (arc.innerRadius + arc.outerRadius) / 2;
+        var angle = (arc.startAngle + arc.endAngle) / 2;
+        // Allow a modest width adjustment before falling back to the tooltip.
+        // Never shorten the percentage or paint it across a neighbouring slice.
+        var space = Math.min(arc.outerRadius - arc.innerRadius, arc.circumference * radius) - 4;
+        if (space < ctx.measureText(text).width * 0.8) return;
+        ctx.fillStyle = dataset.labelColors[i];
+        var x = arc.x + radius * Math.cos(angle);
+        var y = arc.y + radius * Math.sin(angle);
+        ctx.fillText(text, x, y, space);
+      });
       ctx.restore();
     }
   };
@@ -108,6 +148,7 @@
     this.canvas = document.getElementById('allocationChart');
     this.canvasWrap = this.canvas ? this.canvas.closest('.alloc-canvas') : null;
     this.legend = document.getElementById('allocationLegend');
+    this.total = document.querySelector('[data-alloc-total]');
     this.empty = document.querySelector('[data-alloc-empty]');
     this.switcher = document.querySelector('[data-alloc-switch]');
     this.panel = document.getElementById('allocation-panel');
@@ -115,15 +156,15 @@
     this.legendWired = false;
   }
 
-  AllocationChart.prototype.colorFor = function (name) {
-    if (name === 'Other Portfolios') return this.colors[4];
+  AllocationChart.prototype.colorFor = function (name, grouped) {
+    if (grouped) return this.colors[PALETTE_SIZE - 1];
     var index = this.colorMap[name];
     if (!isFinite(index)) index = 0;
     return this.colors[index % this.colors.length];
   };
 
-  AllocationChart.prototype.swatchClass = function (name) {
-    if (name === 'Other Portfolios') return 'swatch swatch-other';
+  AllocationChart.prototype.swatchClass = function (name, grouped) {
+    if (grouped) return 'swatch swatch-other';
     var index = this.colorMap[name];
     if (!isFinite(index)) index = 0;
     return 'swatch swatch-' + ((index % PALETTE_SIZE) + 1);
@@ -139,11 +180,18 @@
 
     // Canvas pixels do not follow CSS custom properties, so the chart has to
     // be rebuilt from the new palette whenever the theme flips.
-    window.addEventListener('op:themechange', function () {
+    function refreshTheme() {
       self.colors = palette();
       window.Chart.defaults.color = cssVar('--muted-foreground');
       self.render();
-    });
+    }
+    window.addEventListener('op:themechange', refreshTheme);
+    var systemTheme = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)');
+    if (systemTheme && systemTheme.addEventListener) {
+      systemTheme.addEventListener('change', function () {
+        if (!document.documentElement.hasAttribute('data-theme')) refreshTheme();
+      });
+    }
   };
 
   AllocationChart.prototype.mountSwitcher = function () {
@@ -207,7 +255,26 @@
     // Layout is not settled during DOMContentLoaded inside a flex row, so
     // the initial thumb placement waits one frame for real geometry.
     window.requestAnimationFrame(function () { moveThumb(current); });
-    window.addEventListener('resize', function () { moveThumb(current); });
+    if (document.fonts) document.fonts.ready.then(function () { moveThumb(current); });
+    if (window.ResizeObserver) {
+      var observer = new ResizeObserver(function () { moveThumb(current); });
+      // Responsive padding can change the button without changing its text width.
+      options.forEach(function (option) { observer.observe(option, { box: 'border-box' }); });
+    } else {
+      window.addEventListener('resize', function () { moveThumb(current); });
+    }
+  };
+
+  AllocationChart.prototype.updateMarkers = function (categories) {
+    var self = this;
+    document.querySelectorAll('[data-portfolio-name]').forEach(function (cell) {
+      var name = cell.dataset.portfolioName;
+      var marker = cell.querySelector('.marker');
+      if (!marker) return;
+      var represented = categories.indexOf(name) !== -1;
+      marker.classList.toggle('is-swatch', represented);
+      marker.style.backgroundColor = represented ? self.colorFor(name) : '';
+    });
   };
 
   AllocationChart.prototype.render = function () {
@@ -220,6 +287,8 @@
       this.chart = null;
     }
     this.legend.replaceChildren();
+    this.updateMarkers(portfolioNames(dataset));
+    if (this.total) this.total.hidden = true;
     this.canvas.setAttribute('aria-label', accessibleLabel);
     this.canvas.textContent = accessibleLabel + '. Details follow in the interactive legend.';
     this.legend.setAttribute('aria-label', accessibleLabel + ' legend');
@@ -244,11 +313,16 @@
     this.legend.hidden = false;
     if (this.empty) this.empty.hidden = true;
 
+    if (this.total) {
+      var title = this.view === 'net_contributions_chart' ? 'Net Contributions' : 'Book Value';
+      this.total.textContent = title + ' · ' + compact(dataset.total);
+      this.total.hidden = false;
+    }
     this.renderChart(dataset);
     this.renderLegend(dataset);
     if (this.status) {
       this.status.textContent = accessibleLabel + ' showing '
-        + dataset.categories.length + (dataset.categories.length === 1 ? ' portfolio.' : ' portfolios.');
+        + dataset.categories.length + (dataset.categories.length === 1 ? ' slice.' : ' slices.');
     }
   };
 
@@ -261,19 +335,22 @@
         labels: dataset.categories,
         datasets: [{
           data: dataset.allocations,
-          backgroundColor: dataset.categories.map(function (name) {
-            return self.colorFor(name);
+          backgroundColor: dataset.categories.map(function (name, index) {
+            return self.colorFor(name, isGroup(dataset, index));
+          }),
+          labelColors: dataset.categories.map(function (name, index) {
+            return cssVar(self.colorFor(name, isGroup(dataset, index)) === self.colors[0] ? '--primary-foreground' : '--chart-label-ink');
           }),
           borderColor: cssVar('--card'),
           borderWidth: 2,
           hoverOffset: 6
         }]
       },
-      plugins: [centreText],
+      plugins: [centreText, sliceLabels],
       options: {
         responsive: true,
         maintainAspectRatio: false,
-        cutout: '68%',
+        cutout: '53%',
         /* The ring draws itself once, when a page of numbers first appears.
            At 420ms with the default ease-out it snapped: the wedges were
            already at rest before the eye had found them, so the motion read
@@ -311,8 +388,8 @@
             }
           },
           centreText: {
-            label: this.view === 'net_contributions_chart' ? 'Net Contributions' : 'Book Value',
-            value: compact(dataset.total || 0)
+            label: this.canvas.dataset.portfolioCount === '1' ? 'Portfolio' : 'Portfolios',
+            value: this.canvas.dataset.portfolioCount
           }
         }
       }
@@ -334,7 +411,7 @@
       toggle.setAttribute('aria-pressed', 'false');
 
       var swatch = document.createElement('span');
-      swatch.className = self.swatchClass(name);
+      swatch.className = self.swatchClass(name, isGroup(dataset, index));
 
       var label = document.createElement('span');
       label.className = 'name';
@@ -344,16 +421,10 @@
       value.className = 'value';
       value.textContent = compact((dataset.values || [])[index]);
 
-      var pct = document.createElement('span');
-      pct.className = 'pct';
-      var share = Number(dataset.allocations[index]);
-      pct.textContent = display.percentage(share, 1, false);
-
-      toggle.setAttribute(
-        'aria-label',
-        'Hide ' + name + ', ' + value.textContent + ', ' + pct.textContent
-      );
-      toggle.append(swatch, label, value, pct);
+      var share = dataset.allocations[index];
+      row.dataset.description = name + ', ' + value.textContent + ', ' + display.percentage(share, 1, false);
+      toggle.setAttribute('aria-label', 'Hide ' + row.dataset.description);
+      toggle.append(swatch, label, value);
       row.appendChild(toggle);
       fragment.appendChild(row);
     });
@@ -379,7 +450,7 @@
         button.setAttribute('aria-pressed', nowHidden ? 'true' : 'false');
         button.setAttribute(
           'aria-label',
-          (nowHidden ? 'Show ' : 'Hide ') + row.title
+          (nowHidden ? 'Show ' : 'Hide ') + row.dataset.description
         );
       }
       self.chart.toggleDataVisibility(index);

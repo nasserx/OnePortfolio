@@ -116,7 +116,9 @@ def test_dividend_only_symbol_is_visible_in_assets(ledger, app):
     authenticate_client(client, l.uid)
     response = client.get('/transactions/')
     assert response.status_code == 200
-    assert 'Dividend-only history marker' in response.get_data(as_text=True)
+    assert 'data-symbol="DIVONLY"' in response.text
+    assert 'Dividend-only history marker' not in response.text
+    assert 'Dividend-only history marker' in client.get(f'/transactions/?asset={l.pid}:DIVONLY').text
 
 
 def test_chart_overflow_never_emits_nonfinite_payload():
@@ -252,12 +254,13 @@ def test_dividend_only_history_crud_and_isolation(ledger, app):
         assert holding['transactions'] == []
         assert holding['summary']['total_quantity_held'] == D('0')
     assert Transaction.query.count() == Symbol.query.count() == 0
-    assert 'first dividend' in client.get('/transactions/').text
+    history_url = f'/transactions/?asset={l.pid}:ONLY'
+    assert 'first dividend' in client.get(history_url).text
     response = client.post(f'/transactions/dividends/edit/{ids[0]}', data={
         'edit_amount': '30', 'edit_date': '2024-01-01', 'edit_notes': 'updated dividend'},
         headers={'X-Requested-With': 'XMLHttpRequest'})
     assert response.status_code == 200 and response.json['success']
-    assert 'updated dividend' in client.get('/transactions/').text
+    assert 'updated dividend' in client.get(history_url).text
     snap = PC.get_portfolio_snapshot(l.pid, user_id=l.uid)
     assert snap.cash_balance == snap.dividend_income == snap.metrics['book_value'] == D('35')
     assert snap.metrics['realized_trading_return'] is None
@@ -268,7 +271,7 @@ def test_dividend_only_history_crud_and_isolation(ledger, app):
     authenticate_client(stranger, other.id)
     # Separate request context avoids the ledger fixture's Flask-Login cache.
     with app.app_context():
-        assert 'updated dividend' not in stranger.get('/transactions/').text
+        assert 'updated dividend' not in stranger.get(history_url, follow_redirects=True).text
         rejected = stranger.post(f'/transactions/dividends/delete/{ids[0]}',
             headers={'X-Requested-With': 'XMLHttpRequest'})
         assert not rejected.json['success']

@@ -52,6 +52,13 @@ the edit and remove controls for individual records. Purchase cost includes earl
 even after a sale. The entry dialogs identify both the symbol and portfolio.
 The server continues to calculate purchase cost and net proceeds previews.
 
+Settings (views 15-19) uses a shared landscape and section navigation.
+The profile repeats the account initials and retains verification status and
+the full membership date. The three tabs become horizontal on small screens.
+Update Email uses the same layout with Security selected and real navigation
+links back to each tab. Expired recent authentication still uses the shared
+sign-in layout. Keep permanent deletion separate from the send-code step.
+
 The previous Nova baseline below records the pre-redesign rules. The approved
 images supersede its typography, palette, dimensions and navigation.
 

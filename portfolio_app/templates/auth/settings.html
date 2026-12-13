@@ -1,240 +1,152 @@
-{% extends 'base.html' %}
+{% extends 'auth/settings_layout.html' %}
 {% from 'macros/forms.html' import form_error, field_error, field_attrs %}
 {% from 'macros/icons.html' import icon %}
+{% from 'macros/ui.html' import user_avatar %}
 
-{% block title %}Settings — OnePortfolio{% endblock %}
+{% block settings_content %}
+<div class="tab-content settings-tab-content">
+    <div class="tab-pane {% if active_tab == 'profile' %}show active{% endif %}"
+         id="panel-profile" role="tabpanel" aria-labelledby="tab-profile" tabindex="0">
+        <h2 class="visually-hidden">Profile</h2>
+        {{ user_avatar(current_user.username) }}
+        <dl class="settings-field">
+            <dt class="form-label text-muted">Name</dt>
+            <dd class="settings-field-value">
+                <span>{{ current_user.username }}</span>
+            </dd>
+        </dl>
+        <dl class="settings-field">
+            <dt class="form-label text-muted">Email Address</dt>
+            <dd class="settings-field-value">
+                <span>{{ current_user.email or '—' }}</span>
+                {% if current_user.email and current_user.is_verified %}
+                <span class="badge badge--secondary settings-verified-badge">
+                    {{ icon('circle-check') }} Verified
+                </span>
+                {% endif %}
+            </dd>
+        </dl>
+        <dl class="settings-field">
+            <dt class="form-label text-muted">Member Since</dt>
+            <dd class="settings-field-value">
+                <span>{{ current_user.created_at.strftime('%B %d, %Y') if current_user.created_at else '—' }}</span>
+            </dd>
+        </dl>
+    </div>
 
-{% block page_title %}Settings{% endblock %}
+    <div class="tab-pane {% if active_tab == 'security' %}show active{% endif %}"
+         id="panel-security" role="tabpanel" aria-labelledby="tab-security" tabindex="0">
+        <h2 class="settings-section-heading">{{ icon('shield-lock') }}Security</h2>
+        <div class="settings-action-row">
+            <span>Sign-In Method</span>
+            <div class="settings-action-title">
+                {{ icon('mail') }}Email Verification Code
+                <span class="visually-hidden">Passwordless sign-in{% if current_user.email %} to {{ current_user.email }}{% endif %}</span>
+            </div>
+        </div>
+        <div class="settings-action-row">
+            <span>Email Address</span>
+            <div class="settings-email">
+                <span>{{ current_user.email or 'No email address' }}</span>
+                <a href="{{ url_for('auth.update_email') }}" class="btn btn-primary" aria-describedby="email-auth-hint">Update Email</a>
+                <p class="settings-action-desc" id="email-auth-hint">Changing your email requires recent authentication and re-verification.</p>
+            </div>
+        </div>
+    </div>
 
-{% block content %}
-<div class="settings">
-
-            <!-- Sidebar navigation -->
-            <nav aria-label="Settings Sections">
-                <ul class="nav settings-sidebar" id="settingsTabs" role="tablist" aria-label="Settings Sections" aria-orientation="vertical">
-                    <li class="nav-item w-100" role="presentation">
-                        <button class="nav-link settings-sidebar-link {% if request.args.get('tab', 'profile') == 'profile' %}active{% endif %}"
-                                id="tab-profile" data-bs-toggle="tab" data-bs-target="#panel-profile"
-                                type="button" role="tab" aria-controls="panel-profile"
-                                aria-selected="{{ 'true' if request.args.get('tab', 'profile') == 'profile' else 'false' }}">
-                            {{ icon('user') }}Profile
-                        </button>
-                    </li>
-                    <li class="nav-item w-100" role="presentation">
-                        <button class="nav-link settings-sidebar-link {% if request.args.get('tab') == 'security' %}active{% endif %}"
-                                id="tab-security" data-bs-toggle="tab" data-bs-target="#panel-security"
-                                type="button" role="tab" aria-controls="panel-security"
-                                aria-selected="{{ 'true' if request.args.get('tab') == 'security' else 'false' }}">
-                            {{ icon('shield-lock') }}Security
-                        </button>
-                    </li>
-                    <li class="nav-item w-100" role="presentation">
-                        <button class="nav-link settings-sidebar-link {% if request.args.get('tab') == 'account' %}active{% endif %}"
-                                id="tab-account" data-bs-toggle="tab" data-bs-target="#panel-account"
-                                type="button" role="tab" aria-controls="panel-account"
-                                aria-selected="{{ 'true' if request.args.get('tab') == 'account' else 'false' }}">
-                            {{ icon('user-cog') }}Account
-                        </button>
-                    </li>
-                </ul>
-            </nav>
-
-            <!-- Tab panels -->
-            <div>
-        <div class="tab-content settings-tab-content">
-
-            <!-- ============================================================ -->
-            <!-- Profile tab                                                   -->
-            <!-- ============================================================ -->
-            <div class="tab-pane fade {% if request.args.get('tab', 'profile') == 'profile' %}show active{% endif %}"
-                 id="panel-profile" role="tabpanel" aria-labelledby="tab-profile">
-                <div class="card settings-panel">
-                    <h2 class="settings-section-heading">
-                        {{ icon('user-circle') }}<span>Profile</span>
-                    </h2>
-
-                    <!-- Name (read-only) -->
-                    <dl class="settings-field">
-                        <dt class="form-label text-muted">Name</dt>
-                        <dd class="settings-field-value">
-                            {{ icon('user') }}
-                            <span>{{ current_user.username }}</span>
-                        </dd>
-                    </dl>
-
-                    <!-- Email (read-only) -->
-                    <dl class="settings-field">
-                        <dt class="form-label text-muted">Email Address</dt>
-                        <dd class="settings-field-value">
-                            {{ icon('mail') }}
-                            <span>{{ current_user.email or '—' }}</span>
-                            {% if current_user.is_verified %}
-                                <span class="badge badge--secondary settings-verified-badge">
-                                    {{ icon('circle-check') }} Verified
-                                </span>
-                            {% endif %}
-                        </dd>
-                    </dl>
-
-                    <!-- Member since -->
-                    <dl class="settings-field">
-                        <dt class="form-label text-muted">Member Since</dt>
-                        <dd class="settings-field-value">
-                            {{ icon('calendar') }}
-                            <span>{{ current_user.created_at.strftime('%B %d, %Y') if current_user.created_at else '—' }}</span>
-                        </dd>
-                    </dl>
+    <div class="tab-pane {% if active_tab == 'account' %}show active{% endif %}"
+         id="panel-account" role="tabpanel" aria-labelledby="tab-account" tabindex="0">
+        <h2 class="settings-section-heading">Account</h2>
+        <div class="settings-danger-zone" role="group" aria-labelledby="delete-account-title" aria-describedby="delete-account-description delete-account-warning">
+            <div class="settings-danger-summary">
+                {{ icon('trash') }}
+                <div>
+                    <h3 class="settings-danger-header" id="delete-account-title">Delete Account</h3>
+                    <p class="settings-danger-desc" id="delete-account-description">Permanently delete your account and all portfolio data.</p>
+                    <p class="settings-danger-warning" id="delete-account-warning">This action cannot be undone.</p>
                 </div>
             </div>
-
-            <!-- ============================================================ -->
-            <!-- Security tab                                                  -->
-            <!-- ============================================================ -->
-            <div class="tab-pane fade {% if request.args.get('tab') == 'security' %}show active{% endif %}"
-                 id="panel-security" role="tabpanel" aria-labelledby="tab-security">
-                <div class="card settings-panel">
-                    <h2 class="settings-section-heading">
-                        {{ icon('shield-lock') }}<span>Security</span>
-                    </h2>
-
-                    <p class="settings-group-label">Sign-In Method</p>
-
-                    <div class="settings-action-row">
-                        <div>
-                            <div class="settings-action-title">
-                                {{ icon('mail-check') }}Email Verification Code
-                            </div>
-                            <div class="settings-action-desc">
-                                Passwordless sign-in to {{ current_user.email }}
-                            </div>
-                        </div>
-                    </div>
-
-                    <hr class="settings-separator">
-
-                    <!-- Update Email -->
-                    <div class="settings-action-row">
-                        <div>
-                            <div class="settings-action-title">
-                                {{ icon('mail') }}Email Address
-                            </div>
-                            <div class="settings-action-desc">
-                                {{ current_user.email }} &mdash; requires recent authentication and re-verification.
-                            </div>
-                        </div>
-                        <a href="{{ url_for('auth.update_email') }}" class="btn btn-primary btn-sm">Update Email</a>
-                    </div>
+            {% if not current_user.email %}
+                <div class="alert alert-warning">
+                    {{ icon('alert-circle') }}
+                    Add and verify an email address in the Security tab before deleting your account.
                 </div>
-            </div>
+            {% else %}
+                {% set deletion_error = request.args.get('deletion_error') %}
+                {% set deletion_sent  = request.args.get('deletion_sent') %}
+                {% set deletion_code_error = deletion_error if deletion_sent and request.args.get('deletion_field') == 'code' else none %}
 
-            <!-- ============================================================ -->
-            <!-- Account tab                                                   -->
-            <!-- ============================================================ -->
-            <div class="tab-pane fade {% if request.args.get('tab') == 'account' %}show active{% endif %}"
-                 id="panel-account" role="tabpanel" aria-labelledby="tab-account">
-                <div class="card settings-panel">
-                    <h2 class="settings-section-heading">
-                        {{ icon('user-cog') }}<span>Account</span>
-                    </h2>
+                <!-- Step 1: trigger -->
+                <form id="form-delete-request"{% if deletion_sent or deletion_error %} class="d-none"{% endif %}>
+                    <button type="button" class="btn btn-outline-danger btn-sm"
+                            id="btn-show-delete-confirm">
+                        Delete Account
+                    </button>
+                </form>
 
-                    <!-- Delete account section -->
-                    <div class="settings-danger-zone" aria-labelledby="delete-account-title" aria-describedby="delete-account-description delete-account-warning">
-                        <div class="settings-danger-header" id="delete-account-title">
-                            {{ icon('alert-triangle') }}
-                            Delete Account
+                <!-- Step 2: start deletion and send the email code -->
+                <div id="delete-start-section"
+                     class="{% if not deletion_error or deletion_sent %}d-none{% endif %}">
+                    <form method="post" action="{{ url_for('auth.delete_account_request') }}">
+                        {{ form_error(deletion_error if not deletion_sent else none) }}
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <div class="settings-action-controls">
+                            <button type="submit" class="btn btn-primary btn-sm">
+                                {{ icon('mail') }}Send Confirmation Code
+                            </button>
+                            <button type="submit" form="form-delete-cancel"
+                                    class="btn btn-outline-secondary btn-sm">Cancel</button>
                         </div>
-                        <p class="settings-danger-desc" id="delete-account-description">Permanently delete your account and all portfolio data.</p>
-                        <p class="settings-danger-warning" id="delete-account-warning">This action cannot be undone.</p>
-
-                        {% if not current_user.email %}
-                            <div class="alert alert-warning">
-                                {{ icon('alert-circle') }}
-                                Add and verify an email address in the Security tab before deleting your account.
-                            </div>
-                        {% else %}
-                            <!-- Step 1: trigger -->
-                            <form id="form-delete-request">
-                                <button type="button" class="btn btn-outline-danger btn-sm"
-                                        id="btn-show-delete-confirm">
-                                    {{ icon('trash') }}Delete Account
-                                </button>
-                            </form>
-
-                            {% set deletion_error = request.args.get('deletion_error') %}
-                            {% set deletion_sent  = request.args.get('deletion_sent') %}
-                            {% set deletion_code_error = deletion_error if deletion_sent and request.args.get('deletion_field') == 'code' else none %}
-
-                            <!-- Step 2: start deletion and send the email code -->
-                            <div id="delete-start-section"
-                                 class="{% if not deletion_error or deletion_sent %}d-none{% endif %}">
-                                
-
-                                <form method="post" action="{{ url_for('auth.delete_account_request') }}">
-                                    {{ form_error(deletion_error if not deletion_sent else none) }}
-                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                                    <div class="settings-action-controls">
-                                    <button type="submit" class="btn btn-primary btn-sm">
-                                        {{ icon('mail') }}Send Confirmation Code
-                                    </button>
-                                    <button type="submit" form="form-delete-cancel"
-                                            class="btn btn-outline-secondary btn-sm">Cancel</button>
-                                    </div>
-                                </form>
-                            </div>
-
-                            <form id="form-delete-cancel" method="post" action="{{ url_for('auth.delete_account_cancel') }}" class="d-none">
-                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                            </form>
-
-                            <!-- Step 3: verify the email code -->
-                            {% if deletion_sent %}
-                            <div id="delete-confirm-section">
-                                
-                                {% if not deletion_error %}
-                                    <div class="form-text form-text--ok settings-status">
-                                        {{ icon('circle-check') }}Code sent to {{ current_user.email }}.
-                                    </div>
-                                {% endif %}
-
-                                <form class="settings-action-controls" method="post" action="{{ url_for('auth.delete_account_request') }}">
-                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                                    <button type="submit" class="btn btn-outline-secondary btn-sm">
-                                        {{ icon('refresh') }}Resend Confirmation Code
-                                    </button>
-                                    <button type="submit" form="form-delete-cancel"
-                                            class="btn btn-outline-secondary btn-sm">Cancel</button>
-                                </form>
-
-                                <form method="post" action="{{ url_for('auth.delete_account_verify') }}"
-                                      novalidate>
-                                    {{ form_error(deletion_error if not deletion_code_error else none) }}
-                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                                    <input type="hidden" name="mutation_token" value="{{ mutation_token() }}">
-                                    <div class="settings-field">
-                                        <label for="delete-code" class="form-label">Confirmation Code</label>
-                                        <input type="text" id="delete-code" name="code"
-                                               class="form-control form-control-sm settings-code-input"
-                                               inputmode="numeric" maxlength="6"
-                                               autocomplete="one-time-code"
-                                               placeholder="000000" autofocus required {{ field_attrs('delete-code', deletion_code_error) }}>
-                                        {{ field_error('delete-code', deletion_code_error) }}
-                                    </div>
-                                    <button type="submit" class="btn btn-danger btn-sm">
-                                        {{ icon('trash') }}Delete Account
-                                    </button>
-                                </form>
-                            </div>
-                            {% endif %}
-                        {% endif %}
-                    </div>
+                    </form>
                 </div>
-            </div>
 
-        </div>{# /tab-content #}
-            </div>{# /panels #}
+                <form id="form-delete-cancel" method="post" action="{{ url_for('auth.delete_account_cancel') }}" class="d-none">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                </form>
+
+                <!-- Step 3: verify the email code -->
+                {% if deletion_sent %}
+                <div id="delete-confirm-section">
+                    {% if not deletion_error %}
+                        <div class="form-text form-text--ok settings-status">
+                            {{ icon('mail-check') }}<span>Code sent to {{ current_user.email }}.</span>
+                        </div>
+                    {% endif %}
+
+                    <form class="settings-action-controls" method="post" action="{{ url_for('auth.delete_account_request') }}">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <button type="submit" class="btn btn-outline-secondary btn-sm">
+                            {{ icon('refresh') }}Resend Confirmation Code
+                        </button>
+                        <button type="submit" form="form-delete-cancel"
+                                class="btn btn-outline-secondary btn-sm">Cancel</button>
+                    </form>
+
+                    <form method="post" action="{{ url_for('auth.delete_account_verify') }}"
+                          novalidate>
+                        {{ form_error(deletion_error if not deletion_code_error else none) }}
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <input type="hidden" name="mutation_token" value="{{ mutation_token() }}">
+                        <div class="settings-field">
+                            <label for="delete-code" class="form-label">Confirmation Code</label>
+                            <input type="text" id="delete-code" name="code"
+                                   class="form-control form-control-sm settings-code-input"
+                                   inputmode="numeric" maxlength="6"
+                                   autocomplete="one-time-code"
+                                   placeholder="000000" autofocus required {{ field_attrs('delete-code', deletion_code_error) }}>
+                            {{ field_error('delete-code', deletion_code_error) }}
+                        </div>
+                        <button type="submit" class="btn btn-danger btn-sm">
+                            {{ icon('trash') }}Delete Account
+                        </button>
+                    </form>
+                </div>
+                {% endif %}
+            {% endif %}
+        </div>
+    </div>
 </div>
 {% endblock %}
-
 
 {% block extra_js %}
 <script nonce="{{ csp_nonce }}">
@@ -247,40 +159,22 @@
     narrow.addEventListener('change', syncOrientation);
     syncOrientation();
 
-    // Activate the correct tab from ?tab= query param on page load
-    const tabParam = new URLSearchParams(window.location.search).get('tab');
-    if (tabParam) {
-        const btn = document.getElementById('tab-' + tabParam);
-        if (btn) bootstrap.Tab.getOrCreateInstance(btn).show();
-    }
-
-    // "Profile" tab link inside the profile panel
-    document.querySelectorAll('[data-settings-tab]').forEach(function (el) {
-        el.addEventListener('click', function () {
-            const target = document.getElementById('tab-' + el.dataset.settingsTab);
-            if (target) bootstrap.Tab.getOrCreateInstance(target).show();
-        });
+    tabs.addEventListener('shown.bs.tab', function (event) {
+        const url = new URL(window.location.href);
+        url.searchParams.set('tab', event.target.id.slice(4));
+        window.history.replaceState(window.history.state, '', url);
     });
 
     // Delete account: show the send-code stage when "Delete account" is clicked
     const btnShow    = document.getElementById('btn-show-delete-confirm');
     const startSection = document.getElementById('delete-start-section');
-    const confirmSection = document.getElementById('delete-confirm-section');
     const btnRequest = document.getElementById('form-delete-request');
-
-    // If a deletion stage is already visible (sent/error state), hide the trigger button
-    const deletionStageVisible = (
-        (startSection && !startSection.classList.contains('d-none')) ||
-        (confirmSection && !confirmSection.classList.contains('d-none'))
-    );
-    if (deletionStageVisible && btnRequest) {
-        btnRequest.classList.add('d-none');
-    }
 
     if (btnShow && startSection) {
         btnShow.addEventListener('click', function () {
             btnRequest.classList.add('d-none');
             startSection.classList.remove('d-none');
+            startSection.querySelector('button').focus();
         });
     }
 })();

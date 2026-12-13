@@ -66,8 +66,7 @@ def test_component_weights_preserve_nova_hierarchy_with_approved_adjustment():
                            '.supporting-item__value', '.empty-state-title', '.dropdown-header',
                            '.segmented__option'],
         'app.css': ['.hero-figure__label',
-                    '.navlink.active', '.ledger__row--head', '.metric__value',
-                    '.settings-sidebar-link', '.settings-section-heading', '.auth-inner-title'],
+                    '.navlink.active', '.ledger__row--head', '.metric__value'],
         'flatpickr-nova.css': ['.op-flatpickr .flatpickr-current-month'],
     }.items():
         for selector in selectors:
@@ -76,7 +75,8 @@ def test_component_weights_preserve_nova_hierarchy_with_approved_adjustment():
     for file, selectors in {
         'base.css': ['body'],
         'components.css': ['.supporting-item__label', '.marker', '.panel__title', '.modal-title'],
-        'app.css': ['.auth-title', '.page__title', '.hero-figure__value', '.navlink', '.metric__label', '.userchip__name'],
+        'app.css': ['.auth-title', '.page__title', '.hero-figure__value', '.navlink', '.metric__label', '.userchip__name',
+                    '.settings-sidebar-link', '.settings-section-heading'],
         'landing.css': ['.lp-nav__links a', '.lp-shot__label', '.lp-title', '.lp-head h2',
                         '.lp-shot__value', '.lp-card h3', '.lp-step h3'],
         'flatpickr-nova.css': ['.op-flatpickr span.flatpickr-weekday', '.op-flatpickr .flatpickr-day'],

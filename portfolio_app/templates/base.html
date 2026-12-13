@@ -8,6 +8,7 @@
     content        the page body
 #}
 {% from 'macros/icons.html' import icon %}
+{% from 'macros/ui.html' import user_avatar %}
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -106,7 +107,7 @@
                 <button class="userchip" type="button"
                         data-bs-toggle="dropdown" data-bs-offset="0,8"
                         aria-expanded="false" aria-label="Account menu" title="{{ current_user.username }}">
-                    <span class="user-avatar" aria-hidden="true">{% for word in current_user.username.split()[:2] %}{{ word[0].upper() }}{% endfor %}</span>
+                    {{ user_avatar(current_user.username) }}
                     <span class="userchip__name">{{ current_user.username }}</span>
                     {{ icon('chevron-down', class='userchip__chevron') }}
                 </button>

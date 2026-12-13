@@ -217,6 +217,11 @@
 {%- endmacro -%}
 
 
+{%- macro user_avatar(username) -%}
+  <span class="user-avatar" aria-hidden="true">{% for word in username.split()[:2] %}{{ word[0].upper() }}{% endfor %}</span>
+{%- endmacro -%}
+
+
 {# Neutral portfolio/entity initial; entity identity never selects a colour. #}
 {%- macro marker(name) -%}
   <span class="marker" aria-hidden="true">{{ name[:1]|upper }}</span>

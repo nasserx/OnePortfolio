@@ -1839,196 +1839,255 @@
      ====================================================================== */
 
   .settings {
+    --settings-pad: clamp(0.75rem, 1.25vw, 1.25rem);
+    --settings-text: clamp(1rem, 1.75vw, 1.75rem);
+    --settings-detail: clamp(0.9rem, 1.32vw, 1.3rem);
     display: grid;
-    grid-template-columns: minmax(0, 12rem) minmax(0, 1fr);
-    gap: var(--space-6);
-    align-items: start;
-    max-width: 62rem;
+    grid-template-columns: 19% minmax(0, 1fr);
+    gap: 2.25%;
+    margin-top: clamp(1.5rem, 3vw, 3rem);
+  }
+
+  .settings > nav {
+    padding: var(--space-3) var(--settings-pad) 0 0;
+    border-right: 1px solid var(--border);
   }
 
   .settings-sidebar {
     display: flex;
     flex-direction: column;
-    gap: 0;
+    gap: var(--space-2);
     margin: 0;
-    padding: 3px;
+    padding: 0;
     list-style: none;
-    border: 0;
-    border-radius: var(--radius-lg);
-    background-color: var(--muted);
   }
-
-  .settings-sidebar .nav-item { width: 100%; }
 
   .settings-sidebar-link {
     display: flex;
     align-items: center;
-    gap: 0.375rem;
+    gap: 0.8em;
     width: 100%;
-    min-height: calc(var(--control-h) - 6px);
-    padding: 0.125rem 0.375rem;
-    border: 1px solid transparent;
+    min-height: max(var(--control-h), 2.4em);
+    padding: 0.35em 0.8em;
+    border: 0;
     border-radius: var(--radius-md);
-    background: transparent;
-    color: var(--tab-foreground);
-    font-size: var(--text-sm);
-    font-weight: var(--weight-emphasis);
-    text-align: left;
-    cursor: pointer;
-    transition: background-color var(--dur-1) var(--ease-out), color var(--dur-1) var(--ease-out);
-  }
-
-  .settings-sidebar-link:hover {
     color: var(--foreground);
+    font-size: clamp(1rem, 1.6vw, 1.625rem);
+    font-weight: var(--weight-body);
+    text-decoration: none;
+    transition: background-color var(--dur-1) var(--ease-out);
   }
 
+  .settings-sidebar-link .icon { width: 1.4em; height: 1.4em; stroke-width: 1.5; }
+  .settings-sidebar-link:hover { background-color: var(--muted); color: var(--foreground); }
   .settings-sidebar-link.active {
-    border-color: var(--tab-active-border);
-    background-color: var(--tab-active-background);
-    color: var(--foreground);
-    box-shadow: var(--shadow-tab);
+    background-color: color-mix(in oklab, var(--lime) 58%, var(--engraved-ink));
+    color: var(--pine);
+    font-weight: var(--weight-emphasis);
   }
 
   .settings-sidebar-link:focus-visible {
-    border-color: var(--ring);
-    box-shadow: 0 0 0 3px var(--focus-ring-soft);
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
   }
 
-  .settings-sidebar-link:disabled,
-  .settings-sidebar-link[aria-disabled="true"] { opacity: 0.5; pointer-events: none; }
-
-  /* Responsive composition follows the base recipe so it wins the cascade. */
   @media (max-width: 56rem) {
     .settings { grid-template-columns: minmax(0, 1fr); gap: var(--space-4); }
+    .settings > nav { padding: 0; border: 0; }
     .settings-sidebar { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
-    .settings-sidebar-link { justify-content: center; flex-wrap: wrap; }
+    .settings-sidebar-link { justify-content: center; flex-wrap: wrap; padding-inline: 0.25em; }
   }
 
-  .settings-tab-content .tab-pane.fade {
-    transition: opacity var(--dur-3) var(--ease-out);
+  .settings-panel {
+    padding: var(--settings-pad);
+    min-width: 0;
+    min-height: min(43vw, 43rem);
+    font-size: var(--settings-text);
+    overflow-wrap: anywhere;
+  }
+
+  .settings-landscape {
+    aspect-ratio: 4.28;
+    background-image: url("../art/ridge.png");
+    background-size: 100% 152%;
+    background-position: center bottom;
+    border-radius: var(--radius-lg);
+  }
+
+  .settings-tab-content, .settings-email-update { min-width: 0; }
+  .settings-tab-content .tab-pane { padding: 0 var(--settings-pad); }
+  #panel-profile .user-avatar {
+    display: grid;
+    width: clamp(5rem, 10vw, 10rem);
+    height: auto;
+    aspect-ratio: 1;
+    margin: clamp(-5rem, -5vw, -2.5rem) auto 0.25em;
+    border: 0.06em solid var(--card);
+    font-size: clamp(1.75rem, 3.4vw, 3.5rem);
+    background-color: color-mix(in oklab, var(--lime) 80%, white);
   }
 
   .settings-section-heading {
     display: flex;
     align-items: center;
-    gap: var(--space-2);
-    margin: 0 0 var(--space-5);
-    font-size: var(--text-lg);
-    font-weight: var(--weight-emphasis);
+    gap: 0.4em;
+    margin: 0.75em 0 0.15em;
+    font-size: clamp(2rem, 3.55vw, 3.5rem);
+    font-weight: var(--weight-body);
     line-height: var(--leading-tight);
   }
 
-  .settings-section-heading .icon {
-    color: var(--muted-foreground);
-  }
+  .settings-section-heading .icon { width: 0.92em; height: 0.92em; stroke-width: 1.5; }
 
-  .settings-panel {
-    padding: var(--space-5);
-  }
-
-  .settings-field + .settings-field {
-    margin-top: var(--space-4);
-  }
-
-  .settings-field { margin-bottom: 0; }
-
-  .settings-field-value {
+  .settings-panel dl, .settings-action-row {
     display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 0.5em 1em;
+    margin: 0;
+    padding: 0.85em 0.25em;
+  }
+
+  .settings-field + .settings-field, .settings-action-row + .settings-action-row {
+    border-top: 1px solid var(--border);
+  }
+
+  .settings-panel .form-label {
+    margin: 0;
+    font-weight: var(--weight-body);
+    font-size: inherit;
+  }
+  .settings-panel dt, .settings-action-row > span { flex: none; }
+  .settings-field-value, .settings-action-title {
+    display: flex;
+    justify-content: end;
     align-items: center;
     gap: var(--space-2);
+    flex-wrap: wrap;
+    min-width: 0;
     margin: 0;
     color: var(--foreground);
-    font-size: var(--text-sm);
+    text-align: right;
   }
 
-  .settings-field-value > .icon { color: var(--muted-foreground); }
-
-  .settings-field-value > span:not(.settings-verified-badge) {
-    min-width: 0;
-    overflow-wrap: anywhere;
-  }
-
+  .settings-field-value > span, .settings-email > span { min-width: 0; }
   .settings-verified-badge {
-    margin-left: auto;
+    height: auto;
+    padding-block: 0.15em;
+    font-size: clamp(0.8125rem, 1.1vw, 1.125rem);
   }
-
-  .settings-action-row {
-    display: flex;
+  .settings-verified-badge .icon { width: 1em; height: 1em; }
+  .settings-action-title .icon { width: 1.35em; height: 1.35em; stroke-width: 1.5; }
+  .settings-email {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: var(--space-2) var(--settings-pad);
     align-items: center;
-    justify-content: space-between;
-    gap: var(--space-4);
-    flex-wrap: wrap;
+    max-width: 70%;
   }
-
-  .settings-action-title {
-    display: flex;
-    align-items: center;
-    gap: var(--space-2);
-    color: var(--foreground);
-    font-size: var(--text-sm);
-    font-weight: var(--weight-emphasis);
-  }
-
+  .settings-email > span { text-align: end; }
   .settings-action-desc {
-    margin-top: var(--space-1);
+    grid-column: 1 / -1;
+    margin: 0;
+    text-align: end;
     color: var(--muted-foreground);
-    font-size: var(--text-xs);
-    overflow-wrap: anywhere;
+    font-size: var(--settings-detail);
   }
 
-  .settings-group-label {
-    margin: 0 0 var(--space-3);
-    color: var(--muted-foreground);
-    font-size: var(--text-xs);
-    font-weight: var(--weight-emphasis);
-  }
-
-  .settings-separator {
-    margin: var(--space-4) 0;
-    border-color: var(--border);
-    opacity: 1;
+  .settings-panel .btn {
+    font-size: clamp(1rem, 1.5vw, 1.5rem);
+    font-weight: var(--weight-body);
+    min-height: var(--control-h);
+    padding: 0.5em 1.1em;
+    white-space: normal;
   }
 
   .settings-action-controls {
     display: flex;
     flex-wrap: wrap;
-    gap: var(--space-2);
-    margin-top: var(--space-3);
+    gap: var(--space-3);
   }
 
+  .settings-panel .form-control {
+    min-height: var(--control-h);
+    font-size: var(--settings-text);
+    margin-top: var(--space-2);
+  }
+  .settings-panel :is(.form-text, .invalid-feedback, .alert) { font-size: var(--settings-detail); }
+  .settings-email-update .settings-field { border-bottom: 1px solid var(--border); }
+  .settings-email-update .form-stack { padding: var(--settings-pad) 0.25em 0; gap: var(--space-3); }
+  .settings-email-update .form-text { margin: 0; }
+  .settings-email-update .settings-action-controls { justify-content: end; }
+  .settings-email-update .btn { padding-inline: 1.75em; }
+
+  .settings-danger-zone {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-4);
+    margin-block: 1.2em 0.8em;
+    padding: 1em;
+    border: 1px solid var(--destructive-line);
+    border-radius: var(--radius-xl);
+    background-color: color-mix(in oklab, var(--destructive) 7%, var(--card));
+  }
+
+  .settings-danger-summary {
+    display: flex;
+    gap: 0.7em;
+    flex: 1 1 19rem;
+    align-items: start;
+  }
+  .settings-danger-summary .icon { color: var(--destructive); width: 1.4em; height: 1.4em; }
+  .settings-danger-header {
+    color: var(--foreground);
+    font: var(--weight-emphasis) var(--settings-text)/1.4 var(--font-sans);
+    margin: 0;
+  }
+  .settings-danger-desc, .settings-danger-warning {
+    margin: var(--space-1) 0 0;
+    color: var(--foreground);
+    font-size: var(--settings-detail);
+  }
+  .settings-danger-warning { font-weight: var(--weight-emphasis); }
+  .settings-danger-zone :is(.btn-danger, .btn-outline-danger) {
+    --btn-fg: color-mix(in oklab, var(--destructive) 75%, var(--foreground));
+  }
+  .settings-danger-zone .btn-outline-danger {
+    --btn-line: var(--destructive);
+    --btn-bg: transparent;
+  }
+  .settings-danger-zone :is(#delete-start-section, #delete-confirm-section, .alert) { flex-basis: 100%; min-width: 0; }
   .settings-status {
     display: flex;
     align-items: center;
     gap: var(--space-2);
-    margin: var(--space-3) 0;
+    margin: 0 0 var(--space-3);
   }
+  .settings-danger-zone .settings-field { margin-block: var(--space-4); max-width: 18rem; }
 
-  .settings-danger-zone {
-    padding: var(--space-4);
-    border: 1px solid var(--destructive-line);
-    border-radius: var(--radius-xl);
-    background-color: var(--destructive-soft);
+  @media (max-width: 42rem) {
+    .settings-sidebar { gap: var(--space-1); }
+    .settings-sidebar-link { gap: var(--space-1); font-size: var(--text-sm); }
+    .settings-sidebar-link .icon { width: 1.2em; height: 1.2em; }
+    .settings-panel { padding: var(--space-2) var(--space-2) var(--space-4); }
+    .settings-landscape { aspect-ratio: 2.8; background-size: cover; background-position: center 84%; }
+    .settings-tab-content .tab-pane, .settings-email-update { padding-inline: var(--space-2); }
+    .settings-panel dl, .settings-action-row { padding: var(--space-4) 0; }
+    .settings-action-row { flex-direction: column; align-items: start; }
+    .settings-action-title { flex-wrap: nowrap; text-align: start; }
+    .settings-email { width: 100%; max-width: none; grid-template-columns: minmax(0, 1fr); }
+    .settings-email > span, .settings-action-desc { text-align: start; }
+    .settings-email .btn { grid-row: 3; margin-top: var(--space-2); }
+    .settings-panel .btn { padding-inline: 0.75em; }
+    .settings-danger-zone { margin-bottom: 0; }
+    .settings-danger-zone :is(form, .btn), .settings-email .btn { width: 100%; }
+    .settings-email-update .btn { flex: 1 1 auto; }
   }
-
-  .settings-danger-header {
-    display: flex;
-    align-items: center;
-    gap: var(--space-2);
-    color: var(--destructive);
-    font-size: var(--text-sm);
-    font-weight: var(--weight-emphasis);
-  }
-
-  .settings-danger-desc {
-    margin: var(--space-2) 0 var(--space-1);
-    color: var(--muted-foreground);
-    font-size: var(--text-sm);
-  }
-
-  .settings-danger-warning {
-    margin-bottom: var(--space-4);
-    color: var(--destructive);
-    font-size: var(--text-xs);
+  @media (max-width: 30rem) {
+    .settings-sidebar-link { flex-direction: column; }
+    .settings-panel dl { flex-direction: column; }
+    .settings-field-value { justify-content: start; text-align: start; }
   }
 
   /* ======================================================================
@@ -2249,37 +2308,4 @@
       background-position: center 19%;
     }
   }
-
-  .auth-inner-card {
-    padding: var(--space-6);
-  }
-
-  .auth-inner-header { margin-bottom: var(--space-5); }
-
-  .auth-inner-title {
-    margin: 0;
-    font-size: var(--text-lg);
-    font-weight: var(--weight-emphasis);
-  }
-
-  .form-actions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-2);
-  }
-
-  @media (max-width: 30rem) {
-    .auth-inner-card { padding: var(--space-5); }
-    .settings-sidebar-link { padding-inline: var(--space-2); }
-  }
-
-
-}
-
-/* ==========================================================================
-   UTILITIES — last layer, so these always win over components
-   ========================================================================== */
-
-@layer utilities {
-  .text-emphasis { color: var(--foreground); font-weight: var(--weight-emphasis); }
 }

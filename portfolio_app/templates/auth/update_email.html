@@ -1,48 +1,35 @@
-{% extends 'base.html' %}
+{% extends 'auth/settings_layout.html' %}
 {% from 'macros/forms.html' import field_attrs, field_error, form_errors_summary %}
-
-{% from 'macros/icons.html' import icon %}
+{% set editing_email = true %}
 
 {% block title %}Update Email — OnePortfolio{% endblock %}
+{% block settings_content %}
+<section class="settings-email-update">
+    <h2 class="settings-section-heading">Update Email Address</h2>
+    <dl class="settings-field">
+        <dt class="form-label text-muted">Current Email</dt>
+        <dd class="settings-field-value">{{ current_email or '—' }}</dd>
+    </dl>
+    <form class="form-stack" method="POST" action="{{ url_for('auth.update_email') }}" novalidate>
+        {{ form_errors_summary(form_errors, ['email']) }}
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
 
-{% block page_title %}Update Email{% endblock %}
-
-{% block content %}
-<div class="row justify-content-center">
-    <div class="col-12 col-sm-10 col-md-6 col-lg-5">
-        <div class="card auth-inner-card">
-
-            <header class="auth-inner-header">
-                <h2 class="auth-inner-title">Update Email Address</h2>
-            </header>
-
-            <form class="form-stack" method="POST" action="{{ url_for('auth.update_email') }}" novalidate>
-                {{ form_errors_summary(form_errors, ['email']) }}
-                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-
-                <!-- New email -->
-                <div class="field-group">
-                    <label for="email" class="form-label">New Email Address</label>
-                    <input type="email" id="email" name="email"
-                           class="form-control {% if form_errors.get('email') %}is-invalid{% endif %}"
-                           value="{{ form_values.get('email', '') }}"
-                           placeholder="New Email Address" autofocus {{ field_attrs('email', form_errors.get('email')) }} required>
-                    {{ field_error('email', form_errors.get('email')) }}
-                </div>
-
-                <p class="form-text">You’ll verify this new address with a separate code.</p>
-
-                <div class="form-actions">
-                    <button type="submit" class="btn btn-primary">
-                        Update Email
-                    </button>
-                    <a href="{{ url_for('auth.settings', tab='security') }}" class="btn btn-outline-secondary">
-                        Cancel
-                    </a>
-                </div>
-            </form>
-
+        <!-- New email -->
+        <div class="field-group">
+            <label for="email" class="form-label">New Email Address</label>
+            <input type="email" id="email" name="email"
+                   class="form-control {% if form_errors.get('email') %}is-invalid{% endif %}"
+                   value="{{ form_values.get('email', '') }}"
+                   autocomplete="email" autofocus {{ field_attrs('email', form_errors.get('email'), 'email-hint') }} required>
+            {{ field_error('email', form_errors.get('email')) }}
         </div>
-    </div>
-</div>
+
+        <p class="form-text" id="email-hint">You’ll verify this new address with a separate code.</p>
+
+        <div class="settings-action-controls">
+            <a href="{{ url_for('auth.settings', tab='security') }}" class="btn btn-outline-secondary">Cancel</a>
+            <button type="submit" class="btn btn-primary">Update Email</button>
+        </div>
+    </form>
+</section>
 {% endblock %}

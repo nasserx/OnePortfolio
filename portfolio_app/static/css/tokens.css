@@ -36,6 +36,7 @@
     --text-section: clamp(1.5rem, 1rem + 1.25vw, 2.25rem);
     --text-subheading: clamp(1.875rem, 1.25rem + 1.5vw, 2.75rem);
     --text-data: clamp(0.9375rem, 0.75rem + 0.35vw, 1.125rem);
+    --text-lead: clamp(1rem, 0.75rem + 0.5vw, 1.25rem);
     --text-column: clamp(0.75rem, 0.625rem + 0.25vw, 0.875rem);
     --text-detail: 0.75rem;
     --num-sm: 0.875rem;
@@ -86,6 +87,7 @@
 
     --control-h: 2.5rem;
     --control-h-sm: 2.25rem;
+    --control-h-lg: clamp(3rem, 2.125rem + 1.4vw, 3.625rem);
     --menu-row-h: 2.75rem;
     --menu-pad: 0.375rem;
     --menu-text: var(--text-sm);

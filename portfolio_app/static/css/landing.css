@@ -7,11 +7,11 @@
 @layer pages {
 
   .landing {
-    --lp-title: clamp(2.8rem, 5.8vw, 6.2rem);
-    --lp-heading: clamp(2.45rem, 4.7vw, 5rem);
-    --lp-value: clamp(2.7rem, 4.65vw, 5rem);
-    --lp-text: clamp(1rem, 1.3vw, 1.375rem);
-    --lp-inset: clamp(1.25rem, 4vw, 4.5rem);
+    --lp-title: clamp(2.5rem, 4.8vw, 5rem);
+    --lp-heading: var(--text-display);
+    --lp-value: var(--num-banner);
+    --lp-text: var(--text-data);
+    --lp-inset: clamp(1.125rem, 3.5vw, 4rem);
     background-color: var(--background);
   }
 
@@ -33,7 +33,7 @@
   }
 
   :root {
-    scroll-padding-top: 4.5rem;
+    scroll-padding-top: var(--nav-height);
     scroll-behavior: smooth;
   }
 
@@ -42,7 +42,7 @@
     align-items: center;
     justify-content: space-between;
     gap: var(--space-3);
-    height: 4.5rem;
+    height: var(--nav-height);
   }
 
   .lp-nav__links, .lp-nav__actions {
@@ -54,11 +54,12 @@
   .lp-nav__links a {
     display: flex;
     align-items: center;
+    min-height: var(--menu-row-h);
     gap: var(--space-2);
     padding: var(--space-2) var(--space-3);
     border-radius: var(--radius-lg);
     color: var(--foreground);
-    font-size: clamp(var(--text-sm), 1.2vw, 1.25rem);
+    font-size: var(--text-md);
     font-weight: var(--weight-body);
   }
 
@@ -74,8 +75,8 @@
   }
 
   .lp-nav__actions .btn {
-    min-height: 2.75rem;
-    padding-inline: clamp(0.75rem, 1.6vw, 1.75rem);
+    min-height: var(--control-h);
+    padding-inline: var(--space-4);
     font-size: var(--text-md);
   }
 
@@ -102,15 +103,15 @@
   }
 
   .lp-hero {
-    margin-top: 4.5rem;
+    margin-top: var(--nav-height);
     background-image: linear-gradient(110deg, var(--pine) 15%, transparent 55%), url("../art/sky.webp");
-    padding-block: clamp(3rem, 4.8vw, 5rem) 2rem;
+    padding-block: clamp(2.5rem, 3.8vw, 4rem) var(--space-6);
   }
 
   .lp-hero__grid {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
-    gap: clamp(3rem, 9vw, 10rem);
+    gap: clamp(2.5rem, 7.2vw, 8rem);
     padding-inline: calc(var(--lp-inset) * 0.65);
   }
 
@@ -138,22 +139,22 @@
 
   .lp-lede, .lp-close__panel p {
     max-width: min(50%, 62ch);
-    margin: var(--space-5) 0 0;
+    margin: var(--space-4) 0 0;
     font-size: var(--lp-text);
     line-height: 1.45;
     text-wrap: pretty;
   }
 
-  .lp-cta { margin-top: var(--space-6); }
+  .lp-cta { margin-top: var(--space-5); }
 
   .lp-cta .btn-primary {
     --btn-bg: var(--lime);
     --btn-fg: var(--pine);
     --btn-bg-hover: color-mix(in oklch, var(--lime), var(--engraved-ink) 25%);
-    min-height: clamp(3.5rem, 4.6vw, 4.75rem);
-    padding-inline: clamp(1.5rem, 2.5vw, 3rem);
+    min-height: var(--control-h-lg);
+    padding-inline: clamp(1.25rem, 2vw, 2.5rem);
     border-radius: var(--radius-xl);
-    font-size: clamp(1.125rem, 1.65vw, 1.75rem);
+    font-size: var(--text-lead);
   }
 
   .lp-cta .icon { width: 1.2em; height: 1.2em; }
@@ -162,7 +163,7 @@
     display: flex;
     flex-wrap: wrap;
     gap: var(--space-2) var(--space-5);
-    margin: var(--space-5) 0 0;
+    margin: var(--space-4) 0 0;
     padding: 0;
     list-style: none;
   }
@@ -185,7 +186,7 @@
     display: grid;
     grid-template-columns: 25fr 39fr 36fr;
     align-items: center;
-    padding: clamp(1.25rem, 2vw, 2.5rem);
+    padding: var(--card-pad);
   }
 
   .lp-shot__hero {
@@ -209,7 +210,7 @@
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: var(--space-4);
-    padding-inline: 2vw;
+    padding-inline: var(--card-pad);
     border-inline: 1px solid var(--border);
   }
 
@@ -219,16 +220,16 @@
   }
 
   .lp-shot .fact:nth-child(even) { grid-row: 1; }
-  .lp-shot .fact__label { color: var(--foreground); font-size: clamp(0.875rem, 1.2vw, 1.25rem); white-space: normal; }
-  .lp-shot .fact__value { font-weight: var(--weight-body); font-size: clamp(1.6rem, 2.6vw, 2.875rem); }
-  .lp-shot .fact:nth-child(odd) .fact__value { font-size: clamp(1.3rem, 1.9vw, 2rem); }
+  .lp-shot .fact__label { color: var(--foreground); font-size: var(--text-sm); white-space: normal; }
+  .lp-shot .fact__value { font-weight: var(--weight-body); font-size: var(--text-section); }
+  .lp-shot .fact:nth-child(odd) .fact__value { font-size: var(--text-2xl); }
 
   .lp-shot__split {
     display: grid;
-    grid-template-columns: min(11.5vw, 12rem) minmax(0, 1fr);
+    grid-template-columns: min(10vw, 10rem) minmax(0, 1fr);
     gap: var(--space-3);
     align-items: center;
-    padding-left: 2vw;
+    padding-left: var(--card-pad);
     min-width: 0;
   }
 
@@ -257,7 +258,7 @@
     .lp-shot__facts { border-right: 0; }
     .lp-shot__split {
       grid-column: 1 / -1;
-      grid-template-columns: 9rem minmax(0, 26rem);
+      grid-template-columns: 8rem minmax(0, 24rem);
       justify-content: center;
       padding: var(--space-4) 0 0;
       border-top: 1px solid var(--border);
@@ -265,19 +266,20 @@
   }
 
   @media (max-width: 48rem) {
-    .lp-shot__body { grid-template-columns: minmax(0, 1fr); }
+    .lp-shot__body { grid-template-columns: minmax(0, 1fr); padding: var(--space-4); }
     .lp-shot__facts { border-inline: 0; border-top: 1px solid var(--border); padding: var(--space-4) 0 0; }
-    .lp-shot .fact__value { font-size: clamp(1.25rem, 6vw, 1.6rem); }
+    .lp-shot .fact__value, .lp-shot .fact:nth-child(odd) .fact__value { font-size: clamp(1.125rem, 5.5vw, 1.5rem); }
+    .lp-shot__value { font-size: clamp(2.5rem, 8vw, 3rem); }
   }
 
   @media (max-width: 30rem) {
     .lp-shot__split { grid-template-columns: minmax(0, 1fr); }
-    .lp-shot__chart { width: 10rem; margin-inline: auto; }
+    .lp-shot__chart { width: 9.25rem; margin-inline: auto; }
   }
 
   /* Feature panels */
-  .lp-section { padding-block: clamp(3rem, 4vw, 4.5rem); }
-  .lp-head { margin-bottom: clamp(2rem, 2.6vw, 3rem); }
+  .lp-section { padding-block: clamp(2.5rem, 3.25vw, 3.75rem); }
+  .lp-head { margin-bottom: clamp(1.5rem, 2vw, 2.5rem); }
   .lp-head h2 {
     font-size: var(--lp-heading);
     font-weight: var(--weight-body);
@@ -299,8 +301,8 @@
   }
 
   .lp-card {
-    padding: clamp(1.5rem, 2.75vw, 3rem);
-    min-height: min(23vw, 25rem);
+    padding: clamp(1.25rem, 2.25vw, 2.5rem);
+    min-height: min(19.5vw, 21rem);
     border-radius: var(--radius-3xl);
     overflow: hidden;
   }
@@ -316,10 +318,10 @@
 
   .lp-card__icon {
     position: absolute;
-    width: 46%;
+    width: 40%;
     aspect-ratio: 1;
     top: 50%;
-    right: 0;
+    right: 2%;
     transform: translateY(-50%);
     background: url("../art/objects.webp") var(--drawing, 0 0) / 200% 200%;
   }
@@ -333,14 +335,14 @@
 
   .lp-card h3 {
     margin: 0 0 var(--space-4);
-    font-size: clamp(2rem, 3.2vw, 3.5rem);
+    font-size: clamp(1.75rem, 2.65vw, 2.875rem);
     font-weight: var(--weight-body);
     text-wrap: balance;
   }
 
   .lp-card p, .lp-step p {
     margin: 0;
-    font-size: clamp(1rem, 1.23vw, 1.375rem);
+    font-size: var(--lp-text);
     line-height: 1.45;
     text-wrap: pretty;
   }
@@ -349,15 +351,15 @@
 
   @media (max-width: 64rem) {
     .lp-grid { grid-template-columns: minmax(0, 1fr); margin-inline: 0; }
-    .lp-card { min-height: 34vw; }
-    .lp-card__icon { width: 38%; right: 2%; }
-    .lp-card h3 { font-size: clamp(2rem, 5vw, 3rem); }
+    .lp-card { min-height: 30vw; }
+    .lp-card__icon { width: 34%; }
+    .lp-card h3 { font-size: clamp(1.8rem, 4.4vw, 2.625rem); }
   }
 
   @media (max-width: 36rem) {
     .lp-card h3 { max-width: 62%; min-height: 3em; display: grid; align-items: center; }
     .lp-card p { max-width: none; }
-    .lp-card__icon { top: 4.5rem; width: min(36%, 8.5rem); }
+    .lp-card__icon { top: 4rem; width: min(36%, 7.5rem); }
   }
 
   /* Three steps and their illustrative examples */
@@ -397,16 +399,16 @@
   .lp-step__num { font-size: var(--lp-title); }
   .lp-step h3 {
     margin: var(--space-2) 0 var(--space-3);
-    font-size: clamp(1.875rem, 2.7vw, 3rem);
+    font-size: var(--text-section);
     font-weight: var(--weight-body);
   }
 
-  .lp-step p { margin-bottom: var(--space-6); }
+  .lp-step p { margin-bottom: var(--space-5); }
 
   .lp-example {
     margin-top: auto;
-    padding: var(--space-5);
-    font-size: var(--text-md);
+    padding: var(--space-4);
+    font-size: var(--text-sm);
     background-color: var(--card);
   }
 
@@ -421,16 +423,16 @@
     padding-bottom: var(--space-3);
     border-bottom: 1px solid var(--border);
     margin-bottom: var(--space-3);
-    font-size: var(--text-lg);
+    font-size: var(--text-md);
   }
 
-  .lp-example .icon { width: 1.6em; height: 1.6em; }
+  .lp-example .icon { width: 1.35em; height: 1.35em; }
   .lp-example div {
     margin-top: var(--space-1);
     border: 1px solid var(--border);
     padding: var(--space-2) var(--space-4);
     border-radius: var(--radius-lg);
-    font-size: var(--text-xl);
+    font-size: var(--text-data);
     background-color: var(--background);
   }
 
@@ -466,7 +468,7 @@
     align-items: center;
     gap: var(--space-5);
     font-size: var(--lp-text);
-    padding-block: clamp(1rem, 1.5vw, 1.75rem);
+    padding-block: clamp(0.875rem, 1.25vw, 1.5rem);
   }
 
   .lp-limits__list li + li { border-top: 1px solid var(--border); }
@@ -487,11 +489,11 @@
     background-image: linear-gradient(100deg, var(--pine) 24%, transparent 65%), url("../art/sky.webp");
     background-size: 100% 100%, 80% auto;
     background-position: center, right 25%;
-    padding-block: clamp(3rem, 4vw, 5rem) clamp(6rem, 9vw, 10rem);
+    padding-block: clamp(2.5rem, 3.25vw, 4rem) clamp(5rem, 7.5vw, 8rem);
   }
 
   .lp-close__panel h2 {
-    --lp-heading: clamp(2.4rem, 4.35vw, 4.75rem);
+    --lp-heading: clamp(2.25rem, 3.6vw, 4rem);
     max-width: 66%;
     font-size: var(--lp-heading);
     font-weight: var(--weight-body);
@@ -510,20 +512,22 @@
   }
 
   @media (max-width: 56rem) {
+    /* Match the landscape's 2:1 ratio so it reaches both edges on tablets. */
+    .landing { --lp-sky-height: max(19rem, 50vw); }
     .lp-steps, #limits .lp-shell { grid-template-columns: minmax(0, 1fr); gap: var(--space-8); }
     .lp-step + .lp-step { border-left: 0; border-top: 1px solid var(--border); padding-top: var(--space-6); }
-    .lp-hero__copy, .lp-close__panel { padding-bottom: max(18rem, 42vw); }
+    .lp-hero__copy, .lp-close__panel { padding-bottom: calc(var(--lp-sky-height) - 2.5rem); }
     .lp-hero { background-image: none; }
     .lp-hero__grid { gap: 0; padding: 0; }
     .lp-hero__copy, .lp-close {
       padding-inline: var(--lp-inset);
-      background: linear-gradient(var(--pine), transparent 6rem) bottom / 100% max(21rem, 50vw) no-repeat,
-                  url("../art/sky.webp") 78% bottom / auto max(21rem, 50vw) no-repeat var(--pine);
+      background: linear-gradient(var(--pine), transparent 5rem) bottom / 100% var(--lp-sky-height) no-repeat,
+                  url("../art/sky.webp") 78% bottom / auto var(--lp-sky-height) no-repeat var(--pine);
     }
     .lp-close { padding-bottom: 0; }
     .lp-close__panel { padding-inline: 0; }
     .lp-title, .lp-lede, .lp-close__panel h2, .lp-close__panel p { max-width: 100%; }
-    .lp-title { font-size: clamp(2.6rem, 9vw, 4.5rem); }
+    .lp-title { font-size: clamp(2.375rem, 8vw, 4rem); }
     .lp-shot { margin: 0 var(--space-4); }
   }
   .lp-footer {

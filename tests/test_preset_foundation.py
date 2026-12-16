@@ -120,11 +120,13 @@ def test_application_has_one_fixed_density_and_no_preference_runtime(tokens_css)
     ):
         assert obsolete not in combined_runtime
 
-    declared = theme_tokens(tokens_css, 'light')
-    assert declared['control-h'] == '2.875rem'
-    assert declared['row-h'] == '3.25rem'
-    assert declared['cell-pad-y'] == '0.75rem'
-    assert declared['card-pad'] == '1.5rem'
+    declared = declarations(tokens_css.split(':root {', 1)[1].split('}', 1)[0])
+    assert declared['control-h'] == '2.5rem'
+    assert declared['row-h'] == '2.75rem'
+    assert declared['cell-pad-y'] == '0.625rem'
+    assert declared['card-pad'] == '1.25rem'
+    touch = tokens_css.split('@media (max-width: 62rem), (any-pointer: coarse)', 1)[1].split('}', 1)[0]
+    assert '--control-h: 2.75rem' in touch and '--control-h-sm: 2.75rem' in touch
     assert "localStorage.getItem('op:theme')" in base_template
     assert "theme: 'op:theme'" in shell
     assert 'function readStored' not in shell

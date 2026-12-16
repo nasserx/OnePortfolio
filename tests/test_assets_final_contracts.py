@@ -52,6 +52,16 @@ def test_page_controls_keep_shared_nova_and_filter_contracts():
     assert 'white-space: nowrap' in label
 
 
+def test_asset_entry_uses_shared_dialog_and_touch_sizes():
+    assert '--bs-modal-width: var(--dialog-width)' in _rule(APP_CSS, '.trade-dialog')
+    dialog = _rule(APP_CSS, '.trade-dialog .modal-dialog')
+    assert '--card-pad: var(--dialog-pad)' in dialog
+    assert '--field-height: var(--control-h)' in dialog
+    assert '--field-size: var(--text-md)' in dialog
+    assert 'font-size: var(--dialog-title)' in _rule(APP_CSS, '.trade-dialog .modal-title')
+    assert 'min-height: var(--field-height)' in _rule(APP_CSS, '.trade-dialog .tx-type-tab')
+
+
 def test_asset_links_preserve_metrics_formatters_and_neutral_identity():
     assert 'class="disclosure enter" aria-label="Asset List"' in ASSETS
     assert 'symbol-card surface-card' in ASSETS

@@ -532,11 +532,11 @@
 
   .overview-filter { max-width: 100%; }
   .overview-filter .filter-dropdown-btn {
-    width: clamp(10rem, 15.5vw, 16rem);
-    min-height: clamp(2.75rem, 3.4vw, 3.5rem);
+    width: clamp(10rem, 13vw, 13rem);
+    min-height: var(--control-h);
     justify-content: space-between;
-    padding-inline: var(--space-4);
-    font-size: clamp(1rem, 1.35vw, 1.375rem);
+    padding-inline: var(--space-3);
+    font-size: var(--text-md);
     font-weight: var(--weight-body);
     --btn-line: var(--input);
   }
@@ -549,19 +549,18 @@
   .overview-hero {
     display: grid;
     grid-template-columns: minmax(0, 59fr) minmax(0, 40fr);
-    gap: var(--space-5);
+    gap: var(--space-4);
     align-items: stretch;
   }
 
   .hero-figure {
-    --num-hero: clamp(2.5rem, 6.2vw, 6.5rem);
-    --hero-copy: clamp(1rem, 1.4vw, 1.45rem);
-    --hero-result: clamp(1.125rem, 1.8vw, 1.875rem);
-    padding: clamp(1.25rem, 1.5vw, 1.625rem) clamp(1.25rem, 2.5vw, 2.5rem);
+    --hero-copy: var(--text-data);
+    --hero-result: clamp(1.125rem, 0.75rem + 0.65vw, 1.5rem);
+    padding: clamp(1rem, 1.25vw, 1.375rem) clamp(1rem, 2vw, 2rem);
   }
 
   .hero-figure.surface-engraved {
-    padding-bottom: clamp(5rem, 6.3vw, 6.5rem);
+    padding-bottom: clamp(4.25rem, 4.75vw, 5rem);
     background-image: linear-gradient(152deg, var(--pine) 28%, color-mix(in oklab, var(--pine) 85%, transparent) 55%, transparent 74%),
                       url("../art/ridge.png");
     background-size: cover, 100% auto;
@@ -574,7 +573,7 @@
     gap: var(--space-2);
     margin: 0;
     color: var(--card-foreground);
-    font-size: clamp(1.25rem, 2vw, 2rem);
+    font-size: clamp(1.125rem, 1rem + 0.55vw, 1.625rem);
     font-weight: var(--weight-emphasis);
   }
 
@@ -595,7 +594,7 @@
     align-items: center;
     gap: var(--space-1) var(--space-3);
     flex-wrap: wrap;
-    margin-top: var(--space-3);
+    margin-top: var(--space-2);
     color: var(--foreground);
     font-size: var(--hero-copy);
     line-height: 1.35;
@@ -626,7 +625,7 @@
     display: grid;
     width: min(100%, max(21rem, 53%));
     gap: var(--space-1);
-    margin-top: var(--space-5);
+    margin-top: var(--space-4);
     padding-top: var(--space-3);
     border-top: 1px solid var(--border);
   }
@@ -654,7 +653,7 @@
 
   /* Portfolio split */
   .alloc-panel {
-    --card-pad: clamp(1rem, 1.55vw, 1.625rem);
+    --card-pad: clamp(1rem, 1.25vw, 1.25rem);
     display: flex;
     flex-direction: column;
   }
@@ -662,6 +661,7 @@
   .alloc-panel .card-header {
     align-items: flex-start;
     flex-direction: column;
+    gap: var(--space-2);
     padding-top: var(--space-3);
   }
 
@@ -673,10 +673,10 @@
   }
 
   .alloc-panel .segmented__option {
-    min-height: 2.375rem;
+    min-height: var(--control-h-sm);
     height: auto;
-    padding-inline: clamp(0.5rem, 1.1vw, 1.25rem);
-    font-size: clamp(0.875rem, 1.15vw, 1.1875rem);
+    padding-inline: clamp(0.5rem, 0.85vw, 1rem);
+    font-size: clamp(0.875rem, 1vw, 1rem);
     white-space: normal;
   }
 
@@ -684,14 +684,14 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    gap: var(--space-4);
+    gap: var(--space-3);
     flex: 1;
-    padding: var(--space-4) var(--card-pad);
+    padding: var(--space-3) var(--card-pad);
   }
 
   .alloc-canvas {
     position: relative;
-    width: min(54%, 18.5rem);
+    width: min(46%, 14.5rem);
     min-height: 0;
     aspect-ratio: 1;
     flex: none;
@@ -704,8 +704,8 @@
     grid-template-columns: 1em minmax(0, 1fr);
     gap: 0 var(--space-2);
     padding: var(--space-1);
-    min-height: 2.75rem;
-    font-size: clamp(1rem, 1.35vw, 1.375rem);
+    min-height: var(--control-h-sm);
+    font-size: var(--text-data);
   }
 
   .alloc-panel .swatch { width: 1em; height: 1em; border-radius: var(--radius-sm); }
@@ -744,14 +744,13 @@
   @media (max-width: 36rem) {
     .hero-figure__pnl-label { order: -1; flex-basis: 100%; }
     .hero-figure__facts { width: 100%; }
-    .hero-figure { --num-hero: clamp(2.5rem, 11vw, 3.5rem); }
     .hero-figure.surface-engraved {
-      background-image: linear-gradient(to top, transparent, var(--pine) 6.25rem),
+      background-image: linear-gradient(to top, transparent, var(--pine) 5rem),
                         url("../art/ridge.png");
       background-size: cover, auto 12rem;
     }
     .alloc-panel__body { flex-direction: column; gap: var(--space-3); }
-    .alloc-canvas { width: min(100%, 15rem); }
+    .alloc-canvas { width: min(100%, 13.75rem); }
     .alloc-breakdown { width: 100%; }
     .alloc-panel .segmented { width: 100%; }
     .alloc-panel .segmented__option { flex: 1; align-self: stretch; }
@@ -759,13 +758,13 @@
 
   /* Overview ledger */
   .overview-ledger__title {
-    margin: var(--space-2) 0 var(--space-1);
-    font-size: clamp(2rem, 3.65vw, 3.75rem);
+    margin: 0 0 var(--space-1);
+    font-size: var(--text-subheading);
   }
 
   .ledger {
     --ledger-columns: minmax(9rem, 1.4fr) repeat(6, minmax(0, 1fr)) 7.5rem;
-    --ledger-text: clamp(0.9375rem, 1.35vw, 1.375rem);
+    --ledger-text: var(--text-data);
     display: grid;
     grid-template-columns: var(--ledger-columns);
     column-gap: var(--space-3);
@@ -777,8 +776,8 @@
     grid-template-columns: subgrid;
     align-items: center;
     gap: var(--space-3);
-    padding: var(--space-2) var(--space-3);
-    min-height: clamp(3.5rem, 3.9vw, 4rem);
+    padding: 0.375rem var(--space-3);
+    min-height: 3rem;
     border-bottom: 1px solid var(--border);
   }
 
@@ -923,6 +922,7 @@
       grid-column: 1 / -1;
       justify-self: start;
     }
+    .ledger-link { min-height: var(--control-h); align-items: center; }
   }
 
   @media (max-width: 36rem) {
@@ -1511,6 +1511,24 @@
   .asset-dialog .modal-footer .btn-primary { flex: 3; }
   .asset-dialog .notes-counter { font-size: var(--text-xs); }
   .dividend-dialog .col-6 { width: 100%; }
+  .trade-dialog { --bs-modal-width: var(--dialog-width); }
+  .trade-dialog .modal-dialog {
+    --card-pad: var(--dialog-pad);
+    --field-height: var(--control-h);
+    --field-size: var(--text-md);
+  }
+  .trade-dialog .modal-title { font-size: var(--dialog-title); }
+  .trade-dialog .btn-close .icon { width: 1.25rem; height: 1.25rem; }
+  .trade-dialog .modal-footer { padding-block: var(--space-4); }
+  .trade-dialog .field-group { margin-bottom: var(--space-3); }
+  /* Enlarge the Max hit area within the quantity field without covering its text. */
+  .trade-dialog .sell-max-btn::after {
+    content: "";
+    position: absolute;
+    inset: 50% -0.25rem auto;
+    height: var(--field-height);
+    translate: 0 -50%;
+  }
   .trade-dialog .tx-type-tabs {
     border: 1px solid var(--border);
     padding: 0;
@@ -1532,9 +1550,9 @@
   @media (min-width: 36rem) {
     .trade-dialog #add_tx_type_group {
       border-top: 1px solid var(--border);
-      padding-block: var(--space-4) var(--space-2);
+      padding-block: var(--space-3) var(--space-1);
     }
-    #add_buysell_fields .mb-3, .trade-notes {
+    #add_buysell_fields .field-group, .trade-notes {
       display: grid;
       grid-template-columns: 31% minmax(0, 1fr);
       align-items: center;

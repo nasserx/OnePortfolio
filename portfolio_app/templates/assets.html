@@ -387,7 +387,7 @@
                     {{ form_errors_summary(_tx_add_errs, ['portfolio_id', 'symbol', 'price', 'quantity', 'fees', 'date', 'notes', 'transaction_type']) }}
                     <div class="row g-2">
                         <div class="col-6">
-                            <div class="mb-3" id="add_tx_portfolio_group">
+                            <div class="field-group" id="add_tx_portfolio_group">
                                 <label for="portfolio_id" class="form-label">Portfolio</label>
                                 <select class="form-select {% if _tx_add_errs.get('portfolio_id') %}is-invalid{% endif %}" id="portfolio_id" name="portfolio_id" {{ field_attrs('portfolio_id', _tx_add_errs.get('portfolio_id')) }} required>
                                     <option value="">Select Portfolio…</option>
@@ -400,7 +400,7 @@
                         </div>
 
                         <div class="col-6">
-                            <div class="mb-3" id="add_tx_symbol_group">
+                            <div class="field-group" id="add_tx_symbol_group">
                                 <label for="symbol" class="form-label">Asset Symbol</label>
                                     <input type="text" class="form-control {% if _tx_add_errs.get('symbol') %}is-invalid{% endif %}" id="symbol" name="symbol" maxlength="20"
                                        placeholder="e.g., AAPL" data-uppercase-input {{ field_attrs('symbol', _tx_add_errs.get('symbol')) }} required value="{{ _tx_add_vals.get('symbol', '') }}">
@@ -409,7 +409,7 @@
                         </div>
                     </div>
 
-                    <div class="mb-3" id="add_tx_type_group">
+                    <div class="field-group" id="add_tx_type_group">
                         <label for="transaction_type" class="form-label visually-hidden">Entry Type</label>
                         <div class="tx-type-tabs">
                             <button type="button" class="tx-type-tab tx-tab-buy" id="add_tx_type_buy_btn" data-feedback-for="transaction_type">
@@ -432,7 +432,7 @@
 
                     <!-- Buy/Sell fields -->
                     <div id="add_buysell_fields">
-                        <div class="mb-3">
+                        <div class="field-group">
                             <label for="quantity" class="form-label">Quantity</label>
                             <div class="position-relative">
                                 <input type="text" inputmode="decimal" data-numeric="decimal" class="form-control {% if _tx_add_errs.get('quantity') %}is-invalid{% endif %} pe-5" id="quantity" name="quantity"
@@ -443,26 +443,26 @@
                             </div>
                             {{ field_error('quantity', _tx_add_errs.get('quantity')) }}
                         </div>
-                        <div class="mb-3">
+                        <div class="field-group">
                             <label for="price" class="form-label">Price (Per Unit)</label>
                             <input type="text" inputmode="decimal" data-numeric="decimal" class="form-control {% if _tx_add_errs.get('price') %}is-invalid{% endif %}" id="price" name="price"
                                 placeholder="0.0000" {{ field_attrs('price', _tx_add_errs.get('price')) }} required value="{{ _tx_add_vals.get('price', '') }}">
                             {{ field_error('price', _tx_add_errs.get('price')) }}
                         </div>
-                        <div class="mb-3">
+                        <div class="field-group">
                             <label for="fees" class="form-label">Fee (Optional)</label>
                             <input type="text" inputmode="decimal" data-numeric="decimal" autocomplete="off" class="form-control {% if _tx_add_errs.get('fees') %}is-invalid{% endif %}" id="fees" name="fees"
                                 placeholder="0.00" {{ field_attrs('fees', _tx_add_errs.get('fees')) }} value="{{ _tx_add_vals.get('fees', '') }}">
                             {{ field_error('fees', _tx_add_errs.get('fees')) }}
                         </div>
-                        <div class="mb-3">
+                        <div class="field-group">
                             <label for="add_tx_date" class="form-label">Date</label>
                             <input type="text" class="form-control {% if _tx_add_errs.get('date') %}is-invalid{% endif %}" id="add_tx_date" name="date" placeholder="YYYY-MM-DD" data-datepicker="flatpickr" {{ field_attrs('add_tx_date', _tx_add_errs.get('date')) }} required value="{{ _tx_add_vals.get('date', '') }}">
                             {{ field_error('add_tx_date', _tx_add_errs.get('date')) }}
                         </div>
                     </div>
 
-                    <div class="mb-3 trade-notes">
+                    <div class="field-group trade-notes">
                         <label for="notes" class="form-label">Notes (Optional)</label>
                         <textarea class="form-control js-notes-input" id="notes" name="notes" rows="2" maxlength="300" {{ field_attrs('notes', _tx_add_errs.get('notes')) }}>{{ _tx_add_vals.get('notes', '') }}</textarea>
                         <small class="notes-counter">0 / 300</small>

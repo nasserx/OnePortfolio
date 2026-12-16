@@ -91,6 +91,9 @@
     --cell-pad-y: 0.625rem;
     --cell-pad-x: 0.5rem;
     --card-pad: 1.25rem;
+    --dialog-width: 36.25rem;
+    --dialog-title: clamp(1.8125rem, 1.25rem + 1vw, 2.25rem);
+    --dialog-pad: clamp(1rem, 1.65vw, 1.5rem);
     --sidebar-w: 15rem;
     --page-max: 100rem;
     --page-pad-x: clamp(1rem, 3.125vw, 3rem);

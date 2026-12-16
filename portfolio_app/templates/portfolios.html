@@ -210,8 +210,8 @@
 {% endmacro %}
 
 <!-- ── Deposit Modal ───────────────────────────────────────────────── -->
-<div class="modal fade funding-dialog" id="depositFundsModal" tabindex="-1" aria-labelledby="depositFundsModalTitle">
-    <div class="modal-dialog">
+<div class="modal fade financial-dialog funding-dialog" id="depositFundsModal" tabindex="-1" aria-labelledby="depositFundsModalTitle">
+    <div class="modal-dialog modal-dialog-scrollable">
         <div class="modal-content">
             <form method="POST" id="depositFundsForm" autocomplete="off" novalidate>
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
@@ -220,7 +220,7 @@
                 {{ funding_header('deposit') }}
                 <div class="modal-body">
                     {{ form_errors_summary(_dep_errs, ['amount_delta', 'deposit_date', 'notes']) }}
-                    <div class="mb-3">
+                    <div class="field-group">
                         <label for="add_funds_amount" class="form-label">Amount</label>
                         <input type="text" inputmode="decimal" data-numeric="decimal"
                                class="form-control {% if _dep_errs.get('amount_delta') %}is-invalid{% endif %}"
@@ -229,7 +229,7 @@
                                value="{{ _dep_vals.get('amount_delta', '') }}" {{ field_attrs('add_funds_amount', _dep_errs.get('amount_delta')) }} required>
                         {{ field_error('add_funds_amount', _dep_errs.get('amount_delta')) }}
                     </div>
-                    <div class="mb-3 date-field">
+                    <div class="field-group date-field">
                         <label for="deposit_date" class="form-label">Date</label>
                         <input type="text"
                                class="form-control {% if _dep_errs.get('deposit_date') %}is-invalid{% endif %}"
@@ -239,7 +239,7 @@
                         {{ field_error('deposit_date', _dep_errs.get('deposit_date')) }}
                         {{ icon('calendar') }}
                     </div>
-                    <div class="mb-3">
+                    <div class="field-group">
                         <label for="add_funds_notes" class="form-label">Notes (Optional)</label>
                         <textarea class="form-control js-notes-input" id="add_funds_notes" name="notes"
                           rows="1" maxlength="300" {{ field_attrs('add_funds_notes', _dep_errs.get('notes')) }}>{{ _dep_vals.get('notes', '') }}</textarea>
@@ -257,8 +257,8 @@
 </div>
 
 <!-- ── Withdraw Modal ─────────────────────────────────────────────── -->
-<div class="modal fade funding-dialog" id="withdrawFundsModal" tabindex="-1" aria-labelledby="withdrawFundsModalTitle">
-    <div class="modal-dialog">
+<div class="modal fade financial-dialog funding-dialog" id="withdrawFundsModal" tabindex="-1" aria-labelledby="withdrawFundsModalTitle">
+    <div class="modal-dialog modal-dialog-scrollable">
         <div class="modal-content">
             <form method="POST" id="withdrawFundsForm" autocomplete="off" novalidate>
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
@@ -267,7 +267,7 @@
                 {{ funding_header('withdraw') }}
                 <div class="modal-body">
                     {{ form_errors_summary(_with_errs, ['amount_delta', 'withdraw_date', 'notes']) }}
-                    <div class="mb-3">
+                    <div class="field-group">
                         <label for="withdraw_funds_amount" class="form-label">Amount</label>
                         <div class="position-relative">
                             <input type="text" inputmode="decimal" data-numeric="decimal"
@@ -281,7 +281,7 @@
                         </div>
                         {{ field_error('withdraw_funds_amount', _with_errs.get('amount_delta')) }}
                     </div>
-                    <div class="mb-3 date-field">
+                    <div class="field-group date-field">
                         <label for="withdraw_date" class="form-label">Date</label>
                         <input type="text"
                                class="form-control {% if _with_errs.get('withdraw_date') %}is-invalid{% endif %}"
@@ -291,7 +291,7 @@
                         {{ field_error('withdraw_date', _with_errs.get('withdraw_date')) }}
                         {{ icon('calendar') }}
                     </div>
-                    <div class="mb-3">
+                    <div class="field-group">
                         <label for="withdraw_funds_notes" class="form-label">Notes (Optional)</label>
                         <textarea class="form-control js-notes-input" id="withdraw_funds_notes" name="notes"
                           rows="1" maxlength="300" {{ field_attrs('withdraw_funds_notes', _with_errs.get('notes')) }}>{{ _with_vals.get('notes', '') }}</textarea>
@@ -309,8 +309,8 @@
 </div>
 
 <!-- ── New Portfolio Modal ────────────────────────────────────────── -->
-<div class="modal fade" id="newPortfolioModal" tabindex="-1" aria-labelledby="newPortfolioModalTitle">
-    <div class="modal-dialog">
+<div class="modal fade financial-dialog" id="newPortfolioModal" tabindex="-1" aria-labelledby="newPortfolioModalTitle">
+    <div class="modal-dialog modal-dialog-scrollable">
         <div class="modal-content">
             <form method="POST" action="{{ url_for('portfolios.portfolios_add') }}" autocomplete="off" novalidate>
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
@@ -322,7 +322,7 @@
                 <div class="modal-body">
                     {{ form_errors_summary(_add_errs, ['name']) }}
                     
-                    <div class="mb-3">
+                    <div class="field-group">
                         <label for="portfolio_name" class="form-label">Portfolio Name</label>
                         <input type="text"
                                class="form-control {% if _add_errs.get('name') %}is-invalid{% endif %}"
@@ -343,8 +343,8 @@
 </div>
 
 <!-- ── Rename Portfolio Modal ─────────────────────────────────────── -->
-<div class="modal fade" id="renamePortfolioModal" tabindex="-1" aria-labelledby="renamePortfolioModalTitle">
-    <div class="modal-dialog">
+<div class="modal fade financial-dialog" id="renamePortfolioModal" tabindex="-1" aria-labelledby="renamePortfolioModalTitle">
+    <div class="modal-dialog modal-dialog-scrollable">
         <div class="modal-content">
             <form method="POST" id="renamePortfolioForm" autocomplete="off" novalidate>
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
@@ -356,7 +356,7 @@
                 <div class="modal-body">
                     {{ form_errors_summary(_rename_errs, ['name']) }}
                     
-                    <div class="mb-3">
+                    <div class="field-group">
                         <label for="rename_portfolio_name" class="form-label">Portfolio Name</label>
                         <input type="text"
                                class="form-control {% if _rename_errs.get('name') %}is-invalid{% endif %}"
@@ -375,9 +375,9 @@
 </div>
 
 <!-- ── Remove Portfolio Modal ─────────────────────────────────────── -->
-<div class="modal fade" id="deletePortfolioModal" tabindex="-1"
+<div class="modal fade financial-dialog" id="deletePortfolioModal" tabindex="-1"
      aria-labelledby="deletePortfolioModalTitle" aria-describedby="deletePortfolioDescription">
-    <div class="modal-dialog">
+    <div class="modal-dialog modal-dialog-scrollable">
         <div class="modal-content">
             <form method="POST" id="deletePortfolioForm" novalidate>
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
@@ -409,8 +409,8 @@
 </div>
 
 <!-- ── Edit Portfolio Event Modal ─────────────────────────────────── -->
-<div class="modal fade" id="editPortfolioEventModal" tabindex="-1" aria-labelledby="editPortfolioEventModalTitle">
-    <div class="modal-dialog">
+<div class="modal fade financial-dialog" id="editPortfolioEventModal" tabindex="-1" aria-labelledby="editPortfolioEventModalTitle">
+    <div class="modal-dialog modal-dialog-scrollable">
         <div class="modal-content">
             <form method="POST" id="editPortfolioEventForm" autocomplete="off" novalidate>
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
@@ -423,14 +423,14 @@
                 <div class="modal-body">
                     {{ form_errors_summary(_ev_errs, ['edit_cash_event_amount', 'date', 'edit_cash_event_notes']) }}
                     
-                    <div class="mb-3">
+                    <div class="field-group">
                         <label class="form-label">Type</label>
                         <input type="text" class="form-control" id="edit_event_type_display" readonly>
                         <input type="hidden" id="edit_event_type_hidden">
                     </div>
                     <div class="row g-2">
                         <div class="col-6">
-                            <div class="mb-3">
+                            <div class="field-group">
                                 <label for="edit_cash_event_amount" class="form-label">Amount</label>
                                 <input type="text" inputmode="decimal" data-numeric="decimal"
                                        class="form-control {% if _ev_errs.get('edit_cash_event_amount') %}is-invalid{% endif %}"
@@ -440,7 +440,7 @@
                             </div>
                         </div>
                         <div class="col-6">
-                            <div class="mb-3">
+                            <div class="field-group">
                                 <label for="edit_event_date" class="form-label">Date</label>
                                 <input type="text"
                                        class="form-control {% if _ev_errs.get('date') %}is-invalid{% endif %}"
@@ -451,7 +451,7 @@
                             </div>
                         </div>
                     </div>
-                    <div class="mb-3">
+                    <div class="field-group">
                         <label for="edit_cash_event_notes" class="form-label">Notes (Optional)</label>
                         <textarea class="form-control js-notes-input {% if _ev_errs.get('edit_cash_event_notes') %}is-invalid{% endif %}"
                                   id="edit_cash_event_notes" name="edit_cash_event_notes"

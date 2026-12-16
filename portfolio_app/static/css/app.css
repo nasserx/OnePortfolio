@@ -1155,7 +1155,7 @@
     scroll-margin-block-start: calc(var(--page-toolbar-top) + var(--page-header-height, 0px) + var(--space-2));
   }
   .portfolio-deck {
-    --deck-gap: clamp(0.75rem, 1.2vw, 1.25rem);
+    --deck-gap: clamp(0.75rem, 1vw, 1rem);
     display: grid;
     grid-auto-flow: column;
     grid-auto-columns: calc((100% - 2 * var(--deck-gap)) / 3);
@@ -1190,13 +1190,13 @@
     align-items: flex-start;
     width: 100%;
     height: 100%;
-    min-height: 56cqi;
-    padding: 3.5cqi 6cqi 20cqi;
+    min-height: 47cqi;
+    padding: 3cqi 5cqi 16cqi;
     border: 0;
     border-radius: inherit;
     background: var(--paper);
     color: inherit;
-    font-size: clamp(1rem, 4.4cqi, 1.375rem);
+    font-size: var(--text-data);
     text-align: start;
     line-height: 1.1;
     isolation: isolate;
@@ -1206,7 +1206,7 @@
     position: absolute;
     z-index: -1;
     inset: auto 0 0;
-    height: 34cqi;
+    height: 29cqi;
     background: url("../art/ridge.png") right bottom / 100% auto no-repeat;
     mask-image: linear-gradient(158deg, transparent 37%, black 62%);
     transition: transform var(--dur-3) var(--ease-out);
@@ -1229,7 +1229,7 @@
   .portfolio-card__toggle:focus-visible { outline: 3px solid var(--ink); outline-offset: -5px; }
   .portfolio-card__name,
   .portfolio-card__value.num {
-    font: var(--weight-body) 9.5cqi/1.1 var(--font-heading);
+    font: var(--weight-body) 8cqi/1.1 var(--font-heading);
     letter-spacing: -0.02em;
     white-space: normal;
     overflow-wrap: anywhere;
@@ -1240,12 +1240,12 @@
     max-width: calc(100% - 2.75rem);
     margin-bottom: 2cqi;
   }
-  .portfolio-card__value.num { font-size: 12.25cqi; }
+  .portfolio-card__value.num { font-size: 10.25cqi; }
   .portfolio-card__toggle[aria-expanded="true"]::after {
     content: "";
     position: absolute;
     bottom: 0;
-    left: 6cqi;
+    left: 5cqi;
     width: 14cqi;
     height: 0.25rem;
     background-color: var(--engraved-ink);
@@ -1264,7 +1264,12 @@
     width: 2.75rem;
     height: 2.75rem;
   }
-  .portfolio-card__actions .btn-icon .icon { transform: rotate(90deg); width: 1.7rem; height: 1.7rem; }
+  .portfolio-card__actions .btn-icon .icon,
+  .symbol-card .action-menu__trigger .icon {
+    transform: rotate(90deg);
+    width: var(--action-icon);
+    height: var(--action-icon);
+  }
   .portfolio-paging {
     position: relative;
     z-index: 1;
@@ -1281,8 +1286,8 @@
   .portfolio-detail {
     animation: none;
     border-top: 0;
-    padding-block: clamp(1rem, 1.9vw, 2rem);
-    font-size: clamp(1rem, 1.35vw, 1.375rem);
+    padding-block: var(--card-pad);
+    font-size: var(--text-md);
   }
   .portfolio-detail__header, .portfolio-tools {
     display: flex;
@@ -1291,18 +1296,18 @@
     gap: var(--space-3);
   }
   .portfolio-detail__header {
-    gap: var(--space-3) 3vw;
-    margin-bottom: clamp(1rem, 1.7vw, 1.75rem);
+    gap: var(--space-2) var(--space-8);
+    margin-bottom: var(--space-4);
   }
   .portfolio-detail h2 {
-    font-size: var(--text-display);
+    font-size: var(--text-subheading);
     line-height: 1.1;
     overflow-wrap: anywhere;
   }
   .portfolio-tools {
     position: relative;
-    padding-inline-start: 3vw;
-    gap: 1.5vw;
+    padding-inline-start: var(--space-8);
+    gap: var(--space-3);
   }
   .portfolio-tools::before {
     content: "";
@@ -1311,24 +1316,24 @@
     border-left: 1px solid var(--border);
   }
   .portfolio-tools .btn {
-    min-height: 2.75rem;
-    padding: 0.45em 1.15em;
+    min-height: var(--control-h);
+    padding: 0.375em var(--space-4);
     font-size: inherit;
     font-weight: var(--weight-body);
     gap: 0.65em;
   }
-  .portfolio-tools .icon, .funding-modes .icon { width: 1.35em; height: 1.35em; }
+  .portfolio-tools .icon, .funding-modes .icon { width: 1.2em; height: 1.2em; }
   .portfolio-totals {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    padding-block: clamp(0.85rem, 1.1vw, 1.25rem);
+    padding-block: var(--space-3);
     border-block: 1px solid var(--border);
   }
   .portfolio-totals .metric { padding-inline: var(--space-2); }
   .portfolio-totals .metric + .metric { border-left: 1px solid var(--border); padding-left: 3.25vw; }
   .portfolio-totals .metric__label, [data-history] .records-table th,
   :is(.funding-dialog, .transfer-dialog) .form-label {
-    font-size: clamp(0.75rem, 1.15vw, 1.125rem);
+    font-size: var(--text-column);
     font-weight: var(--weight-emphasis);
     color: var(--foreground);
     text-transform: uppercase;
@@ -1341,9 +1346,12 @@
     white-space: normal;
     overflow-wrap: anywhere;
   }
-  .portfolio-detail .history-heading { margin-top: var(--space-4); }
+  .portfolio-detail .history-heading { margin-top: var(--space-3); }
   @media (max-width: 62rem) {
     .portfolio-deck { grid-auto-columns: calc((100% - var(--deck-gap)) / 2); }
+    .portfolio-card__toggle { min-height: 50cqi; }
+    .portfolio-card__name { font-size: 8.5cqi; }
+    .portfolio-card__value.num { font-size: 11cqi; }
     .portfolio-tools { padding-left: 0; }
     .portfolio-tools::before { display: none; }
     .portfolio-detail__header { flex-direction: column; align-items: start; }
@@ -1354,7 +1362,11 @@
   @media (max-width: 42rem) {
     .portfolio-deck { grid-auto-columns: min(91%, 27rem); }
     .portfolio-deck:has(> :only-child) { grid-auto-columns: 100%; }
-    .portfolio-tools { width: 100%; }
+    .portfolio-card__toggle { min-height: 52cqi; }
+    .portfolio-card__name { font-size: 9cqi; }
+    .portfolio-card__value.num { font-size: 11.5cqi; }
+    .portfolio-detail__header { margin-bottom: var(--space-3); }
+    .portfolio-tools { width: 100%; gap: var(--space-1); }
     .portfolio-tools .btn { flex: 1; padding-inline: 0.25rem; font-size: var(--text-sm); gap: 0.25rem; }
     .portfolio-totals { grid-template-columns: minmax(0,1fr); gap: var(--space-2); }
     .portfolio-totals .metric, .portfolio-totals .metric + .metric {
@@ -1392,23 +1404,37 @@
     .page:has(.portfolios-page) .page__actions .btn { font-size: var(--text-sm); padding-inline: var(--space-2); }
   }
 
-  /* Funding and transfer forms share controls, with the cash context
-     separated from the editable transaction fields. */
-  .funding-dialog { --bs-modal-width: clamp(36rem, 44.5vw, 43rem); }
-  .transfer-dialog { --bs-modal-width: clamp(38rem, 49vw, 47rem); }
-  :is(.funding-dialog, .transfer-dialog, .asset-dialog) .modal-dialog {
+  /* Shared sizing for financial forms and confirmations. */
+  .financial-dialog { --bs-modal-width: var(--dialog-width); }
+  .funding-dialog, .dividend-dialog { --bs-modal-width: var(--dialog-width-sm); }
+  .financial-dialog .modal-dialog {
     max-width: min(var(--bs-modal-width), 100% - 2rem);
-    --card-pad: clamp(1.25rem, 2.5vw, 2.5rem);
-    --field-height: clamp(2.875rem, 3.65vw, 3.5rem);
-    --field-size: clamp(1rem, 1.55vw, 1.5rem);
+    margin-inline: auto;
+    --card-pad: var(--dialog-pad);
+    --field-height: var(--control-h);
+    --field-size: var(--text-md);
   }
-  :is(.funding-dialog, .transfer-dialog, .asset-dialog) .modal-header { padding-block: calc(var(--card-pad) * 0.7); }
-  :is(.funding-dialog, .transfer-dialog, .asset-dialog) .modal-title { font-size: clamp(2rem, 3.9vw, 3.875rem); }
-  :is(.funding-dialog, .transfer-dialog, .asset-dialog) .btn-close .icon { width: 1.65rem; height: 1.65rem; }
+  .financial-dialog .modal-header { padding-block: calc(var(--card-pad) * 0.7); }
+  .financial-dialog .modal-title { font-size: var(--dialog-title); overflow-wrap: anywhere; }
+  .financial-dialog .btn-close .icon { width: var(--action-icon); height: var(--action-icon); }
+  .financial-dialog .field-group { margin-bottom: var(--space-3); }
+  .financial-dialog .modal-body > .field-group:last-child { margin-bottom: 0; }
+  .financial-dialog .modal-body { padding-bottom: var(--space-3); }
+  .financial-dialog .modal-footer { padding-block: var(--space-4); }
+  .financial-dialog .notes-counter { font-size: var(--text-xs); }
+  /* Extend the Max hit area to the field height for both sales and withdrawals. */
+  .financial-dialog .sell-max-btn::after {
+    content: "";
+    position: absolute;
+    inset: 50% -0.25rem auto;
+    height: var(--field-height);
+    translate: 0 -50%;
+  }
   .funding-portfolio { margin: 0; font-size: var(--field-size); overflow-wrap: anywhere; }
   .funding-modes {
     display: flex;
-    margin: 0 var(--card-pad) var(--space-4);
+    flex-shrink: 0;
+    margin: 0 var(--card-pad) var(--space-3);
     border: 1px solid var(--input);
     border-radius: var(--radius-lg);
   }
@@ -1424,20 +1450,18 @@
     --btn-bg-hover: var(--lime);
     cursor: default;
   }
-  :is(.funding-dialog, .transfer-dialog, .asset-dialog) :is(.form-control, .form-select) {
+  .financial-dialog :is(.form-control, .form-select) {
     min-height: var(--field-height);
     font-size: var(--field-size);
-    padding-inline-start: var(--space-4);
+    padding-inline-start: var(--control-pad-x);
   }
-  :is(.funding-dialog, .transfer-dialog, .asset-dialog) textarea.form-control {
+  .financial-dialog textarea.form-control {
     padding-block: calc((var(--field-height) - 1.4em - 2px) / 2);
     line-height: 1.4;
   }
   :is(.funding-dialog, .transfer-dialog) [data-numeric] {
-    font: var(--weight-body) clamp(1.65rem, 2.5vw, 2.5rem)/1.1 var(--font-heading);
+    font: var(--weight-body) var(--num-display)/1.1 var(--font-heading);
   }
-  .funding-dialog .modal-body { padding-bottom: var(--space-3); }
-  .funding-dialog .notes-counter { font-size: var(--text-xs); }
   .date-field { position: relative; }
   .date-field .icon {
     position: absolute;
@@ -1453,18 +1477,17 @@
     display: grid;
     align-items: start;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: var(--space-4) var(--card-pad);
+    gap: var(--space-3) var(--space-4);
   }
   .transfer-cash {
     border-block: 1px solid var(--border);
     padding-block: var(--space-3);
-    margin-block: var(--space-5) var(--space-3);
+    margin-block: var(--space-3);
   }
-  .transfer-cash[hidden] + .mb-3 { margin-top: var(--space-4); }
+  .transfer-cash[hidden] + .field-group { margin-top: var(--space-3); }
   .transfer-cash .form-label, .transfer-cash .num { display: block; margin: 0; }
   :is(.funding-dialog, .transfer-dialog, .asset-dialog) .modal-footer {
     background: transparent;
-    padding-block: var(--space-5);
     flex-flow: row wrap;
     justify-content: space-between;
     gap: var(--space-3);
@@ -1475,8 +1498,8 @@
     min-height: var(--field-height);
     padding-inline: 0.65em;
   }
-  .funding-dialog .modal-footer .btn { flex: 2; }
-  .funding-dialog .modal-footer .btn-primary { flex: 3; }
+  :is(.funding-dialog, .asset-dialog) .modal-footer .btn { flex: 2; }
+  :is(.funding-dialog, .asset-dialog) .modal-footer .btn-primary { flex: 3; }
   .transfer-dialog .modal-footer .btn { min-width: 27%; }
   .transfer-dialog .modal-footer .btn-primary { min-width: 44%; }
   @media (max-width: 30rem) {
@@ -1484,7 +1507,10 @@
     .modal-body .row:has(.form-select) > .col-6 { width: 100%; }
   }
   @media (max-width: 36rem) {
-    .transfer-fields { gap: var(--space-3); }
+    .financial-dialog .modal-title:has(.modal-title-icon) { font-size: var(--text-2xl); }
+    .financial-dialog .modal-footer { padding-bottom: var(--space-3); }
+    .financial-dialog:not(.funding-dialog) .modal-footer { padding-top: var(--space-3); }
+    .financial-dialog .modal-footer .btn { font-size: var(--text-sm); }
     .transfer-fields:last-child { grid-template-columns: 100%; }
     .transfer-fields .form-select { padding-inline: 0.5rem 1.65rem; background-position: right 0.4rem center; }
     .transfer-fields .form-control { padding-inline-start: 0.5rem; }
@@ -1495,40 +1521,12 @@
      6. ASSETS TOOLBAR
      ====================================================================== */
 
-  /* A percentage width here would resolve against a shrink-to-fit flex
-     parent and force the toolbar onto a second row; a flex basis does not. */
-  .asset-dialog { --bs-modal-width: clamp(37rem, 50vw, 48rem); }
-  .asset-dialog .modal-dialog {
-    --field-size: clamp(1rem, 1.48vw, 1.45rem);
-    --field-height: clamp(2.75rem, 3.4vw, 3.25rem);
-  }
   .asset-dialog .modal-header { align-items: start; }
   .asset-context { font-size: var(--field-size); margin: var(--space-2) 0 0; overflow-wrap: anywhere; }
   .asset-dialog .form-label { font-size: var(--field-size); font-weight: var(--weight-body); }
   .asset-dialog .modal-body { padding-bottom: var(--space-2); }
   .asset-dialog .modal-footer { border: 0; }
-  .asset-dialog .modal-footer .btn { flex: 2; }
-  .asset-dialog .modal-footer .btn-primary { flex: 3; }
-  .asset-dialog .notes-counter { font-size: var(--text-xs); }
   .dividend-dialog .col-6 { width: 100%; }
-  .trade-dialog { --bs-modal-width: var(--dialog-width); }
-  .trade-dialog .modal-dialog {
-    --card-pad: var(--dialog-pad);
-    --field-height: var(--control-h);
-    --field-size: var(--text-md);
-  }
-  .trade-dialog .modal-title { font-size: var(--dialog-title); }
-  .trade-dialog .btn-close .icon { width: 1.25rem; height: 1.25rem; }
-  .trade-dialog .modal-footer { padding-block: var(--space-4); }
-  .trade-dialog .field-group { margin-bottom: var(--space-3); }
-  /* Enlarge the Max hit area within the quantity field without covering its text. */
-  .trade-dialog .sell-max-btn::after {
-    content: "";
-    position: absolute;
-    inset: 50% -0.25rem auto;
-    height: var(--field-height);
-    translate: 0 -50%;
-  }
   .trade-dialog .tx-type-tabs {
     border: 1px solid var(--border);
     padding: 0;
@@ -1560,11 +1558,6 @@
     .trade-dialog :is(#add_buysell_fields, .trade-notes) .form-label { margin-bottom: 0; }
     .trade-dialog :is(#add_buysell_fields, .trade-notes) :is(.notes-counter, .invalid-feedback) { grid-column: 2; }
   }
-  @media (max-width: 35.99rem) {
-    .asset-dialog .modal-dialog { margin-inline: auto; }
-    .asset-dialog .modal-footer .btn { font-size: var(--text-sm); }
-    .asset-dialog .modal-footer { padding-block: var(--space-3); }
-  }
 
   .asset-path, .holdings-heading, .asset-identity, .history-heading {
     display: flex;
@@ -1572,7 +1565,7 @@
     gap: var(--space-3);
     flex-wrap: wrap;
   }
-  .asset-path { margin-bottom: var(--space-5); overflow-wrap: anywhere; }
+  .asset-path { margin-bottom: var(--space-3); overflow-wrap: anywhere; }
   .asset-path a, .asset-link { color: inherit; text-decoration: none; }
   .asset-path a:hover, .asset-link:hover .disclosure__name { text-decoration: underline; }
   .asset-detail .page__title { display: flex; align-items: center; gap: 0.32em; overflow-wrap: anywhere; }
@@ -1584,41 +1577,42 @@
     border-right: 1px solid var(--border);
   }
   .asset-detail .page__actions .btn, .page:has(.transactions-page) .filter-dropdown-btn {
-    font-size: clamp(1rem, 1.35vw, 1.25rem);
+    font-size: var(--text-md);
   }
   .asset-banner {
     display: flex;
     flex-wrap: wrap;
     align-items: start;
     row-gap: var(--space-4);
-    padding: 2.5vw 0 4.5vw;
+    padding: clamp(1rem, 2vw, 2rem) 0 clamp(2rem, 3.6vw, 4rem);
     border-radius: var(--radius-xl);
     background-image: linear-gradient(150deg, var(--pine) 53%, transparent 79%), url("../art/ridge.png");
     background-size: cover, 62% auto;
     background-position: right bottom, right 76%;
   }
   .asset-detail .asset-banner {
+    --num-banner: var(--text-subheading);
     background-image: linear-gradient(168deg, var(--pine) 58%, transparent 83%), url("../art/ridge.png");
     background-position: right bottom, right 71%;
   }
-  .asset-banner .metric { padding-inline: 2.6vw; }
+  .asset-banner .metric { padding-inline: min(2.2vw, 2.25rem); }
   .asset-banner .metric + .metric { border-left: 1px solid var(--border); }
-  .asset-banner .metric__label { color: inherit; font-size: clamp(1rem, 1.7vw, 1.625rem); }
+  .asset-banner .metric__label { color: inherit; font-size: clamp(0.9375rem, 0.75rem + 0.55vw, 1.375rem); }
   .asset-banner .metric__value, .asset-banner .num {
     color: inherit;
-    font: var(--weight-body) clamp(2rem, 4.45vw, 4.25rem)/1.1 var(--font-heading);
+    font: var(--weight-body) var(--num-banner)/1.1 var(--font-heading);
+    overflow: visible;
     white-space: normal;
     overflow-wrap: anywhere;
   }
   .asset-banner .num--neg { color: var(--financial-negative); }
-  .asset-detail .asset-banner .metric { padding-inline: 2.1vw; }
-  .asset-detail .asset-banner .metric__label { font-size: clamp(0.94rem, 1.45vw, 1.5rem); }
-  .asset-detail .asset-banner .num { font-size: clamp(1.75rem, 3.6vw, 3.75rem); }
-  .holdings-heading { justify-content: space-between; margin-top: var(--space-3); }
-  .transactions-page h2 { font-weight: var(--weight-body); font-size: clamp(2rem, 4.4vw, 4.25rem); margin: 0; }
-  .holdings-heading .search-field { flex-basis: clamp(14rem, 26vw, 25rem); }
-  .holdings-heading .search-field input { font-size: clamp(1rem, 1.45vw, 1.4rem); padding-left: 2.8em; }
-  .holdings-heading .search-field .icon { font-size: 1.35rem; }
+  .asset-detail .asset-banner .metric { padding-inline: min(1.8vw, 2rem); }
+  .asset-detail .asset-banner .metric__label { font-size: var(--text-data); }
+  .holdings-heading { justify-content: space-between; margin-top: var(--space-1); }
+  .transactions-page h2 { font-weight: var(--weight-body); font-size: var(--text-subheading); margin: 0; }
+  .holdings-heading .search-field { flex-basis: clamp(14rem, 22vw, 22rem); }
+  .holdings-heading .search-field input { font-size: var(--text-md); padding-left: 2.5rem; }
+  .holdings-heading .search-field .icon { font-size: var(--text-lg); }
 
   .transactions-page :is(.summary-list__sticky, .symbol-card) {
     background: var(--background);
@@ -1630,21 +1624,21 @@
   /* Stretch the native link into row padding. The sibling menu stays above
      that hit area and keeps its own keyboard and pointer interactions. */
   .asset-link::before { content: ""; position: absolute; inset: 0; }
-  .symbol-card .disclosure__head { position: relative; background: transparent; padding-block: clamp(0.8rem, 1.45vw, 1.5rem); }
+  .symbol-card .disclosure__head { position: relative; background: transparent; padding-block: clamp(0.75rem, 1.1vw, 1.125rem); }
   .symbol-card .disclosure__actions { position: relative; opacity: 1; pointer-events: auto; justify-content: center; }
-  .symbol-card .action-menu__trigger .icon { transform: rotate(90deg); width: 1.5rem; height: 1.5rem; }
   .transactions-page .summary-list__columns {
-    font-size: clamp(0.73rem, 1.13vw, 1.125rem);
+    font-size: var(--text-column);
+    padding-block: var(--cell-pad-y);
     color: var(--foreground);
     text-transform: uppercase;
   }
   .transactions-page .summary-list__columns .disclosure__actions { font-size: 0; }
   .transactions-page .summary-list__columns .disclosure__identity, .asset-identity { width: var(--identity-width); }
-  .asset-identity { flex: none; flex-wrap: nowrap; gap: 1.5vw; }
-  .asset-link .icon { flex: none; width: clamp(2rem, 3.6vw, 3.75rem); height: auto; }
+  .asset-identity { flex: none; flex-wrap: nowrap; gap: var(--space-4); }
+  .asset-link .icon { flex: none; width: clamp(1.875rem, 3vw, 3rem); height: auto; }
   .asset-link .disclosure__identity { flex: 1; flex-direction: column; align-items: start; gap: 0; }
   .asset-link .disclosure__name {
-    font-size: clamp(1rem, 1.55vw, 1.5rem);
+    font-size: var(--text-data);
     max-width: 100%;
     white-space: normal;
     overflow-wrap: anywhere;
@@ -1661,7 +1655,7 @@
     overflow-wrap: anywhere;
     text-align: start;
     padding: 0;
-    font-size: clamp(0.88rem, 1.38vw, 1.35rem);
+    font-size: var(--text-sm);
     font-weight: var(--weight-body);
     line-height: 1.3;
     max-width: 100%;
@@ -1669,7 +1663,7 @@
   }
   .transactions-page .disclosure__metrics > * { text-align: right; }
   .symbol-card .disclosure__metrics :is(.metric__value, .num) {
-    font-size: clamp(0.95rem, 1.56vw, 1.5rem);
+    font-size: var(--text-data);
     font-weight: var(--weight-body);
     white-space: normal;
     overflow-wrap: anywhere;
@@ -1677,8 +1671,8 @@
   /* Both histories share selection, action placement and record typography. */
   .history-heading {
     justify-content: space-between;
-    min-height: 3.5rem;
-    padding-block: var(--space-2);
+    min-height: var(--row-h);
+    padding-block: var(--space-1);
     background: var(--background);
     flex-wrap: nowrap;
     position: sticky;
@@ -1686,9 +1680,9 @@
     z-index: 2;
   }
   .history-heading :is(h2, h3) { margin-right: auto; }
-  .history-heading h3 { font-size: var(--text-section); }
+  .history-heading h3, .transactions-page .history-heading h2 { font-size: var(--text-section); }
   .history-actions [role="status"] {
-    font-size: clamp(1rem, 1.3vw, 1.25rem);
+    font-size: var(--text-data);
     color: var(--muted-foreground);
   }
   .history-actions, .history-check {
@@ -1696,7 +1690,7 @@
     align-items: center;
     gap: var(--space-2);
   }
-  .history-actions .btn { min-height: 2.75rem; }
+  .history-actions .btn { min-height: var(--control-h); }
   .history-actions .btn:disabled {
     --btn-bg: var(--muted);
     --btn-fg: var(--muted-foreground);
@@ -1716,8 +1710,8 @@
     scroll-margin-top: calc(var(--page-toolbar-top, 0px) + var(--page-header-height, 0px) + 8rem);
   }
   .history-check input:focus-visible { outline: 2px solid var(--ring); outline-offset: 3px; }
-  [data-history] .records-table { font-size: clamp(1rem, 1.3vw, 1.25rem); }
-  [data-history] .records-table .records-cell { padding: 0.8em 0.45em; }
+  [data-history] .records-table { font-size: var(--text-data); }
+  [data-history] .records-table .records-cell { padding: var(--cell-pad-y) var(--cell-pad-x); }
   [data-history] .records-table .history-choice { padding: 0; width: 1%; }
   [data-history] .records-table :is(.num, small) { font-size: inherit; font-weight: var(--weight-body); }
   [data-history] .records-table .records-cell--number { text-align: right; }
@@ -1760,6 +1754,9 @@
     }
   }
   @media (width < 64rem) {
+    .asset-detail .asset-banner {
+      background-image: linear-gradient(to top, transparent, var(--pine) 4.25rem), url("../art/ridge.png");
+    }
     .transactions-page .summary-list__sticky { display: none; }
     .transactions-page .records-table thead {
       position: absolute;
@@ -1771,9 +1768,9 @@
     .transactions-page .records-table, .transactions-page .records-table tbody { display: block; }
     .transactions-page .records-table tbody tr {
       display: grid;
-      grid-template-columns: repeat(6, minmax(0, 1fr));
+      grid-template-columns: minmax(2.75rem, 1fr) repeat(5, minmax(0, 1fr));
       gap: var(--space-3);
-      padding: var(--space-4) var(--space-2);
+      padding: var(--space-3) var(--space-2);
       border-block-start: 1px solid var(--border);
       align-items: baseline;
     }
@@ -1800,7 +1797,7 @@
     .transactions-page .records-table td:has(.record-note):not([title]) { display: none; }
     .transactions-page .records-table .record-note { max-width: 100%; }
     .transactions-page .records-table .record-type { padding-inline: 0.25rem; }
-    .asset-link { flex-direction: column; align-items: stretch; gap: var(--space-3); }
+    .asset-link { flex-direction: column; align-items: stretch; gap: var(--space-2); }
     .asset-identity {
       width: auto;
       min-height: var(--control-h);
@@ -1808,7 +1805,7 @@
       gap: var(--space-3);
     }
     .symbol-card .disclosure__actions { position: absolute; top: 0.8rem; right: var(--space-3); }
-    .symbol-card .disclosure__metrics { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-3); }
+    .symbol-card .disclosure__metrics { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-2) var(--space-3); }
     .symbol-card .disclosure__metrics > * { text-align: left; }
     .symbol-card .metric__label { font-size: var(--text-xs); white-space: normal; }
   }
@@ -1816,9 +1813,10 @@
     .page:has(.transactions-page) .page__actions { flex-basis: 100%; }
     .page:has(.transactions-page) .page__actions .btn { flex: 1 1 auto; font-size: var(--text-sm); padding-inline: 0.5rem; }
     .asset-banner, .asset-detail .asset-banner {
+      --num-banner: var(--text-2xl);
       flex-direction: column;
       gap: var(--space-2);
-      padding: var(--space-4) var(--space-4) 16vw;
+      padding: var(--space-4) var(--space-4) 14vw;
       background-size: cover, 95% auto;
       background-image: linear-gradient(to top, transparent, var(--pine) 16vw), url("../art/ridge.png");
       background-position: bottom right;
@@ -1833,7 +1831,6 @@
       padding: 0;
     }
     .asset-banner .metric + .metric { border: 0; }
-    .asset-banner .metric__value, .asset-banner .num, .asset-detail .asset-banner .num { font-size: 1.65rem; }
     .transactions-page .records-table tbody tr { gap: var(--space-2); padding-inline: 0; }
     .holdings-heading .search-field { flex: 1 1 100%; }
     .symbol-card .disclosure__metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }

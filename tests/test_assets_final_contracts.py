@@ -52,13 +52,18 @@ def test_page_controls_keep_shared_nova_and_filter_contracts():
     assert 'white-space: nowrap' in label
 
 
-def test_asset_entry_uses_shared_dialog_and_touch_sizes():
-    assert '--bs-modal-width: var(--dialog-width)' in _rule(APP_CSS, '.trade-dialog')
-    dialog = _rule(APP_CSS, '.trade-dialog .modal-dialog')
+def test_financial_forms_share_dialog_and_touch_sizes():
+    transfer = (ROOT / 'portfolio_app/templates/partials/transfer_modals.html').read_text(encoding='utf-8')
+    for template in (ASSETS, PORTFOLIOS, transfer):
+        dialogs = re.findall(r'<div class="modal fade([^"]*)"', template)
+        assert dialogs and all('financial-dialog' in classes.split() for classes in dialogs)
+        assert template.count('modal-dialog-scrollable') == len(dialogs)
+    assert '--bs-modal-width: var(--dialog-width)' in _rule(APP_CSS, '.financial-dialog')
+    dialog = _rule(APP_CSS, '.financial-dialog .modal-dialog')
     assert '--card-pad: var(--dialog-pad)' in dialog
     assert '--field-height: var(--control-h)' in dialog
     assert '--field-size: var(--text-md)' in dialog
-    assert 'font-size: var(--dialog-title)' in _rule(APP_CSS, '.trade-dialog .modal-title')
+    assert 'font-size: var(--dialog-title)' in _rule(APP_CSS, '.financial-dialog .modal-title')
     assert 'min-height: var(--field-height)' in _rule(APP_CSS, '.trade-dialog .tx-type-tab')
 
 
@@ -112,8 +117,9 @@ def test_portfolio_caption_and_history_actions_are_not_clipped():
         assert declaration in caption
 
     panel = _rule(APP_CSS, '[data-history] .records-table')
-    assert 'font-size: clamp(1rem,' in panel
-    assert 'min-height: 2.75rem' in _rule(APP_CSS, '.history-actions .btn')
+    assert 'font-size: var(--text-data)' in panel
+    assert 'min-height: var(--control-h)' in _rule(APP_CSS, '.history-actions .btn')
+    assert 'padding: var(--cell-pad-y) var(--cell-pad-x)' in _rule(APP_CSS, '[data-history] .records-table .records-cell')
     assert 'display: none' in _rule(APP_CSS, '.history-heading > .history-check')
 
 

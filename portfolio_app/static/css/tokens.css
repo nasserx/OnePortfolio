@@ -36,14 +36,17 @@
     --text-section: clamp(1.5rem, 1rem + 1.25vw, 2.25rem);
     --text-subheading: clamp(1.875rem, 1.25rem + 1.5vw, 2.75rem);
     --text-data: clamp(0.9375rem, 0.75rem + 0.35vw, 1.125rem);
+    --text-column: clamp(0.75rem, 0.625rem + 0.25vw, 0.875rem);
     --text-detail: 0.75rem;
     --num-sm: 0.875rem;
     --num-lg: 1.125rem;
     --num-hero: clamp(2.25rem, 1.625rem + 3.2vw, 4.875rem);
+    --num-banner: clamp(1.875rem, 1rem + 2.5vw, 3.5rem);
     --num-display: clamp(1.375rem, 1rem + 1.2vw, 1.75rem);
     --brand-font-size: clamp(1.25rem, 1rem + 0.625vw, 1.625rem);
     --nav-height: 3.75rem;
     --nav-icon: 1.375rem;
+    --action-icon: 1.25rem;
     /* Unitless CSS-pixel sizes for Chart.js, resolved again on each draw. */
     --chart-label-ink: oklch(0.155 0.025 173);
     --chart-text-size: 11;
@@ -92,6 +95,7 @@
     --cell-pad-x: 0.5rem;
     --card-pad: 1.25rem;
     --dialog-width: 36.25rem;
+    --dialog-width-sm: 33rem;
     --dialog-title: clamp(1.8125rem, 1.25rem + 1vw, 2.25rem);
     --dialog-pad: clamp(1rem, 1.65vw, 1.5rem);
     --sidebar-w: 15rem;

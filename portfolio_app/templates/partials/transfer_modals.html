@@ -1,8 +1,8 @@
 {% from 'macros/forms.html' import form_error, form_errors_summary, field_error, field_attrs %}
 {% set _transfer_errs = form_errors.get('portfolio_transfer', {}) if form_errors else {} %}
 {% set _transfer_vals = restored_transfer or {} %}
-<div class="modal fade transfer-dialog" id="transferModal" tabindex="-1" aria-labelledby="transferModalTitle">
-    <div class="modal-dialog"><div class="modal-content">
+<div class="modal fade financial-dialog transfer-dialog" id="transferModal" tabindex="-1" aria-labelledby="transferModalTitle">
+    <div class="modal-dialog modal-dialog-scrollable"><div class="modal-content">
         <form method="POST" id="transferForm" autocomplete="off" novalidate{% if restored_transfer %} data-restored-transfer='{{ restored_transfer | tojson }}'{% endif %}>
             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
             <input type="hidden" name="mutation_token" value="{{ mutation_token() }}">
@@ -34,7 +34,7 @@
                     <span class="form-label">Current Cash</span>
                     <span class="num" id="transfer_cash_value"></span>
                 </div>
-                <div class="mb-3">
+                <div class="field-group">
                     <label for="transfer_amount" class="form-label">Amount</label>
                     <input id="transfer_amount" name="amount" class="form-control" type="text" inputmode="decimal" data-numeric="decimal" placeholder="0.00" required value="{{ _transfer_vals.get('amount', '') }}" {{ field_attrs('transfer_amount', _transfer_errs.get('amount')) }}>
                     {{ field_error('transfer_amount', _transfer_errs.get('amount')) }}

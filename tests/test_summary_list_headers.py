@@ -194,7 +194,7 @@ def test_shared_geometry_sticky_ownership_and_fixed_menu_escape():
     css = re.sub(r'/\*.*?\*/', '', css, flags=re.S)
     def rule(selector):
         return re.search(r'(?:^|[{}])\s*' + re.escape(selector) + r'\s*\{([^}]+)', css)[1]
-    shared = rule(':where(.summary-list__sticky, .history-heading)')
+    shared = rule(':where(.ledger__row--head, .summary-list__sticky, .history-heading)')
     assert 'position: sticky' in shared
     assert 'top: var(--shell-nav-height)' in shared
     assert 'z-index: var(--z-sticky)' in shared
@@ -254,9 +254,14 @@ def test_page_actions_scroll_away_and_list_headings_stay_below_navigation(summar
     checks = """
         const card = document.querySelector('.portfolio-card__toggle');
         if (card) card.click();
-        const panel = document.querySelector(card ? '.portfolio-detail:not([hidden])' : '[data-summary-list="assets"]');
-        panel.style.minHeight = '2500px';
-        window.scrollTo({top: 1400, behavior: 'instant'});
+        const ledger = document.querySelector('.ledger');
+        const panel = ledger || document.querySelector(card ? '.portfolio-detail:not([hidden])' : '[data-summary-list="assets"]');
+        if (ledger) {
+            for (let i = 0; i < 32; i++) ledger.append(ledger.lastElementChild.cloneNode(true));
+        } else {
+            panel.style.minHeight = '2500px';
+        }
+        window.scrollTo({top: panel.getBoundingClientRect().top + 400, behavior: 'instant'});
         const nav = document.querySelector(innerWidth <= 992 ? '.mobile-header' : '.sidenav');
         const bar = nav.getBoundingClientRect();
         const glass = CSS.supports('backdrop-filter', 'blur(1px)') &&
@@ -267,23 +272,29 @@ def test_page_actions_scroll_away_and_list_headings_stay_below_navigation(summar
             (innerWidth > 992 || !blurred(document.querySelector('.sidenav')));
         const title = document.querySelector('.page__header').getBoundingClientRect();
         const actions = document.querySelector('.page__actions').getBoundingClientRect();
-        const heading = panel.querySelector(card ? '.history-heading' : '.summary-list__sticky').getBoundingClientRect();
-        const stacked = !card && matchMedia('(width < 64rem)').matches;
+        const heading = panel.querySelector('.ledger__row--head, .history-heading, .summary-list__sticky').getBoundingClientRect();
+        const stacked = ledger ? matchMedia('(max-width: 68rem)').matches : !card && matchMedia('(width < 64rem)').matches;
         const headingOK = stacked ? heading.height === 0 :
             heading.height > 0 && Math.abs(heading.top - bar.bottom) <= 1 && heading.bottom < innerHeight;
         const start = scrollY;
         nav.querySelector('a, button').focus();
-        const ok = surfaceOK && scrollY === start && start > 1000 && bar.top === 0 && bar.height > 0 &&
+        const ok = surfaceOK && scrollY === start && start > 300 && bar.top === 0 && bar.height > 0 &&
             title.bottom <= 0 && actions.bottom <= 0 && headingOK;
-        parent.document.body.insertAdjacentHTML('beforeend', '<b>' + (ok ? 'passed' : 'overlap') + '</b>');
+        const result = ok ? 'passed' : [panel.className, innerWidth, bar.bottom, heading.top,
+            heading.height, title.bottom, actions.bottom, start, scrollY, surfaceOK].join(' ');
+        parent.document.body.insertAdjacentHTML('beforeend', '<b>' + result + '</b>');
     """
     frames = []
-    for path in ('/portfolios/', '/transactions/'):
+    for path, widths in (
+        ('/', (390, 1088, 1089, 1440)),
+        ('/portfolios/', (390, 992, 993, 1024, 1440)),
+        ('/transactions/', (390, 992, 993, 1024, 1440)),
+    ):
         html = summary_client.get(path).get_data(as_text=True)
         shell = html.split('<body>', 1)[1].split('</main>', 1)[0]
         doc = (f'<!doctype html><style>{css}</style><body>{shell}</main></div></div>'
                f'<script>{lists}\n{checks}</script></body>')
-        for width in (390, 992, 993, 1024, 1440):
+        for width in widths:
             frames.append(f'<iframe width="{width}" height="600" srcdoc="{escape(doc, quote=True)}"></iframe>')
     page = tmp_path / 'navigation.html'
     page.write_text('<!doctype html><body>' + ''.join(frames), encoding='utf-8')
@@ -293,7 +304,9 @@ def test_page_actions_scroll_away_and_list_headings_stay_below_navigation(summar
         f'--user-data-dir={tmp_path / "profile"}', '--dump-dom', page.as_uri(),
     ], capture_output=True, text=True, encoding='utf-8', timeout=45)
     assert result.returncode == 0, result.stderr
-    assert re.findall(r'<b>(.*?)</b>', result.stdout) == ['passed'] * len(frames)
+    results = re.findall(r'<b>(.*?)</b>', result.stdout)
+    assert len(results) == len(frames)
+    assert [result for result in results if result != 'passed'] == []
 
 
 def test_dark_summary_headers_blend_with_page_in_both_theme_modes():

@@ -772,7 +772,7 @@
   }
 
   /* Table headers share the navigation offset and an opaque reading surface. */
-  :where(.summary-list__sticky, .history-heading) {
+  :where(.ledger__row--head, .summary-list__sticky, .history-heading) {
     position: sticky;
     top: var(--shell-nav-height);
     z-index: var(--z-sticky);
@@ -780,6 +780,8 @@
   }
 
   /* Overview ledger */
+  .overview-ledger.enter { animation-name: op-fade-in; }
+
   .overview-ledger__title {
     margin: 0 0 var(--space-1);
     font-size: var(--text-subheading);
@@ -815,7 +817,6 @@
 
   .ledger__row--head {
     min-height: var(--row-h);
-    background-color: transparent;
     color: var(--muted-foreground);
     font-weight: var(--weight-emphasis);
     letter-spacing: normal;
@@ -877,6 +878,13 @@
   .ledger-link:hover {
     background-color: var(--accent);
     color: var(--accent-foreground);
+  }
+
+  @media (width > 68rem) {
+    /* Leave space for column names that wrap to a second line. */
+    .ledger-link {
+      scroll-margin-block-start: calc(var(--shell-nav-height) + var(--row-h) + var(--space-4));
+    }
   }
 
   @media (max-width: 68rem) {

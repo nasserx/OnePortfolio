@@ -107,7 +107,7 @@ def test_portfolio_ledger_uses_neutral_shared_table_semantics():
     row = _rule(APP, '.ledger__row')
     hover = _rule(COMPONENTS, '.table-row-interactive:is(:hover, :focus-within)')
     number = _rule(APP, '.ledger__num')
-    assert 'background-color: transparent' in header
+    assert 'background-color: transparent' not in header
     assert 'color: var(--muted-foreground)' in header
     assert row.count('border-bottom: 1px solid var(--border)') == 1
     assert 'background-color: var(--muted-half)' in hover

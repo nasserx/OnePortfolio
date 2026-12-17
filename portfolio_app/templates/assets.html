@@ -85,7 +85,7 @@
     {% endif %}
 {% endblock %}
 
-{% block main_class %} {% if active_asset %}asset-detail{% else %}sticky-page-toolbar{% endif %}{% endblock %}
+{% block main_class %}{% if active_asset %} asset-detail{% endif %}{% endblock %}
 
 {% macro entries(item, symbol_dividends) %}
 {% if item.transactions|length > 0 or symbol_dividends %}

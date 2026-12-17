@@ -107,7 +107,7 @@ def test_portfolio_cards_link_to_their_own_metrics_and_funding_history(summary_c
     assert response.status_code == 200
     doc = Document(response.get_data(as_text=True)).root
     main, = doc.by_class('shell__main')
-    assert 'sticky-page-toolbar' in main.attrs['class'].split()
+    assert 'sticky-page-toolbar' not in main.attrs['class'].split()
     deck, = main.by_class('portfolio-deck')
     assert deck.attrs['role'] == 'list'
     cards = deck.by_class('portfolio-card')
@@ -145,7 +145,7 @@ def test_one_header_with_labelled_values_and_unchanged_controls(summary_client, 
     doc = Document(response.get_data(as_text=True)).root
     section, = doc.find(lambda n: n.attrs.get('data-summary-list') == kind)
     main, = doc.by_class('shell__main')
-    assert 'sticky-page-toolbar' in main.attrs['class'].split()
+    assert 'sticky-page-toolbar' not in main.attrs['class'].split()
     toolbar, = main.by_class('page__header')
     assert toolbar.by_class('page__title') and toolbar.by_class('page__actions')
     header, = section.by_class('summary-list__columns')
@@ -196,9 +196,8 @@ def test_shared_geometry_sticky_ownership_and_fixed_menu_escape():
         return re.search(r'(?:^|[{}])\s*' + re.escape(selector) + r'\s*\{([^}]+)', css)[1]
     sticky = rule('.summary-list__sticky')
     assert 'position: sticky' in sticky
-    offset = 'top: calc(var(--page-toolbar-top, 0px) + var(--page-header-height, 0px))'
+    offset = 'top: var(--shell-nav-height)'
     assert offset in sticky and offset in rule('.history-heading')
-    assert '--page-toolbar-top: var(--shell-nav-height)' in rule('.shell')
     assert 'z-index: var(--z-sticky)' in sticky
     assert 'background-color: var(--card)' in sticky
     assert 'border-radius: var(--radius-xl)' in sticky
@@ -236,19 +235,9 @@ def test_shared_geometry_sticky_ownership_and_fixed_menu_escape():
         # These would trap fixed Popper menus or add a nested vertical viewport.
         assert not re.search(r'(?:^|[;\n])\s*(?:transform|filter|backdrop-filter|contain|will-change|height|max-height|z-index)\s*:', declarations)
     assert 'animation-name: op-fade-in' in rule('.disclosure.enter')
-    toolbar = rule('.sticky-page-toolbar .page__header')
-    assert 'position: sticky' in toolbar and 'top: var(--page-toolbar-top)' in toolbar
-    assert '--page-toolbar-top: calc(var(--shell-nav-height) + var(--page-pad-y))' in rule('.sticky-page-toolbar')
+    assert 'position:' not in rule('.page__header')
     assert 'padding: var(--page-pad-y)' in rule('.page')
-    cover = rule('.sticky-page-toolbar .page__header::before')
-    assert 'position: absolute' in cover and 'bottom: 100%' in cover
-    assert 'height: var(--page-pad-y)' in cover
-    assert 'background-color: var(--background)' in cover
-    assert 'pointer-events: none' in cover
-    assert 'background-color: var(--background)' in toolbar
-    assert 'z-index: calc(var(--z-sticky) + 1)' in toolbar
-    assert not re.search(r'font-|padding|margin|overflow|height:', toolbar)
-    assert 'var(--page-toolbar-top, 0px) + var(--page-header-height, 0px) + var(--summary-header-height, 4rem)' in rule(
+    assert 'var(--shell-nav-height) + var(--summary-header-height, 4rem)' in rule(
         '.summary-list__items :is(button, a, [tabindex])'
     )
     main = Path('portfolio_app/static/js/main.js').read_text(encoding='utf-8')
@@ -256,16 +245,15 @@ def test_shared_geometry_sticky_ownership_and_fixed_menu_escape():
     assert '--metric-columns: 2' not in css and '--metric-columns: 3' not in css
 
 
-def test_navigation_and_history_stay_in_order_on_scroll(summary_client, chromium_browser, tmp_path):
+def test_page_actions_scroll_away_and_list_headings_stay_below_navigation(summary_client, chromium_browser, tmp_path):
     static = Path('portfolio_app/static')
     css = '\n'.join((static / 'css' / name).read_text(encoding='utf-8')
                     for name in ('tokens.css', 'base.css', 'components.css', 'app.css'))
-    html = summary_client.get('/portfolios/').get_data(as_text=True)
-    shell = html.split('<body>', 1)[1].split('</main>', 1)[0]
     lists = (static / 'js/summary_lists.js').read_text(encoding='utf-8')
     checks = """
-        document.querySelector('.portfolio-card__toggle').click();
-        const panel = document.querySelector('.portfolio-detail:not([hidden])');
+        const card = document.querySelector('.portfolio-card__toggle');
+        if (card) card.click();
+        const panel = document.querySelector(card ? '.portfolio-detail:not([hidden])' : '[data-summary-list="assets"]');
         panel.style.minHeight = '2500px';
         window.scrollTo({top: 1400, behavior: 'instant'});
         const nav = document.querySelector(innerWidth <= 992 ? '.mobile-header' : '.sidenav');
@@ -277,19 +265,25 @@ def test_navigation_and_history_stay_in_order_on_scroll(summary_client, chromium
         const surfaceOK = blurred(nav) === glass &&
             (innerWidth > 992 || !blurred(document.querySelector('.sidenav')));
         const title = document.querySelector('.page__header').getBoundingClientRect();
-        const history = panel.querySelector('.history-heading').getBoundingClientRect();
+        const actions = document.querySelector('.page__actions').getBoundingClientRect();
+        const heading = panel.querySelector(card ? '.history-heading' : '.summary-list__sticky').getBoundingClientRect();
+        const stacked = !card && matchMedia('(width < 64rem)').matches;
+        const headingOK = stacked ? heading.height === 0 :
+            heading.height > 0 && Math.abs(heading.top - bar.bottom) <= 1 && heading.bottom < innerHeight;
         const start = scrollY;
         nav.querySelector('a, button').focus();
         const ok = surfaceOK && scrollY === start && start > 1000 && bar.top === 0 && bar.height > 0 &&
-            title.top >= bar.bottom && Math.abs(history.top - title.bottom) <= 1 &&
-            history.bottom < innerHeight;
+            title.bottom <= 0 && actions.bottom <= 0 && headingOK;
         parent.document.body.insertAdjacentHTML('beforeend', '<b>' + (ok ? 'passed' : 'overlap') + '</b>');
     """
-    doc = (f'<!doctype html><style>{css}</style><body>{shell}</main></div></div>'
-           f'<script>{lists}\n{checks}</script></body>')
-    widths = [390, 992, 993, 1440]
-    frames = [f'<iframe width="{width}" height="600" srcdoc="{escape(doc, quote=True)}"></iframe>'
-              for width in widths]
+    frames = []
+    for path in ('/portfolios/', '/transactions/'):
+        html = summary_client.get(path).get_data(as_text=True)
+        shell = html.split('<body>', 1)[1].split('</main>', 1)[0]
+        doc = (f'<!doctype html><style>{css}</style><body>{shell}</main></div></div>'
+               f'<script>{lists}\n{checks}</script></body>')
+        for width in (390, 992, 993, 1024, 1440):
+            frames.append(f'<iframe width="{width}" height="600" srcdoc="{escape(doc, quote=True)}"></iframe>')
     page = tmp_path / 'navigation.html'
     page.write_text('<!doctype html><body>' + ''.join(frames), encoding='utf-8')
     result = subprocess.run([
@@ -298,7 +292,7 @@ def test_navigation_and_history_stay_in_order_on_scroll(summary_client, chromium
         f'--user-data-dir={tmp_path / "profile"}', '--dump-dom', page.as_uri(),
     ], capture_output=True, text=True, encoding='utf-8', timeout=45)
     assert result.returncode == 0, result.stderr
-    assert re.findall(r'<b>(.*?)</b>', result.stdout) == ['passed'] * len(widths)
+    assert re.findall(r'<b>(.*?)</b>', result.stdout) == ['passed'] * len(frames)
 
 
 def test_dark_summary_headers_blend_with_page_in_both_theme_modes():

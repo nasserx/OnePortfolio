@@ -45,7 +45,6 @@
     function mountDeck(root, deck) {
         const controls = root.querySelector('.portfolio-paging');
         const [previous, next] = controls.querySelectorAll('button');
-        const toolbar = root.closest('.sticky-page-toolbar')?.querySelector('.page__header');
         const {toggles, ids, save} = disclosureState(root);
         const cards = [...toggles.values()];
         // Older sessions may have several open panels, or none.
@@ -80,7 +79,6 @@
         }
 
         function resize() {
-            root.style.setProperty('--page-header-height', `${toolbar?.offsetHeight || 0}px`);
             controls.hidden = deck.scrollWidth - deck.clientWidth <= 1;
             revealSelection();
             updateControls();
@@ -110,7 +108,6 @@
         if (window.ResizeObserver) {
             const observer = new ResizeObserver(resize);
             observer.observe(deck);
-            if (toolbar) observer.observe(toolbar);
         } else window.addEventListener('resize', resize);
         resize();
     }
@@ -126,7 +123,6 @@
             return;
         }
         if (!header || !body) return;
-        const pageHeader = root.closest('.sticky-page-toolbar')?.querySelector('.page__header');
         root.dataset.summaryMounted = 'true';
 
         function synchronize(source, target) {
@@ -148,9 +144,6 @@
 
         function resize() {
             synchronize(body, header);
-            // The toolbar can wrap when filters, zoom or the viewport change.
-            // Measure its full box instead of assuming a desktop row height.
-            root.style.setProperty('--page-header-height', `${pageHeader?.offsetHeight || 0}px`);
             root.style.setProperty('--summary-header-height', `${header.parentElement.offsetHeight}px`);
             for (const region of [header, body]) {
                 region.tabIndex = region.scrollWidth > region.clientWidth ? 0 : -1;
@@ -165,7 +158,6 @@
             // changing the viewport, including mobile typography and zoom.
             observer.observe(header.firstElementChild);
             observer.observe(body.firstElementChild);
-            if (pageHeader) observer.observe(pageHeader);
         } else {
             window.addEventListener('resize', resize, {passive: true});
             root.closest('.shell')?.addEventListener('transitionend', resize);

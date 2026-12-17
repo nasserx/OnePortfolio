@@ -22,7 +22,6 @@
 
   .shell {
     --shell-nav-height: var(--nav-height);
-    --page-toolbar-top: var(--shell-nav-height);
     display: flex;
     flex-direction: column;
     min-height: 100dvh;
@@ -491,26 +490,6 @@
      document when focus travels between links inside the sticky bar. */
   .page, .page :where([id], [tabindex], a, button, input, select, textarea) {
     scroll-margin-block-start: var(--shell-nav-height);
-  }
-
-  .sticky-page-toolbar { --page-toolbar-top: calc(var(--shell-nav-height) + var(--page-pad-y)); }
-
-  .sticky-page-toolbar .page__header {
-    position: sticky;
-    top: var(--page-toolbar-top);
-    z-index: calc(var(--z-sticky) + 1);
-    background-color: var(--background);
-  }
-
-  /* Cover the original top padding without changing layout or hit targets. */
-  .sticky-page-toolbar .page__header::before {
-    content: "";
-    position: absolute;
-    inset-inline: 0;
-    bottom: 100%;
-    height: var(--page-pad-y);
-    background-color: var(--background);
-    pointer-events: none;
   }
 
   .page__heading {
@@ -994,7 +973,7 @@
      scrolling ancestor even without a constrained height. */
   .summary-list__sticky {
     position: sticky;
-    top: calc(var(--page-toolbar-top, 0px) + var(--page-header-height, 0px));
+    top: var(--shell-nav-height);
     z-index: var(--z-sticky);
     background-color: var(--card);
     border-radius: var(--radius-xl);
@@ -1038,7 +1017,7 @@
   }
 
   .summary-list__items :is(button, a, [tabindex]) {
-    scroll-margin-block-start: calc(var(--page-toolbar-top, 0px) + var(--page-header-height, 0px) + var(--summary-header-height, 4rem) + var(--space-2));
+    scroll-margin-block-start: calc(var(--shell-nav-height) + var(--summary-header-height, 4rem) + var(--space-2));
   }
 
   /* Action menus use viewport-fixed Popper placement to escape each card's
@@ -1188,7 +1167,7 @@
 
   /* The selected portfolio owns the actions and funding ledger. */
   .portfolios-page button {
-    scroll-margin-block-start: calc(var(--page-toolbar-top) + var(--page-header-height, 0px) + var(--space-2));
+    scroll-margin-block-start: calc(var(--shell-nav-height) + var(--space-2));
   }
   .portfolio-deck {
     --deck-gap: clamp(0.75rem, 1vw, 1rem);
@@ -1712,7 +1691,7 @@
     background: var(--background);
     flex-wrap: nowrap;
     position: sticky;
-    top: calc(var(--page-toolbar-top, 0px) + var(--page-header-height, 0px));
+    top: var(--shell-nav-height);
     z-index: 2;
   }
   .history-heading :is(h2, h3) { margin-right: auto; }
@@ -1743,7 +1722,7 @@
   }
   .history-check input { width: 1.125rem; height: 1.125rem; accent-color: var(--primary); cursor: pointer; }
   [data-history-item] {
-    scroll-margin-top: calc(var(--page-toolbar-top, 0px) + var(--page-header-height, 0px) + 8rem);
+    scroll-margin-top: calc(var(--shell-nav-height) + 8rem);
   }
   .history-check input:focus-visible { outline: 2px solid var(--ring); outline-offset: 3px; }
   [data-history] .records-table { font-size: var(--text-data); }

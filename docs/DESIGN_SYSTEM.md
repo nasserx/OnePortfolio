@@ -43,9 +43,10 @@ palette. Keep theme and account controls reachable at every width.
 
 The desktop navigation and mobile header stay at the top during document
 scrolling. Use `--shell-nav-height` for their shared offset. On Portfolios
-and Assets, the page toolbar and list headings stack below the bar. Apply
-scroll margins to page content so keyboard focus inside the navigation
-does not move the document.
+and Assets, the page title, filters and actions scroll away with the content.
+Keep the Funding History toolbar and visible Holdings column headings directly
+below the navigation when their lists reach the top. Apply scroll margins to
+page content so keyboard focus inside the navigation does not move the document.
 Use a translucent, blurred surface only on the top bar. Keep the drawer
 opaque. Fall back to a solid bar when blur is unavailable, transparency is
 reduced, or increased contrast or forced colors are requested.

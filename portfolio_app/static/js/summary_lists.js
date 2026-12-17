@@ -1,5 +1,5 @@
 /* Shared disclosures and synchronized header scrolling.
- * CSS owns vertical sticking; Bootstrap/Popper owns menu positioning/focus.
+ * CSS pins headings; overflowing histories also need a local scroll offset.
  */
 (function () {
     'use strict';
@@ -165,5 +165,49 @@
         resize();
     }
 
+    function mountHistory(history) {
+        const table = history.querySelector('.records-table');
+        if (!table?.tHead) return;
+        const frame = table.parentElement;
+        const heading = history.querySelector('.history-heading');
+        const columns = table.tHead;
+
+        // Only a horizontally overflowing frame owns its own scroll coordinates.
+        // Keep the original thead and checkbox in the table at every width.
+        function followToolbar() {
+            const distance = heading.getBoundingClientRect().bottom - frame.getBoundingClientRect().top;
+            columns.style.top = Math.max(0, distance) + 'px';
+        }
+
+        function resize() {
+            // Stacked cards keep an accessible but visually clipped thead.
+            const stacked = getComputedStyle(columns).position === 'absolute';
+            const overflow = !stacked && table.offsetWidth > frame.clientWidth;
+            const toolbarHeight = heading.getBoundingClientRect().height;
+            const columnHeight = stacked ? 0 : columns.getBoundingClientRect().height;
+            frame.classList.toggle('history-fits', !stacked && !overflow);
+            frame.style.setProperty('--history-toolbar-height', toolbarHeight + 'px');
+            frame.style.setProperty('--history-columns-height', columnHeight + 'px');
+
+            if (overflow) {
+                followToolbar();
+                window.addEventListener('scroll', followToolbar, {passive: true});
+            } else {
+                window.removeEventListener('scroll', followToolbar);
+                columns.style.removeProperty('top');
+            }
+        }
+
+        if (window.ResizeObserver) {
+            const observer = new ResizeObserver(resize);
+            for (const element of [heading, frame, table, columns]) observer.observe(element);
+        } else {
+            window.addEventListener('resize', resize);
+            new MutationObserver(resize).observe(history, {attributes: true, attributeFilter: ['hidden']});
+        }
+        if (!history.hidden) resize();
+    }
+
     document.querySelectorAll('[data-summary-list]').forEach(mount);
+    document.querySelectorAll('[data-history]').forEach(mountHistory);
 }());

@@ -44,9 +44,16 @@ palette. Keep theme and account controls reachable at every width.
 The desktop navigation and mobile header stay at the top during document
 scrolling. Use `--shell-nav-height` for their shared offset. On Portfolios
 and Assets, the page title, filters and actions scroll away with the content.
-Keep the Funding History toolbar and visible Holdings column headings directly
-below the navigation when their lists reach the top. Apply scroll margins to
-page content so keyboard focus inside the navigation does not move the document.
+Pin the Overview portfolio columns and Holdings columns directly below
+the navigation while their rows are in view. Funding History and Entry
+History pin their selection toolbar first, then their columns immediately
+below it. Keep these surfaces opaque and release them at the end of the list.
+Apply scroll margins to page content so focused controls remain visible.
+
+Keep the existing card layouts at narrow widths. Overview stacks at 68rem
+and below, Holdings below 64rem. In stacked histories, keep Select All
+in the toolbar and the column headers visually hidden.
+
 Use a translucent, blurred surface only on the top bar. Keep the drawer
 opaque. Fall back to a solid bar when blur is unavailable, transparency is
 reduced, or increased contrast or forced colors are requested.
@@ -164,6 +171,11 @@ or press Escape to clear the selection. Confirm the total number of entries
 and their portfolio or asset once. Keep the irreversible action warning
 and explain the effect on both portfolios when a transfer is selected.
 Switching portfolios clears the previous selection.
+
+Keep the original table header and Select All control in the same horizontal
+scroll area as the rows. When a table fits, CSS pins the header to the page.
+For wider tables, `summary_lists.js` converts the toolbar position to the horizontal
+scroll area's coordinates. Measure the toolbar and columns again on resize.
 
 Use the history macros in `macros/ui.html` and `history_selection.js`.
 Keep the entity menus separate from actions on financial records.

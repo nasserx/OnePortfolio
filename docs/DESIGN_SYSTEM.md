@@ -110,7 +110,10 @@ Each card shows Book Value. Exactly one
 card stays selected when portfolios exist. Its white marker, actions, totals
 and funding history (newest first) move together. Re-selecting it keeps its
 details visible. The first card is the default if no saved selection applies.
-The funding switch carries the draft to the chosen operation's original form.
+Funding Entry keeps one dialog and one set of fields open. Switching modes
+preserves the draft and changes the endpoint, date field name and active
+mutation token together. Only Withdraw offers Max. Discard stale Max responses
+when the mode, portfolio, date or amount changes.
 Transfers show the source's current cash when creating a transfer. The server
 still checks the full history for the transaction date and both portfolios.
 

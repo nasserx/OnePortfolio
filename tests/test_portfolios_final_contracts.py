@@ -114,15 +114,15 @@ def test_action_menus_and_dialogs_use_clear_title_case_contracts():
 
 def test_portfolio_forms_preserve_layout_and_max_uses_exact_server_amount():
     for form_id in (
-        'depositFundsForm', 'withdrawFundsForm', 'renamePortfolioForm',
+        'fundingForm', 'renamePortfolioForm',
         'deletePortfolioForm', 'editPortfolioEventForm',
         'removeEntriesForm',
     ):
         assert f'id="{form_id}"' in TEMPLATE
-    assert TEMPLATE.count('name="csrf_token"') == 7
+    assert TEMPLATE.count('name="csrf_token"') == 6
     assert 'name="amount_delta"' in TEMPLATE
-    assert 'name="deposit_date"' in TEMPLATE
-    assert 'name="withdraw_date"' in TEMPLATE
+    assert 'name="{{ funding_date }}"' in TEMPLATE
+    assert "date.name = kind + '_date'" in TEMPLATE
     assert 'name="edit_cash_event_amount"' in TEMPLATE
     assert 'name="date"' in TEMPLATE
     assert 'Available To Withdraw' not in TEMPLATE
@@ -130,7 +130,7 @@ def test_portfolio_forms_preserve_layout_and_max_uses_exact_server_amount():
     assert 'id="withdraw_max_btn">Max</button>' in TEMPLATE
     assert "OnePortfolioNumeric.setValue(amountInput, result.amount, {notify: true})" in TEMPLATE
     assert '/portfolios/withdrawal-max/${portfolioId}' in TEMPLATE
-    assert 'dateInput.value !== date' in TEMPLATE
+    assert 'dateInput.value === date' in TEMPLATE
 
 
 def test_disclosure_paint_uses_canonical_roles_without_chart_or_raw_colors():
@@ -157,10 +157,9 @@ def test_responsive_and_accessible_portfolio_structure_remains_present():
     assert 'aria-label="Next portfolios"' in TEMPLATE
     assert 'overflow-wrap: anywhere' in _rule(APP_CSS, '.portfolio-card__name,\n  .portfolio-card__value.num')
     assert 'aria-pressed=' in TEMPLATE
-    assert "funding_header('deposit')" in TEMPLATE and "funding_header('withdraw')" in TEMPLATE
+    assert TEMPLATE.count('aria-label="Funding type"') == 1
     assert 'role="row"' not in TEMPLATE  # Native table semantics own the ledger.
-    assert 'aria-labelledby="depositFundsModalTitle"' in TEMPLATE
-    assert 'aria-labelledby="withdrawFundsModalTitle"' in TEMPLATE
+    assert 'aria-labelledby="fundingModalTitle"' in TEMPLATE
     assert 'aria-labelledby="newPortfolioModalTitle"' in TEMPLATE
 
 

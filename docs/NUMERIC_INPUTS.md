@@ -2,7 +2,7 @@
 
 ## Registered fields
 
-Load `numeric_inputs.js` before `form_feedback.js`. The editor serves 12
+Load `numeric_inputs.js` before `form_feedback.js`. The editor serves 11
 financial fields. Text fields and verification codes have separate handling.
 See the [design system](DESIGN_SYSTEM.md#forms-and-validation) for shared
 form behavior.
@@ -10,7 +10,7 @@ form behavior.
 | Page | Registered inputs |
 |---|---|
 | Assets | `price`, `quantity`, `fees`, `edit_price`, `edit_quantity`, `edit_fees`, `add_div_amount`, `edit_amount` |
-| Portfolios | `add_funds_amount`, `withdraw_funds_amount`, `edit_cash_event_amount`, `transfer_amount` |
+| Portfolios | `funding_amount`, `edit_cash_event_amount`, `transfer_amount` |
 
 Interactive entry uses plain decimals. The server and API accept a broader
 syntax. Server validation remains authoritative for financial amounts.

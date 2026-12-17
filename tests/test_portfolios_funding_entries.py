@@ -90,23 +90,21 @@ def test_portfolios_page_renders_funding_metrics_and_log(app):
     assert '>Withdraw<' in html
     assert '+1,000.00' in html
     assert '-250.00' in html
-    for kind in ('deposit', 'withdraw'):
-        assert f'id="{kind}FundsModalTitle">Funding Entry' in html
-        assert f'data-funding-mode="{kind}" aria-pressed="true"' in html
-        assert f'data-funding-mode="{kind}" aria-pressed="false"' in html
-        assert f'<span id="{kind}_portfolio_name"></span> portfolio.' in html
-        assert f"document.getElementById('{kind}_portfolio_name').textContent" in html
+    assert html.count('id="fundingModalTitle">Funding Entry') == 1
+    assert html.count('id="fundingForm"') == 1
+    assert 'data-funding-mode="deposit" aria-pressed="true"' in html
+    assert 'data-funding-mode="withdraw" aria-pressed="false"' in html
+    assert '<span id="fundingPortfolioName"></span> portfolio.' in html
     assert 'Record Deposit' in html
-    assert 'Record Withdraw' in html
     assert 'Available To Withdraw' not in html
     assert 'withdraw-available-hint' not in html
     assert 'withdraw_available_cash' not in html
     assert 'id="withdraw_max_btn">Max</button>' in html
     assert 'data-withdrawable-cash-input' not in html
-    assert "document.getElementById('withdraw_max_btn').dataset.portfolioId" in html
+    assert "form.dataset.portfolioId = String(id)" in html
     assert "btn.addEventListener('click'" in html
     # Actual Max assignment and stale-response behavior run in cash_account_max.js.
-    assert 'id="withdraw_funds_amount"' in html
+    assert 'id="funding_amount"' in html
 
     components = Path('portfolio_app/static/css/components.css').read_text(encoding='utf-8')
     assert '.withdraw-available-hint' not in components

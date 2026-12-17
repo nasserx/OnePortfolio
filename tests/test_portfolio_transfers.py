@@ -294,7 +294,8 @@ def test_history_counts_labels_api_and_withdrawal_max(pair, app):
     assert 'Transfer Out' in html and 'Transfer In' in html
     choices = Document(html).root.find(lambda n: 'data-history-item' in n.attrs and 'data-transfer' in n.attrs)
     assert len(choices) == 2
-    assert {choice.attrs['data-entry-type'] for choice in choices} == {'Transfer Out', 'Transfer In'}
+    for direction in ('Transfer Out', 'Transfer In'):
+        assert any(direction in choice.attrs['aria-label'] for choice in choices)
     for choice in choices:
         assert choice.attrs['type'] == 'checkbox' and choice.attrs['value'] == f'transfer:{row.id}'
         assert json.loads(choice.attrs['data-transfer'])['id'] == row.id

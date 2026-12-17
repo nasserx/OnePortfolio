@@ -227,11 +227,11 @@
   </div>
 {%- endmacro -%}
 
-{%- macro history_choice(kind, id, type, label, attrs) -%}
+{%- macro history_choice(kind, id, label, attrs) -%}
   <td class="records-cell history-choice">
     <label class="history-check">
       <input type="checkbox" autocomplete="off" data-history-item value="{{ kind }}:{{ id }}"
-             data-entry-type="{{ type }}" aria-label="Select {{ label }}"{{ attrs|xmlattr }}>
+             aria-label="Select {{ label }}"{{ attrs|xmlattr }}>
     </label>
   </td>
 {%- endmacro -%}

@@ -10,16 +10,9 @@
         fields.symbol.value = symbol;
         fields.entries.value = selected.map(item => item.value).join(',');
 
-        const counts = new Map();
-        for (const item of selected) {
-            const type = item.dataset.entryType;
-            counts.set(type, (counts.get(type) || 0) + 1);
-        }
         const scope = symbol ? `${symbol} in ${portfolio}` : portfolio;
         const quantity = selected.length === 1 ? '1 entry' : `${selected.length} entries`;
         modal.querySelector('[data-history-question]').textContent = `Remove ${quantity} from ${scope}?`;
-        modal.querySelector('[data-history-types]').textContent =
-            Array.from(counts, ([type, count]) => `${type} × ${count}`).join(' · ');
         modal.querySelector('[data-history-warning]').textContent =
             selected.some(item => item.dataset.transfer) ? 'Transfers will be reversed in both portfolios.'
             : symbol ? 'Cash and asset totals will be recalculated.' : 'Cash and net contributions will be recalculated.';

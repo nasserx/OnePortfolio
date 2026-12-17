@@ -258,8 +258,8 @@ def portfolios_deposit(portfolio_id):
                 **ctx,
                 form_errors={'portfolios_deposit': form.errors},
                 form_values={'portfolios_deposit': request.form},
-                active_modal='depositFundsModal',
-                modal_data={'portfolio_id': portfolio_id},
+                active_modal='fundingModal',
+                modal_data={**_portfolio_modal_data(portfolio_id), 'kind': 'deposit'},
             ), 400
 
         data = form.get_cleaned_data()
@@ -313,8 +313,8 @@ def portfolios_withdraw(portfolio_id):
                 **ctx,
                 form_errors={'portfolios_withdraw': form.errors},
                 form_values={'portfolios_withdraw': request.form},
-                active_modal='withdrawFundsModal',
-                modal_data=_portfolio_modal_data(portfolio_id),
+                active_modal='fundingModal',
+                modal_data={**_portfolio_modal_data(portfolio_id), 'kind': 'withdraw'},
             ), 400
 
         data = form.get_cleaned_data()

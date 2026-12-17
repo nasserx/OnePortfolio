@@ -4,10 +4,10 @@
 {% set _add_vals = (form_values.get('portfolios_add', {}) if form_values else {}) %}
 {% set _rename_errs = (form_errors.get('portfolio_rename', {}) if form_errors else {}) %}
 {% set _rename_vals = (form_values.get('portfolio_rename', {}) if form_values else {}) %}
-{% set _dep_errs = (form_errors.get('portfolios_deposit', {}) if form_errors else {}) %}
-{% set _dep_vals = (form_values.get('portfolios_deposit', {}) if form_values else {}) %}
-{% set _with_errs = (form_errors.get('portfolios_withdraw', {}) if form_errors else {}) %}
-{% set _with_vals = (form_values.get('portfolios_withdraw', {}) if form_values else {}) %}
+{% set funding_kind = modal_data.kind if active_modal == 'fundingModal' else 'deposit' %}
+{% set funding_date = funding_kind ~ '_date' %}
+{% set funding_errors = form_errors.get('portfolios_' ~ funding_kind, {}) if form_errors else {} %}
+{% set funding_values = form_values.get('portfolios_' ~ funding_kind, {}) if form_values else {} %}
 {% set _ev_errs = (form_errors.get('portfolio_event_edit', {}) if form_errors else {}) %}
 {% set _ev_vals = (form_values.get('portfolio_event_edit', {}) if form_values else {}) %}
 {% from 'macros/ui.html' import money, metric, empty_state, action_menu, history_heading, history_all, history_choice, record_type, record_note_cell %}
@@ -192,116 +192,65 @@
 
 {% include 'partials/transfer_modals.html' %}
 
-{% macro funding_header(kind) %}
-<div class="modal-header">
-    <div>
-        <h5 class="modal-title" id="{{ kind }}FundsModalTitle">Funding Entry<span class="visually-hidden"> - {{ kind|capitalize }}</span></h5>
-        <p class="funding-portfolio"><span id="{{ kind }}_portfolio_name"></span> portfolio.</p>
-    </div>
-    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close">{{ icon('x') }}</button>
-</div>
-<div class="funding-modes" role="group" aria-label="Funding type">
-    {% for mode in ('deposit', 'withdraw') %}
-    <button type="button" class="btn" data-funding-mode="{{ mode }}" aria-pressed="{{ 'true' if mode == kind else 'false' }}">
-        {{ icon(mode) }}{{ mode|capitalize }}
-    </button>
-    {% endfor %}
-</div>
-{% endmacro %}
-
-<!-- ── Deposit Modal ───────────────────────────────────────────────── -->
-<div class="modal fade financial-dialog funding-dialog" id="depositFundsModal" tabindex="-1" aria-labelledby="depositFundsModalTitle">
+<!-- Funding Entry shares the draft, while each operation keeps its own mutation token. -->
+<div class="modal fade financial-dialog funding-dialog" id="fundingModal" tabindex="-1" aria-labelledby="fundingModalTitle">
     <div class="modal-dialog modal-dialog-scrollable">
         <div class="modal-content">
-            <form method="POST" id="depositFundsForm" autocomplete="off" novalidate>
+            <form method="POST" id="fundingForm" autocomplete="off" novalidate>
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                <input type="hidden" name="mutation_token" value="{{ mutation_token() }}">
                 <input type="hidden" name="user_timezone" value="">
-                {{ funding_header('deposit') }}
-                <div class="modal-body">
-                    {{ form_errors_summary(_dep_errs, ['amount_delta', 'deposit_date', 'notes']) }}
-                    <div class="field-group">
-                        <label for="add_funds_amount" class="form-label">Amount</label>
-                        <input type="text" inputmode="decimal" data-numeric="decimal"
-                               class="form-control {% if _dep_errs.get('amount_delta') %}is-invalid{% endif %}"
-                               id="add_funds_amount" name="amount_delta"
-                               placeholder="0.00"
-                               value="{{ _dep_vals.get('amount_delta', '') }}" {{ field_attrs('add_funds_amount', _dep_errs.get('amount_delta')) }} required>
-                        {{ field_error('add_funds_amount', _dep_errs.get('amount_delta')) }}
+                <div class="modal-header">
+                    <div>
+                        <h5 class="modal-title" id="fundingModalTitle">Funding Entry<span class="visually-hidden" id="fundingType"> - {{ funding_kind|capitalize }}</span></h5>
+                        <p class="funding-portfolio"><span id="fundingPortfolioName"></span> portfolio.</p>
                     </div>
-                    <div class="field-group date-field">
-                        <label for="deposit_date" class="form-label">Date</label>
-                        <input type="text"
-                               class="form-control {% if _dep_errs.get('deposit_date') %}is-invalid{% endif %}"
-                               id="deposit_date" name="deposit_date" placeholder="YYYY-MM-DD"
-                               data-datepicker="flatpickr"
-                               value="{{ _dep_vals.get('deposit_date', '') }}" {{ field_attrs('deposit_date', _dep_errs.get('deposit_date')) }} required>
-                        {{ field_error('deposit_date', _dep_errs.get('deposit_date')) }}
-                        {{ icon('calendar') }}
-                    </div>
-                    <div class="field-group">
-                        <label for="add_funds_notes" class="form-label">Notes (Optional)</label>
-                        <textarea class="form-control js-notes-input" id="add_funds_notes" name="notes"
-                          rows="1" maxlength="300" {{ field_attrs('add_funds_notes', _dep_errs.get('notes')) }}>{{ _dep_vals.get('notes', '') }}</textarea>
-                        <small class="notes-counter">0 / 300</small>
-                        {{ field_error('add_funds_notes', _dep_errs.get('notes')) }}
-                    </div>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close">{{ icon('x') }}</button>
                 </div>
-                <div class="modal-footer">
-                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
-                    <button type="submit" class="btn btn-primary">Record Deposit</button>
+                <div class="funding-modes" role="group" aria-label="Funding type">
+                    {% for mode in ('deposit', 'withdraw') %}
+                    <input type="hidden" name="mutation_token" value="{{ mutation_token() }}" data-funding-token="{{ mode }}" {% if mode != funding_kind %}disabled{% endif %}>
+                    <button type="button" class="btn" data-funding-mode="{{ mode }}" aria-pressed="{{ 'true' if mode == funding_kind else 'false' }}">
+                        {{ icon(mode) }}{{ mode|capitalize }}
+                    </button>
+                    {% endfor %}
                 </div>
-            </form>
-        </div>
-    </div>
-</div>
-
-<!-- ── Withdraw Modal ─────────────────────────────────────────────── -->
-<div class="modal fade financial-dialog funding-dialog" id="withdrawFundsModal" tabindex="-1" aria-labelledby="withdrawFundsModalTitle">
-    <div class="modal-dialog modal-dialog-scrollable">
-        <div class="modal-content">
-            <form method="POST" id="withdrawFundsForm" autocomplete="off" novalidate>
-                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-                <input type="hidden" name="mutation_token" value="{{ mutation_token() }}">
-                <input type="hidden" name="user_timezone" value="">
-                {{ funding_header('withdraw') }}
                 <div class="modal-body">
-                    {{ form_errors_summary(_with_errs, ['amount_delta', 'withdraw_date', 'notes']) }}
+                    {{ form_errors_summary(funding_errors, ['amount_delta', funding_date, 'notes']) }}
                     <div class="field-group">
-                        <label for="withdraw_funds_amount" class="form-label">Amount</label>
+                        <label for="funding_amount" class="form-label">Amount</label>
                         <div class="position-relative">
                             <input type="text" inputmode="decimal" data-numeric="decimal"
-                                   class="form-control {% if _with_errs.get('amount_delta') %}is-invalid{% endif %} pe-5"
-                                   id="withdraw_funds_amount" name="amount_delta"
+                                   class="form-control {% if funding_errors.get('amount_delta') %}is-invalid{% endif %} {% if funding_kind == 'withdraw' %}pe-5{% endif %}"
+                                   id="funding_amount" name="amount_delta"
                                    placeholder="0.00"
-                                   value="{{ _with_vals.get('amount_delta', '') }}" {{ field_attrs('withdraw_funds_amount', _with_errs.get('amount_delta')) }} required>
-                            <span class="sell-max-inline">
+                                   value="{{ funding_values.get('amount_delta', '') }}" {{ field_attrs('funding_amount', funding_errors.get('amount_delta')) }} required>
+                            <span class="sell-max-inline{% if funding_kind != 'withdraw' %} d-none{% endif %}">
                                 <button type="button" class="btn btn-link btn-sm sell-max-btn" id="withdraw_max_btn">Max</button>
                             </span>
                         </div>
-                        {{ field_error('withdraw_funds_amount', _with_errs.get('amount_delta')) }}
+                        {{ field_error('funding_amount', funding_errors.get('amount_delta')) }}
                     </div>
                     <div class="field-group date-field">
-                        <label for="withdraw_date" class="form-label">Date</label>
+                        <label for="funding_date" class="form-label">Date</label>
                         <input type="text"
-                               class="form-control {% if _with_errs.get('withdraw_date') %}is-invalid{% endif %}"
-                               id="withdraw_date" name="withdraw_date" placeholder="YYYY-MM-DD"
+                               class="form-control {% if funding_errors.get(funding_date) %}is-invalid{% endif %}"
+                               id="funding_date" name="{{ funding_date }}" placeholder="YYYY-MM-DD"
                                data-datepicker="flatpickr"
-                               value="{{ _with_vals.get('withdraw_date', '') }}" {{ field_attrs('withdraw_date', _with_errs.get('withdraw_date')) }} required>
-                        {{ field_error('withdraw_date', _with_errs.get('withdraw_date')) }}
+                               value="{{ funding_values.get(funding_date, '') }}" {{ field_attrs('funding_date', funding_errors.get(funding_date)) }} required>
+                        {{ field_error('funding_date', funding_errors.get(funding_date)) }}
                         {{ icon('calendar') }}
                     </div>
                     <div class="field-group">
-                        <label for="withdraw_funds_notes" class="form-label">Notes (Optional)</label>
-                        <textarea class="form-control js-notes-input" id="withdraw_funds_notes" name="notes"
-                          rows="1" maxlength="300" {{ field_attrs('withdraw_funds_notes', _with_errs.get('notes')) }}>{{ _with_vals.get('notes', '') }}</textarea>
+                        <label for="funding_notes" class="form-label">Notes (Optional)</label>
+                        <textarea class="form-control js-notes-input" id="funding_notes" name="notes"
+                          rows="1" maxlength="300" {{ field_attrs('funding_notes', funding_errors.get('notes')) }}>{{ funding_values.get('notes', '') }}</textarea>
                         <small class="notes-counter">0 / 300</small>
-                        {{ field_error('withdraw_funds_notes', _with_errs.get('notes')) }}
+                        {{ field_error('funding_notes', funding_errors.get('notes')) }}
                     </div>
                 </div>
                 <div class="modal-footer">
                     <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
-                    <button type="submit" class="btn btn-primary">Record Withdraw</button>
+                    <button type="submit" class="btn btn-primary">Record {{ funding_kind|capitalize }}</button>
                 </div>
             </form>
         </div>
@@ -489,76 +438,84 @@ function renamePortfolio(id, name, opts) {
     window.OnePortfolioDialogs.show(document.getElementById('renamePortfolioModal'));
 }
 
-// Keep each operation's original form, validation, and mutation token. Switch
-// only after Bootstrap has released the other dialog and its focus trap.
-function showFundingDialog(kind, id, name, opts) {
-    const modal = document.getElementById(kind + 'FundsModal');
-    const picker = modal.querySelector('[data-funding-mode][aria-pressed="false"]');
-    const opener = opts.opener || document.activeElement;
-    const date = modal.querySelector('[data-datepicker]');
-    if (date._flatpickr && Utils.isValidDateYMD(date.value)) date._flatpickr.setDate(date.value, false);
-    picker.disabled = true;
-    modal.addEventListener('shown.bs.modal', () => { picker.disabled = false; }, {once: true});
-    picker.onclick = () => {
-        if (modal.querySelector('[type="submit"]').disabled) return;
-        picker.disabled = true;
-        const draft = {
-            amount: modal.querySelector('[name="amount_delta"]').value,
-            date: date.value,
-            notes: modal.querySelector('[name="notes"]').value,
-            opener
-        };
-        modal.addEventListener('hidden.bs.modal', () => {
-            const open = kind === 'deposit' ? withdrawFunds : depositFunds;
-            open(id, name, draft);
-        }, {once: true});
-        bootstrap.Modal.getInstance(modal).hide();
+// One Bootstrap session owns the backdrop, focus and draft throughout a switch.
+const showFundingDialog = (() => {
+    const form = document.getElementById('fundingForm');
+    const modes = form.querySelectorAll('[data-funding-mode]');
+    const amount = document.getElementById('funding_amount');
+    const date = document.getElementById('funding_date');
+    const notes = document.getElementById('funding_notes');
+    const max = document.getElementById('withdraw_max_btn');
+    const feedback = window.OnePortfolioForms.register(form);
+
+    function setMode(kind) {
+        const withdraw = kind === 'withdraw';
+        const label = withdraw ? 'Withdraw' : 'Deposit';
+        form.action = '/portfolios/' + kind + '/' + form.dataset.portfolioId;
+        date.name = kind + '_date';
+        for (const token of form.querySelectorAll('[data-funding-token]')) {
+            token.disabled = token.dataset.fundingToken !== kind;
+        }
+        for (const button of modes) {
+            button.setAttribute('aria-pressed', String(button.dataset.fundingMode === kind));
+        }
+        document.getElementById('fundingType').textContent = ' - ' + label;
+        form.querySelector('[type="submit"]').textContent = 'Record ' + label;
+        amount.classList.toggle('pe-5', withdraw);
+        max.parentElement.classList.toggle('d-none', !withdraw);
+        max.disabled = !withdraw;
+    }
+
+    for (const button of modes) {
+        button.addEventListener('click', () => {
+            if (feedback.pending || button.getAttribute('aria-pressed') === 'true') return;
+            // Discard the previous operation's errors and invalidate pending Max requests.
+            feedback.reset();
+            setMode(button.dataset.fundingMode);
+        });
+    }
+
+    return function(kind, id, name, restore = false) {
+        if (feedback.pending) return;
+        window.OnePortfolioForms.prepare('fundingModal');
+        form.dataset.portfolioId = String(id);
+        document.getElementById('fundingPortfolioName').textContent = name;
+        setMode(kind);
+        if (!restore) {
+            window.OnePortfolioNumeric.restoreValue(amount, '');
+            notes.value = '';
+            date.value = todayStr();
+        }
+        if (date._flatpickr && Utils.isValidDateYMD(date.value)) date._flatpickr.setDate(date.value, false);
+        window.OnePortfolioDialogs.show(document.getElementById('fundingModal'));
     };
-    window.OnePortfolioDialogs.show(modal, opener);
-}
-
-function depositFunds(id, name, opts) {
-    window.OnePortfolioForms.prepare('depositFundsModal');
-    opts = opts || {};
-    document.getElementById('depositFundsForm').action = `/portfolios/deposit/${id}`;
-    document.getElementById('deposit_portfolio_name').textContent = name || '';
-    window.OnePortfolioNumeric.restoreValue(document.getElementById('add_funds_amount'), (opts.amount != null ? String(opts.amount) : ''));
-    document.getElementById('deposit_date').value = (opts.date != null ? String(opts.date) : todayStr());
-    document.getElementById('add_funds_notes').value = (opts.notes || '');
-    showFundingDialog('deposit', id, name, opts);
-}
-
-function withdrawFunds(id, name, opts) {
-    window.OnePortfolioForms.prepare('withdrawFundsModal');
-    opts = opts || {};
-    document.getElementById('withdrawFundsForm').action = `/portfolios/withdraw/${id}`;
-    document.getElementById('withdraw_portfolio_name').textContent = name || '';
-    document.getElementById('withdraw_max_btn').dataset.portfolioId = String(id);
-    window.OnePortfolioNumeric.restoreValue(document.getElementById('withdraw_funds_amount'), (opts.amount != null ? String(opts.amount) : ''));
-    document.getElementById('withdraw_date').value = (opts.date != null ? String(opts.date) : todayStr());
-    document.getElementById('withdraw_funds_notes').value = (opts.notes || '');
-    showFundingDialog('withdraw', id, name, opts);
-}
+})();
 
 (function setupWithdrawMax() {
     const btn = document.getElementById('withdraw_max_btn');
-    const amountInput = document.getElementById('withdraw_funds_amount');
+    const amountInput = document.getElementById('funding_amount');
     if (!btn || !amountInput) return;
 
     btn.addEventListener('click', async function() {
-        const feedback = window.OnePortfolioForms.register(amountInput.form);
+        const form = amountInput.form;
+        const feedback = window.OnePortfolioForms.register(form);
+        const dateInput = document.getElementById('funding_date');
+        if (feedback.pending || dateInput.name !== 'withdraw_date') return;
         const session = feedback.session;
-        feedback.clearGeneral('action');
-        const dateInput = document.getElementById('withdraw_date');
+        const revision = window.OnePortfolioNumeric.state(amountInput).revision;
         const date = dateInput.value;
-        const portfolioId = btn.dataset.portfolioId;
+        const portfolioId = form.dataset.portfolioId;
+        const isCurrent = () => feedback.session === session && !feedback.pending &&
+            dateInput.name === 'withdraw_date' && dateInput.value === date &&
+            form.dataset.portfolioId === portfolioId &&
+            window.OnePortfolioNumeric.state(amountInput).revision === revision;
+        feedback.clearGeneral('action');
         btn.disabled = true;
         try {
             const params = new URLSearchParams({date, user_timezone: Intl.DateTimeFormat().resolvedOptions().timeZone});
             const response = await fetch(`/portfolios/withdrawal-max/${portfolioId}?${params}`, {cache: 'no-store'});
             const result = await response.json();
-            // A response for another date/portfolio must never populate this form.
-            if (feedback.session !== session || dateInput.value !== date || btn.dataset.portfolioId !== portfolioId) return;
+            if (!isCurrent()) return;
             if (!response.ok || !result.success) {
                 feedback.showGeneral(Object.values(result.errors || {}).join(' ') || 'Unable to calculate Max.', true, 'action');
                 return;
@@ -567,11 +524,11 @@ function withdrawFunds(id, name, opts) {
                 throw new Error('Invalid Max response');
             }
         } catch (error) {
-            if (feedback.session === session && dateInput.value === date && btn.dataset.portfolioId === portfolioId) {
+            if (isCurrent()) {
                 feedback.showGeneral('Unable to calculate Max. Please try again.', true, 'action');
             }
         } finally {
-            btn.disabled = false;
+            if (feedback.session === session) btn.disabled = false;
         }
     });
 })();
@@ -616,19 +573,8 @@ document.addEventListener('history:edit', event => {
 
     document.addEventListener('DOMContentLoaded', function() {
         try {
-            if (which === 'depositFundsModal' && payload && payload.portfolio_id) {
-                depositFunds(payload.portfolio_id, payload.name || '', {
-                    amount: {{ (_dep_vals.get('amount_delta', '') if form_values and form_values.get('portfolios_deposit') else '') | tojson }},
-                    date:   {{ (_dep_vals.get('deposit_date', '') if form_values and form_values.get('portfolios_deposit') else '') | tojson }},
-                    notes:  {{ (_dep_vals.get('notes', '') if form_values and form_values.get('portfolios_deposit') else '') | tojson }},
-                });
-            }
-            if (which === 'withdrawFundsModal' && payload && payload.portfolio_id) {
-                withdrawFunds(payload.portfolio_id, payload.name || '', {
-                    amount: {{ (_with_vals.get('amount_delta', '') if form_values and form_values.get('portfolios_withdraw') else '') | tojson }},
-                    date:   {{ (_with_vals.get('withdraw_date', '') if form_values and form_values.get('portfolios_withdraw') else '') | tojson }},
-                    notes:  {{ (_with_vals.get('notes', '') if form_values and form_values.get('portfolios_withdraw') else '') | tojson }},
-                });
+            if (which === 'fundingModal' && payload.portfolio_id) {
+                showFundingDialog(payload.kind, payload.portfolio_id, payload.name || '', true);
             }
             if (which === 'newPortfolioModal') {
                 window.OnePortfolioDialogs.show(document.getElementById('newPortfolioModal'));
@@ -673,7 +619,7 @@ document.addEventListener('history:edit', event => {
             ev.preventDefault();
             const id = parseInt(depBtn.getAttribute('data-portfolio-id') || '0', 10);
             const name = depBtn.getAttribute('data-name') || '';
-            if (id) depositFunds(id, name);
+            if (id) showFundingDialog('deposit', id, name);
             return;
         }
 
@@ -683,7 +629,7 @@ document.addEventListener('history:edit', event => {
             ev.preventDefault();
             const id = parseInt(withBtn.getAttribute('data-portfolio-id') || '0', 10);
             const name = withBtn.getAttribute('data-name') || '';
-            if (id) withdrawFunds(id, name);
+            if (id) showFundingDialog('withdraw', id, name);
             return;
         }
 

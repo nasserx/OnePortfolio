@@ -159,4 +159,4 @@ def test_rendered_dialog_close_icons_keep_accessible_names_and_vendor_ownership(
             assert 'aria-hidden="true"' in button
             assert '#op-icon-x' in button
         count += len(buttons)
-    assert count == 15
+    assert count == 14

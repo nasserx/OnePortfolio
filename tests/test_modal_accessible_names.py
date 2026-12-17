@@ -32,7 +32,7 @@ ASSETS_MODALS = {
     'editDividendModal',
 }
 PORTFOLIO_MODALS = {
-    'depositFundsModal', 'withdrawFundsModal', 'newPortfolioModal',
+    'fundingModal', 'newPortfolioModal',
     'renamePortfolioModal', 'deletePortfolioModal', 'editPortfolioEventModal',
     'removeEntriesModal',
 }

@@ -9,17 +9,17 @@ let checks = 0;
 
 async function run() {
     const handlers = {};
-    const button = {dataset: {portfolioId: '7'}, addEventListener: (name, fn) => handlers[name] = fn};
+    const button = {addEventListener: (name, fn) => handlers[name] = fn};
     const feedback = {session: 0, clearGeneral() { this.error = ''; }, showGeneral(message) { this.error = message; }};
-    const input = {value: '',
+    const input = {value: '', form: {dataset: {portfolioId: '7'}}, revision: 0,
         dispatchEvent() {}, addEventListener() {}};
-    const date = {value: '2024-01-02'};
+    const date = {name: 'withdraw_date', value: '2024-01-02'};
     let respond;
     let requested;
     const context = vm.createContext({
-        document: {getElementById: id => ({withdraw_max_btn: button, withdraw_funds_amount: input, withdraw_date: date})[id]},
+        document: {getElementById: id => ({withdraw_max_btn: button, funding_amount: input, funding_date: date})[id]},
         window: {OnePortfolioForms: {register() { return feedback; }},
-            OnePortfolioNumeric: {setValue(field, value, options) {
+            OnePortfolioNumeric: {state: field => field, setValue(field, value, options) {
                 assert.equal(options.notify, true); field.value = value; return true;
             }}},
         URLSearchParams, Intl, Event: class {},
@@ -34,16 +34,25 @@ async function run() {
     assert.equal(input.value, '1234567890.12'); checks++;
     assert.equal(button.disabled, false); checks++;
 
-    for (const mutate of [() => { date.value = '2024-01-03'; }, () => { button.dataset.portfolioId = '8'; }, () => { feedback.session++; }]) {
+    for (const mutate of [() => { date.value = '2024-01-03'; }, () => { input.form.dataset.portfolioId = '8'; },
+        () => { input.revision++; }, () => { feedback.session++; }]) {
         pending = handlers.click();
         mutate();
         respond({ok: true, json: async () => ({success: true, amount: '999'})});
         await pending;
         assert.equal(input.value, '1234567890.12'); checks++;
     }
+    // A rapid Withdraw -> Deposit -> Withdraw can start a second Max request.
     pending = handlers.click();
-    respond({ok: true, json: async () => ({success: true, amount: '0.00'})});
+    const stale = respond;
+    feedback.session++;
+    const current = handlers.click();
+    stale({ok: false, json: async () => ({errors: {withdraw_date: 'Stale error'}})});
     await pending;
+    assert.equal(button.disabled, true); checks++;
+    assert.equal(feedback.error, ''); checks++;
+    respond({ok: true, json: async () => ({success: true, amount: '0.00'})});
+    await current;
     assert.equal(input.value, '0.00'); checks++;
     pending = handlers.click();
     respond({ok: false, json: async () => ({success: false, errors: {withdraw_date: 'Invalid date'}})});

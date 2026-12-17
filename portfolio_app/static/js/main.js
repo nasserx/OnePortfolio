@@ -494,16 +494,9 @@ class FormValidatorsInitializer {
     }
 
     initializeAllValidators() {
-        // Deposit funds modal
-        this.initValidator('#depositFundsForm', [
-            { ...ValidationRules.fundsAmount, selector: '#add_funds_amount' },
-            { ...ValidationRules.date, selector: '#deposit_date', name: 'deposit_date' }
-        ]);
-
-        // Withdraw funds modal
-        this.initValidator('#withdrawFundsForm', [
-            { ...ValidationRules.fundsAmount, selector: '#withdraw_funds_amount' },
-            { ...ValidationRules.date, selector: '#withdraw_date', name: 'withdraw_date' }
+        this.initValidator('#fundingForm', [
+            { ...ValidationRules.fundsAmount, selector: '#funding_amount' },
+            { ...ValidationRules.date, selector: '#funding_date' }
         ]);
 
         // New portfolio form — only requires a non-empty name
@@ -628,8 +621,7 @@ class ModalAjaxHandler {
             { modalId: 'editDividendModal',         formSelector: '#editDividendForm' },
             { modalId: 'newPortfolioModal',         formSelector: 'form[action$="/portfolios/add"]' },
             { modalId: 'renamePortfolioModal',      formSelector: '#renamePortfolioForm' },
-            { modalId: 'depositFundsModal',         formSelector: '#depositFundsForm' },
-            { modalId: 'withdrawFundsModal',        formSelector: '#withdrawFundsForm' },
+            { modalId: 'fundingModal',              formSelector: '#fundingForm' },
             { modalId: 'transferModal',             formSelector: '#transferForm' },
             { modalId: 'editPortfolioEventModal',   formSelector: '#editPortfolioEventForm' },
             { modalId: 'addSymbolModal',            formSelector: 'form[action$="/symbols/add"]' },

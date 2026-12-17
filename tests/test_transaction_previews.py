@@ -240,7 +240,7 @@ def test_preview_rate_limit_is_per_authenticated_user(tmp_path):
         limiter.reset()
 
 
-def test_all_twelve_financial_inputs_are_explicit(app, ledger):
+def test_all_financial_inputs_are_explicit(app, ledger):
     from html.parser import HTMLParser
     class Inputs(HTMLParser):
         def __init__(self, text):
@@ -252,7 +252,7 @@ def test_all_twelve_financial_inputs_are_explicit(app, ledger):
     client = client_for(app, ledger.uid)
     expected = {
         '/transactions/': {'price', 'quantity', 'fees', 'edit_price', 'edit_quantity', 'edit_fees', 'add_div_amount', 'edit_amount'},
-        '/portfolios/': {'add_funds_amount', 'withdraw_funds_amount', 'edit_cash_event_amount', 'transfer_amount'},
+        '/portfolios/': {'funding_amount', 'edit_cash_event_amount', 'transfer_amount'},
     }
     for route, ids in expected.items():
         response = client.get(route)

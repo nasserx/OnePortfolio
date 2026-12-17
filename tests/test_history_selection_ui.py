@@ -36,6 +36,12 @@ def test_shared_history_selection_in_browser(app, pair, chromium_browser, tmp_pa
         try {
             check(items.length === 2 && all.length === 1 && toolbar.offsetHeight, 'initial controls');
             check(toolbar.querySelectorAll('button').length === 2 && edit.offsetWidth && remove.offsetWidth, 'visible actions');
+            const touch = matchMedia('(max-width: 62rem), (any-pointer: coarse)').matches;
+            for (const button of [edit, remove]) {
+                check(button.offsetHeight === (touch ? 44 : 36), 'action height');
+                check(button.querySelector('svg').getBoundingClientRect().width === 14, 'action icon');
+                check(getComputedStyle(button).fontSize === (innerWidth === 320 ? '13px' : '14px'), 'action text');
+            }
             check(edit.disabled && remove.disabled && !status.textContent, 'initial state');
             const start = geometry();
             let edited;

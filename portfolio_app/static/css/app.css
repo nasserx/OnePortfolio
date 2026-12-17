@@ -771,6 +771,14 @@
     .alloc-panel .segmented__option { flex: auto; align-self: stretch; }
   }
 
+  /* Table headers share the navigation offset and an opaque reading surface. */
+  :where(.summary-list__sticky, .history-heading) {
+    position: sticky;
+    top: var(--shell-nav-height);
+    z-index: var(--z-sticky);
+    background-color: var(--background);
+  }
+
   /* Overview ledger */
   .overview-ledger__title {
     margin: 0 0 var(--space-1);
@@ -972,9 +980,6 @@
      OUTSIDE the horizontal body scroller, whose overflow establishes a
      scrolling ancestor even without a constrained height. */
   .summary-list__sticky {
-    position: sticky;
-    top: var(--shell-nav-height);
-    z-index: var(--z-sticky);
     background-color: var(--card);
     border-radius: var(--radius-xl);
   }
@@ -1688,11 +1693,8 @@
     justify-content: space-between;
     min-height: var(--row-h);
     padding-block: var(--space-1);
-    background: var(--background);
     flex-wrap: nowrap;
-    position: sticky;
-    top: var(--shell-nav-height);
-    z-index: 2;
+    z-index: calc(var(--z-sticky) + 1);
   }
   .history-heading :is(h2, h3) { margin-right: auto; }
   .history-heading h3, .transactions-page .history-heading h2 { font-size: var(--text-section); }

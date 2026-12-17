@@ -194,11 +194,12 @@ def test_shared_geometry_sticky_ownership_and_fixed_menu_escape():
     css = re.sub(r'/\*.*?\*/', '', css, flags=re.S)
     def rule(selector):
         return re.search(r'(?:^|[{}])\s*' + re.escape(selector) + r'\s*\{([^}]+)', css)[1]
+    shared = rule(':where(.summary-list__sticky, .history-heading)')
+    assert 'position: sticky' in shared
+    assert 'top: var(--shell-nav-height)' in shared
+    assert 'z-index: var(--z-sticky)' in shared
+    assert 'background-color: var(--background)' in shared
     sticky = rule('.summary-list__sticky')
-    assert 'position: sticky' in sticky
-    offset = 'top: var(--shell-nav-height)'
-    assert offset in sticky and offset in rule('.history-heading')
-    assert 'z-index: var(--z-sticky)' in sticky
     assert 'background-color: var(--card)' in sticky
     assert 'border-radius: var(--radius-xl)' in sticky
     assert 'border-radius: inherit' in rule('.summary-list__header-scroll')

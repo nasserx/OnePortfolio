@@ -41,6 +41,24 @@ At 62rem and below, use the drawer with its own close button. Keep that cutoff
 consistent in CSS and `shell.js`. The search button and Ctrl+K open the command
 palette. Keep theme and account controls reachable at every width.
 
+### Responsive sizing
+
+Use the shared sizes in `tokens.css` at normal browser zoom. The numbered
+screens guide composition. The [current screenshots](images/) show
+the more compact spacing used by the application.
+
+| Element | Sizing rule |
+| --- | --- |
+| Navigation | Use `--nav-height` for the desktop bar, public header and anchor offsets. Keep the smaller screen drawer independent. |
+| Text and figures | Use `--text-display`, `--text-subheading` and `--text-section` for headings. Use `--text-data` for rows and `--num-hero` or `--num-banner` for primary figures. Allow long labels and values to wrap. |
+| Controls | Standard and small controls use `--control-h` and `--control-h-sm` (40 and 36 px at the default root size). Both become 44 px at 62rem and below or when a coarse pointer is available. Use `--control-h-lg` for sign-in and public calls to action. |
+| Financial forms | Use `.financial-dialog` with Bootstrap's `.modal-dialog-scrollable`. The default width is 36.25rem, with 33rem for funding and dividend entry. Leave a 1rem inset on either side of narrow screens. Keep validation messages in the scrollable body. |
+| Histories | Both tables share `--cell-pad-y`, `--cell-pad-x` and the same selection toolbar. Funding records stack at 42rem and below. Asset entries stack below 64rem. |
+
+Keep browser zoom and text enlargement available. Check that the six code
+cells stay aligned with the single editable input, and that short screens
+allow keyboard access to the final field and submit action.
+
 ### Financial display
 
 Use [macros/ui.html](../portfolio_app/templates/macros/ui.html) for server-rendered

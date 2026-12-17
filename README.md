@@ -36,8 +36,12 @@ unrealized gains.
 
 The interface supports light and dark themes. Use the search button or
 **Ctrl+K** to open the command palette. Desktop navigation can collapse to
-icons. Smaller screens use a drawer. Monetary values display without currency
-symbols. The screenshots use synthetic records.
+icons. Smaller screens use a drawer and stack financial records with their
+column labels. On short screens, scroll inside a financial form to reach the
+remaining fields while its actions stay visible.
+
+Monetary values display without currency symbols. The screenshots show one
+synthetic account at a browser viewport of 1440 × 960.
 
 | Portfolio funding | Holdings | Entry History |
 | --- | --- | --- |

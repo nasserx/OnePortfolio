@@ -35,7 +35,7 @@ def test_typography_preserves_brand_and_removes_lightweight_overrides():
     assert 'font-size: var(--brand-font-size)' in brand
     assert 'letter-spacing: -0.027em' in brand
     tokens = source('static/css/tokens.css')
-    assert '--brand-font-size: clamp(1.25rem, 2.1vw, 2rem);' in tokens
+    assert '--brand-font-size: clamp(1.25rem, 1rem + 0.625vw, 1.625rem);' in tokens
     assert '--weight-semibold: 650;' in tokens
     for file in ('tokens.css', 'app.css', 'base.css', 'components.css', 'landing.css', 'flatpickr-nova.css'):
         assert '--weight-light' not in source('static/css/' + file)
@@ -93,8 +93,9 @@ def test_compact_scale_preserves_mobile_readability_and_control_geometry():
         'text-2xs': '0.6875rem', 'text-xs': '0.8125rem', 'text-sm': '0.9375rem',
         'text-md': '1rem', 'text-lg': '1.125rem', 'text-xl': '1.25rem',
         'text-2xl': '1.5rem', 'num-sm': '0.875rem', 'num-lg': '1.125rem',
-        'control-h': '2.875rem', 'control-h-sm': '2.25rem', 'row-h': '3.25rem',
-        'num-hero': 'clamp(2.5rem, 5.6vw, 5.75rem)',
+        'control-h': '2.5rem', 'control-h-sm': '2.25rem', 'row-h': '2.75rem',
+        'num-hero': 'clamp(2.25rem, 1.625rem + 3.2vw, 4.875rem)',
+        'nav-height': '3.75rem', 'nav-icon': '1.375rem',
     }.items():
         assert f'--{name}: {value};' in root
     mobile = tokens.split('@media (max-width: 47.999rem)', 1)[1]

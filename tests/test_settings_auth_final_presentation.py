@@ -194,7 +194,10 @@ def test_auth_shell_shares_brand_and_responsive_landscape():
     assert (APP_CSS.parent.parent / 'art/auth-mountains.webp').is_file()
     assert 'place-self: center' in card
     assert 'background-color: var(--background)' in auth
-    assert 'width: min(79%, 36rem)' in card
+    assert 'width: min(100%, clamp(24rem, 30vw, 29rem))' in card
+    assert '--auth-control: var(--control-h-lg)' in auth
+    assert 'min-height: var(--auth-control)' in _rule(css, '.btn-auth')
+    assert 'min-height: var(--auth-control)' in _rule(css, '.auth-form .form-control-auth')
     assert not re.search(r'#[0-9a-f]{3,8}\b|(?:oklch|rgba?)\(', auth + card, re.I)
 
 

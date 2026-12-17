@@ -319,8 +319,8 @@
 </div>
 
 <!-- Add Asset Modal -->
-<div class="modal fade" id="addSymbolModal" tabindex="-1" aria-labelledby="addSymbolModalTitle">
-    <div class="modal-dialog">
+<div class="modal fade financial-dialog" id="addSymbolModal" tabindex="-1" aria-labelledby="addSymbolModalTitle">
+    <div class="modal-dialog modal-dialog-scrollable">
         <div class="modal-content">
             <form method="POST" action="{{ url_for('transactions.symbol_add') }}" autocomplete="off" novalidate>
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
@@ -333,7 +333,7 @@
                     {{ form_errors_summary(_symbol_errs, ['symbol_portfolio_id', 'symbol_ticker']) }}
                     <div class="row g-2">
                         <div class="col-6">
-                            <div class="mb-3">
+                            <div class="field-group">
                                 <label for="symbol_portfolio_id" class="form-label">Portfolio</label>
                                 <select class="form-select {% if _symbol_errs.get('symbol_portfolio_id') %}is-invalid{% endif %}" id="symbol_portfolio_id" name="symbol_portfolio_id" {{ field_attrs('symbol_portfolio_id', _symbol_errs.get('symbol_portfolio_id')) }} required>
                                     <option value="">Select Portfolio…</option>
@@ -347,7 +347,7 @@
                             </div>
                         </div>
                         <div class="col-6">
-                            <div class="mb-3">
+                            <div class="field-group">
                                 <label for="symbol_ticker" class="form-label">Asset Symbol</label>
                                 <input type="text" class="form-control {% if _symbol_errs.get('symbol_ticker') %}is-invalid{% endif %}" id="symbol_ticker" name="symbol_ticker" value="{{ _symbol_vals.get('symbol_ticker', '') }}" maxlength="20"
                                     placeholder="e.g., AAPL" data-uppercase-input {{ field_attrs('symbol_ticker', _symbol_errs.get('symbol_ticker')) }} required>
@@ -369,7 +369,7 @@
 </div>
 
 <!-- Add Asset Entry Modal -->
-<div class="modal fade asset-dialog trade-dialog" id="addTransactionModal" aria-describedby="trade-context" tabindex="-1" aria-labelledby="add_tx_modal_title">
+<div class="modal fade financial-dialog asset-dialog trade-dialog" id="addTransactionModal" aria-describedby="trade-context" tabindex="-1" aria-labelledby="add_tx_modal_title">
     <div class="modal-dialog modal-dialog-scrollable">
         <div class="modal-content">
             <form method="POST" action="{{ url_for('transactions.transaction_add') }}" autocomplete="off" novalidate>
@@ -387,7 +387,7 @@
                     {{ form_errors_summary(_tx_add_errs, ['portfolio_id', 'symbol', 'price', 'quantity', 'fees', 'date', 'notes', 'transaction_type']) }}
                     <div class="row g-2">
                         <div class="col-6">
-                            <div class="mb-3" id="add_tx_portfolio_group">
+                            <div class="field-group" id="add_tx_portfolio_group">
                                 <label for="portfolio_id" class="form-label">Portfolio</label>
                                 <select class="form-select {% if _tx_add_errs.get('portfolio_id') %}is-invalid{% endif %}" id="portfolio_id" name="portfolio_id" {{ field_attrs('portfolio_id', _tx_add_errs.get('portfolio_id')) }} required>
                                     <option value="">Select Portfolio…</option>
@@ -400,7 +400,7 @@
                         </div>
 
                         <div class="col-6">
-                            <div class="mb-3" id="add_tx_symbol_group">
+                            <div class="field-group" id="add_tx_symbol_group">
                                 <label for="symbol" class="form-label">Asset Symbol</label>
                                     <input type="text" class="form-control {% if _tx_add_errs.get('symbol') %}is-invalid{% endif %}" id="symbol" name="symbol" maxlength="20"
                                        placeholder="e.g., AAPL" data-uppercase-input {{ field_attrs('symbol', _tx_add_errs.get('symbol')) }} required value="{{ _tx_add_vals.get('symbol', '') }}">
@@ -409,7 +409,7 @@
                         </div>
                     </div>
 
-                    <div class="mb-3" id="add_tx_type_group">
+                    <div class="field-group" id="add_tx_type_group">
                         <label for="transaction_type" class="form-label visually-hidden">Entry Type</label>
                         <div class="tx-type-tabs">
                             <button type="button" class="tx-type-tab tx-tab-buy" id="add_tx_type_buy_btn" data-feedback-for="transaction_type">
@@ -432,7 +432,7 @@
 
                     <!-- Buy/Sell fields -->
                     <div id="add_buysell_fields">
-                        <div class="mb-3">
+                        <div class="field-group">
                             <label for="quantity" class="form-label">Quantity</label>
                             <div class="position-relative">
                                 <input type="text" inputmode="decimal" data-numeric="decimal" class="form-control {% if _tx_add_errs.get('quantity') %}is-invalid{% endif %} pe-5" id="quantity" name="quantity"
@@ -443,26 +443,26 @@
                             </div>
                             {{ field_error('quantity', _tx_add_errs.get('quantity')) }}
                         </div>
-                        <div class="mb-3">
+                        <div class="field-group">
                             <label for="price" class="form-label">Price (Per Unit)</label>
                             <input type="text" inputmode="decimal" data-numeric="decimal" class="form-control {% if _tx_add_errs.get('price') %}is-invalid{% endif %}" id="price" name="price"
                                 placeholder="0.0000" {{ field_attrs('price', _tx_add_errs.get('price')) }} required value="{{ _tx_add_vals.get('price', '') }}">
                             {{ field_error('price', _tx_add_errs.get('price')) }}
                         </div>
-                        <div class="mb-3">
+                        <div class="field-group">
                             <label for="fees" class="form-label">Fee (Optional)</label>
                             <input type="text" inputmode="decimal" data-numeric="decimal" autocomplete="off" class="form-control {% if _tx_add_errs.get('fees') %}is-invalid{% endif %}" id="fees" name="fees"
                                 placeholder="0.00" {{ field_attrs('fees', _tx_add_errs.get('fees')) }} value="{{ _tx_add_vals.get('fees', '') }}">
                             {{ field_error('fees', _tx_add_errs.get('fees')) }}
                         </div>
-                        <div class="mb-3">
+                        <div class="field-group">
                             <label for="add_tx_date" class="form-label">Date</label>
                             <input type="text" class="form-control {% if _tx_add_errs.get('date') %}is-invalid{% endif %}" id="add_tx_date" name="date" placeholder="YYYY-MM-DD" data-datepicker="flatpickr" {{ field_attrs('add_tx_date', _tx_add_errs.get('date')) }} required value="{{ _tx_add_vals.get('date', '') }}">
                             {{ field_error('add_tx_date', _tx_add_errs.get('date')) }}
                         </div>
                     </div>
 
-                    <div class="mb-3 trade-notes">
+                    <div class="field-group trade-notes">
                         <label for="notes" class="form-label">Notes (Optional)</label>
                         <textarea class="form-control js-notes-input" id="notes" name="notes" rows="2" maxlength="300" {{ field_attrs('notes', _tx_add_errs.get('notes')) }}>{{ _tx_add_vals.get('notes', '') }}</textarea>
                         <small class="notes-counter">0 / 300</small>
@@ -481,7 +481,7 @@
 </div>
 
 <!-- Edit Asset Entry Modal -->
-<div class="modal fade" id="editTransactionModal" tabindex="-1" aria-labelledby="editTransactionModalTitle">
+<div class="modal fade financial-dialog" id="editTransactionModal" tabindex="-1" aria-labelledby="editTransactionModalTitle">
     <div class="modal-dialog modal-dialog-scrollable">
         <div class="modal-content">
             <form method="POST" id="editTransactionForm" autocomplete="off" novalidate>
@@ -497,7 +497,7 @@
                     
                     <div class="row g-2">
                         <div class="col-6">
-                            <div class="mb-3">
+                            <div class="field-group">
                                 <label for="edit_portfolio_id_display" class="form-label">Portfolio</label>
                                 <select class="form-select" id="edit_portfolio_id_display" disabled>
                                     <option value="">Select Portfolio…</option>
@@ -509,7 +509,7 @@
                         </div>
 
                         <div class="col-6">
-                            <div class="mb-3">
+                            <div class="field-group">
                                 <label for="edit_symbol" class="form-label">Asset Symbol</label>
                                 <input type="text" class="form-control" id="edit_symbol" name="edit_symbol" maxlength="20" readonly
                                        placeholder="e.g., AAPL">
@@ -517,7 +517,7 @@
                         </div>
                     </div>
 
-                    <div class="mb-3">
+                    <div class="field-group">
                         <label for="edit_transaction_type_display" class="form-label">Entry Type</label>
                         <select class="form-select" id="edit_transaction_type_display" disabled>
                             <option value="">Select Type…</option>
@@ -528,7 +528,7 @@
 
                     <div class="row g-2">
                         <div class="col-6">
-                            <div class="mb-3">
+                            <div class="field-group">
                                 <label for="edit_price" class="form-label">Price (Per Unit)</label>
                                 <input type="text" inputmode="decimal" data-numeric="decimal" class="form-control {% if _tx_edit_errs.get('edit_price') %}is-invalid{% endif %}" id="edit_price" name="edit_price"
                                     placeholder="0.0000" {{ field_attrs('edit_price', _tx_edit_errs.get('edit_price')) }} required value="{{ _tx_edit_vals.get('edit_price', '') }}">
@@ -536,7 +536,7 @@
                             </div>
                         </div>
                         <div class="col-6">
-                            <div class="mb-3">
+                            <div class="field-group">
                                 <label for="edit_quantity" class="form-label">Quantity</label>
                                 <input type="text" inputmode="decimal" data-numeric="decimal" class="form-control {% if _tx_edit_errs.get('edit_quantity') %}is-invalid{% endif %}" id="edit_quantity" name="edit_quantity"
                                     placeholder="0.0000" {{ field_attrs('edit_quantity', _tx_edit_errs.get('edit_quantity')) }} required value="{{ _tx_edit_vals.get('edit_quantity', '') }}">
@@ -547,7 +547,7 @@
 
                     <div class="row g-2">
                         <div class="col-6">
-                            <div class="mb-3">
+                            <div class="field-group">
                                 <label for="edit_fees" class="form-label">Fee (Optional)</label>
                                 <input type="text" inputmode="decimal" data-numeric="decimal" autocomplete="off" class="form-control {% if _tx_edit_errs.get('edit_fees') %}is-invalid{% endif %}" id="edit_fees" name="edit_fees"
                                     placeholder="0.00" {{ field_attrs('edit_fees', _tx_edit_errs.get('edit_fees')) }} value="{{ _tx_edit_vals.get('edit_fees', '') }}">
@@ -556,7 +556,7 @@
                             </div>
                         </div>
                         <div class="col-6">
-                            <div class="mb-3">
+                            <div class="field-group">
                                 <label for="edit_date" class="form-label">Date</label>
                                 <input type="text" class="form-control {% if _tx_edit_errs.get('edit_date') %}is-invalid{% endif %}" id="edit_date" name="edit_date" placeholder="YYYY-MM-DD" data-datepicker="flatpickr" {{ field_attrs('edit_date', _tx_edit_errs.get('edit_date')) }} required value="{{ _tx_edit_vals.get('edit_date', '') }}">
                                 {{ field_error('edit_date', _tx_edit_errs.get('edit_date')) }}
@@ -564,7 +564,7 @@
                         </div>
                     </div>
 
-                    <div class="mb-3">
+                    <div class="field-group">
                         <label for="edit_notes" class="form-label">Notes (Optional)</label>
                         <textarea class="form-control js-notes-input {% if _tx_edit_errs.get('edit_notes') %}is-invalid{% endif %}"
                                   id="edit_notes" name="edit_notes" rows="2" maxlength="300" {{ field_attrs('edit_notes', _tx_edit_errs.get('edit_notes')) }}>{{ _tx_edit_vals.get('edit_notes', '') }}</textarea>
@@ -581,9 +581,9 @@
 </div>
 
 <!-- Remove Asset Modal -->
-<div class="modal fade" id="deleteSymbolModal" tabindex="-1"
+<div class="modal fade financial-dialog" id="deleteSymbolModal" tabindex="-1"
      aria-labelledby="deleteSymbolModalTitle" aria-describedby="deleteSymbolDescription">
-    <div class="modal-dialog">
+    <div class="modal-dialog modal-dialog-scrollable">
         <div class="modal-content">
             <form method="POST" id="deleteSymbolForm" action="{{ url_for('transactions.symbol_delete') }}" novalidate>
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
@@ -617,8 +617,8 @@
 </div>
 
 <!-- Add Dividends Modal (standalone — opened from the asset menu or history) -->
-<div class="modal fade asset-dialog dividend-dialog" id="addDividendModal" aria-describedby="dividend-context" tabindex="-1" aria-labelledby="addDividendModalTitle">
-    <div class="modal-dialog">
+<div class="modal fade financial-dialog asset-dialog dividend-dialog" id="addDividendModal" aria-describedby="dividend-context" tabindex="-1" aria-labelledby="addDividendModalTitle">
+    <div class="modal-dialog modal-dialog-scrollable">
         <div class="modal-content">
             <form method="POST" action="{{ url_for('transactions.dividend_add') }}" autocomplete="off" novalidate>
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
@@ -638,7 +638,7 @@
                     
                     <div class="row g-2">
                         <div class="col-6">
-                            <div class="mb-3">
+                            <div class="field-group">
                                 <label for="add_div_amount" class="form-label">Amount</label>
                                 <input type="text" inputmode="decimal" data-numeric="decimal" autocomplete="off"
                                        class="form-control {% if _div_add_errs.get('amount') %}is-invalid{% endif %}"
@@ -647,7 +647,7 @@
                             </div>
                         </div>
                         <div class="col-6">
-                            <div class="mb-3">
+                            <div class="field-group">
                                 <label for="add_div_date" class="form-label">Date</label>
                                 <input type="text"
                                        class="form-control {% if _div_add_errs.get('date') %}is-invalid{% endif %}"
@@ -657,7 +657,7 @@
                             </div>
                         </div>
                     </div>
-                    <div class="mb-3">
+                    <div class="field-group">
                         <label for="add_div_notes" class="form-label">Notes (Optional)</label>
                         <textarea class="form-control js-notes-input {% if _div_add_errs.get('notes') %}is-invalid{% endif %}"
                                   id="add_div_notes" name="notes" rows="2" maxlength="300" {{ field_attrs('add_div_notes', _div_add_errs.get('notes')) }}>{{ _div_add_vals.get('notes', '') }}</textarea>
@@ -675,7 +675,7 @@
 </div>
 
 <!-- Edit Dividends Modal -->
-<div class="modal fade" id="editDividendModal" tabindex="-1" aria-labelledby="editDividendModalTitle">
+<div class="modal fade financial-dialog" id="editDividendModal" tabindex="-1" aria-labelledby="editDividendModalTitle">
     <div class="modal-dialog modal-dialog-scrollable">
         <div class="modal-content">
             <form method="POST" id="editDividendForm" autocomplete="off" novalidate>
@@ -691,7 +691,7 @@
                     
                     <div class="row g-2">
                         <div class="col-6">
-                            <div class="mb-3">
+                            <div class="field-group">
                                 <label for="edit_amount" class="form-label">Amount</label>
                                 <input type="text" inputmode="decimal" data-numeric="decimal" autocomplete="off"
                                        class="form-control {% if _div_edit_errs.get('edit_amount') %}is-invalid{% endif %}"
@@ -700,7 +700,7 @@
                             </div>
                         </div>
                         <div class="col-6">
-                            <div class="mb-3">
+                            <div class="field-group">
                                 <label for="edit_dividend_date" class="form-label">Date</label>
                                 <input type="text"
                                        class="form-control {% if _div_edit_errs.get('edit_date') %}is-invalid{% endif %}"
@@ -710,7 +710,7 @@
                             </div>
                         </div>
                     </div>
-                    <div class="mb-3">
+                    <div class="field-group">
                         <label for="edit_dividend_notes" class="form-label">Notes (Optional)</label>
                         <textarea class="form-control js-notes-input {% if _div_edit_errs.get('edit_notes') %}is-invalid{% endif %}"
                                   id="edit_dividend_notes" name="edit_notes" rows="2" maxlength="300" {{ field_attrs('edit_dividend_notes', _div_edit_errs.get('edit_notes')) }}>{{ _div_edit_vals.get('edit_notes', '') }}</textarea>

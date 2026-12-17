@@ -80,7 +80,11 @@ def test_the_lockup_still_fits_the_rows_that_hold_it():
     }
     for name, (selector, prop) in rows.items():
         css = (_CSS / name).read_text(encoding='utf-8')
-        row = _rem_to_px(_rule(css, selector)[prop])
+        height = _rule(css, selector)[prop]
+        if height == 'var(--nav-height)':
+            tokens = (_CSS / 'tokens.css').read_text(encoding='utf-8')
+            height = _rule(tokens, ':root')['--nav-height']
+        row = _rem_to_px(height)
         assert mark <= row, (
             f'the brand mark is {mark:.0f}px inside `{selector}`, which '
             f'reserves {row:.0f}px ({name}). The row would grow to fit it.'

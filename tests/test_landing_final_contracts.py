@@ -143,6 +143,13 @@ def test_landing_remains_synthetic_and_has_no_private_data_path():
     assert 'landing_preview.metrics.capital_return|fmt_display_percent' in TEMPLATE
 
 
+def test_fixed_navigation_and_anchor_offsets_share_the_header_height():
+    assert 'height: var(--nav-height)' in _rule(CSS, '.lp-nav__inner')
+    assert 'margin-top: var(--nav-height)' in _rule(CSS, '.lp-hero')
+    assert 'scroll-padding-top: var(--nav-height)' in _rule(CSS, ':root')
+    assert 'min-height: var(--control-h-lg)' in _rule(CSS, '.lp-cta .btn-primary')
+
+
 def test_responsive_contracts_prevent_fixed_width_overflow():
     shell = _rule(CSS, '.lp-shell')
     grid = _rule(CSS, '.lp-hero__grid')

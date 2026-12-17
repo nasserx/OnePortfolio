@@ -1331,9 +1331,9 @@
 
   .modal-footer > * { margin: 0; }
   .modal-footer .btn {
-    min-height: 3rem;
-    padding-inline: var(--space-6);
-    font-size: var(--text-lg);
+    min-height: var(--control-h);
+    padding-inline: var(--space-5);
+    font-size: var(--text-md);
   }
 
   @media (max-width: 23rem) {
@@ -1724,12 +1724,12 @@
     display: inline-grid;
     place-items: center;
     flex: none;
-    width: 2.75rem;
-    height: 2.75rem;
+    width: 2.25rem;
+    height: 2.25rem;
     border-radius: 50%;
     background-color: color-mix(in oklab, var(--lime) 55%, white);
     color: var(--pine);
-    font-size: var(--text-lg);
+    font-size: var(--text-md);
     font-weight: var(--weight-emphasis);
   }
 

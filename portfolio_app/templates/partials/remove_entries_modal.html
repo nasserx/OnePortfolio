@@ -1,6 +1,6 @@
-<div class="modal fade" id="removeEntriesModal" tabindex="-1"
+<div class="modal fade financial-dialog" id="removeEntriesModal" tabindex="-1"
      aria-labelledby="removeEntriesModalTitle" aria-describedby="removeEntriesDescription">
-    <div class="modal-dialog">
+    <div class="modal-dialog modal-dialog-scrollable">
         <div class="modal-content">
             <form method="POST" id="removeEntriesForm" action="{{ url_for('portfolios.remove_history') }}" novalidate>
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">

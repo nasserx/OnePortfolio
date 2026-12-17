@@ -115,6 +115,15 @@ def test_portfolio_ledger_uses_neutral_shared_table_semantics():
     assert 'text-align: right' in number
 
 
+def test_overview_shares_responsive_metric_and_control_sizes():
+    assert '--num-hero:' not in APP
+    assert 'font-size: var(--num-hero)' in _rule(APP, '.hero-figure__value')
+    assert '--hero-copy: var(--text-data)' in _rule(APP, '.hero-figure')
+    assert '--ledger-text: var(--text-data)' in _rule(APP, '.ledger')
+    assert 'min-height: var(--control-h)' in _rule(APP, '.overview-filter .filter-dropdown-btn')
+    assert 'min-height: var(--control-h-sm)' in _rule(APP, '.alloc-panel .segmented__option')
+
+
 def test_overview_responsive_and_accessibility_hooks_remain_intact():
     assert 'aspect-ratio: 1' in _rule(APP, '.alloc-canvas')
     assert '@media (max-width: 68rem)' in APP

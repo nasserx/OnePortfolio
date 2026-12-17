@@ -140,7 +140,8 @@ Funding History and Entry History use the same heading, native checkboxes,
 selected-row treatment and confirmation dialog. The header checkbox shows
 partial selection and moves beside the title when the table stacks. Select a
 row or press Space on its checkbox. Edit and Remove stay in place above the
-rows, including when the history is empty. Both buttons start disabled with
+rows, including when the history is empty. Use the shared small buttons with
+14 px icons and preserve 44 px touch targets. Both buttons start disabled with
 neutral styling. One selection enables both, while multiple selections enable
 only Remove. The count appears only while rows are selected. Uncheck rows
 or press Escape to clear the selection. Keep counts in the removal confirmation.

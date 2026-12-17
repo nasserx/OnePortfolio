@@ -118,7 +118,8 @@ def test_portfolio_caption_and_history_actions_are_not_clipped():
 
     panel = _rule(APP_CSS, '[data-history] .records-table')
     assert 'font-size: var(--text-data)' in panel
-    assert 'min-height: var(--control-h)' in _rule(APP_CSS, '.history-actions .btn')
+    assert 'padding-inline: var(--space-3)' in _rule(APP_CSS, '.history-actions .btn')
+    assert 'min-height: var(--control-h-sm)' in _rule(COMPONENTS_CSS, '.btn-sm')
     assert 'padding: var(--cell-pad-y) var(--cell-pad-x)' in _rule(APP_CSS, '[data-history] .records-table .records-cell')
     assert 'display: none' in _rule(APP_CSS, '.history-heading > .history-check')
 

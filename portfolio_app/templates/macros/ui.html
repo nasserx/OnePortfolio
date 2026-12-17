@@ -221,8 +221,8 @@
     {% if has_entries %}{{ history_all() }}{% endif %}
     <div class="history-actions" role="group" aria-label="Selected entries">
       <span role="status" aria-atomic="true"></span>
-      <button type="button" class="btn btn-outline-secondary" data-history-edit disabled>{{ icon('edit') }}Edit</button>
-      <button type="button" class="btn btn-danger" data-history-remove disabled>{{ icon('trash') }}Remove</button>
+      <button type="button" class="btn btn-sm btn-outline-secondary" data-history-edit disabled>{{ icon('edit') }}Edit</button>
+      <button type="button" class="btn btn-sm btn-danger" data-history-remove disabled>{{ icon('trash') }}Remove</button>
     </div>
   </div>
 {%- endmacro -%}

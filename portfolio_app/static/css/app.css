@@ -1690,7 +1690,7 @@
     align-items: center;
     gap: var(--space-2);
   }
-  .history-actions .btn { min-height: var(--control-h); }
+  .history-actions .btn { padding-inline: var(--space-3); font-size: 0.875rem; }
   .history-actions .btn:disabled {
     --btn-bg: var(--muted);
     --btn-fg: var(--muted-foreground);

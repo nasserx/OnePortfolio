@@ -121,7 +121,11 @@ def test_overview_shares_responsive_metric_and_control_sizes():
     assert '--hero-copy: var(--text-data)' in _rule(APP, '.hero-figure')
     assert '--ledger-text: var(--text-data)' in _rule(APP, '.ledger')
     assert 'min-height: var(--control-h)' in _rule(APP, '.overview-filter .filter-dropdown-btn')
-    assert 'min-height: var(--control-h-sm)' in _rule(APP, '.alloc-panel .segmented__option')
+    assert 'padding-block: 0' in _rule(APP, '.alloc-panel .segmented')
+    option = _rule(APP, '.alloc-panel .segmented__option')
+    assert 'min-height: var(--control-h-sm)' in option
+    assert 'font-size: 0.8125rem' in option
+    assert 'white-space: normal' in option
 
 
 def test_overview_responsive_and_accessibility_hooks_remain_intact():

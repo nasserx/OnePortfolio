@@ -33,8 +33,6 @@
 </button>
 {% endblock %}
 
-{% block main_class %} sticky-page-toolbar{% endblock %}
-
 {% block content %}
 <div class="portfolios-page stack">
 
@@ -147,10 +145,10 @@
                             <tr>
                                 {% set entry_label = event.event_type ~ ' entry on ' ~ event.date_short %}
                                 {% if event.transfer %}
-                                {{ history_choice('transfer', event.id, event.event_type, entry_label ~ ' with ' ~ event.counterparty,
+                                {{ history_choice('transfer', event.id, entry_label ~ ' with ' ~ event.counterparty,
                                     {'data-transfer': event.transfer|tojson|forceescape}) }}
                                 {% else %}
-                                {{ history_choice('event', event.id, event.event_type, entry_label,
+                                {{ history_choice('event', event.id, entry_label,
                                     {'data-event': {
                                         'id': event.id, 'type': event.event_type, 'amount': event.amount_delta|abs|decimal_text,
                                         'notes': event.notes or '', 'date': event.date_short
@@ -276,7 +274,7 @@
                         <input type="text"
                                class="form-control {% if _add_errs.get('name') %}is-invalid{% endif %}"
                                id="portfolio_name" name="name"
-                               placeholder="e.g., Stocks, Crypto, Technology"
+                               placeholder="e.g., Long-Term Investing"
                                maxlength="20"
                                value="{{ _add_vals.get('name', '') }}"
                                autofocus {{ field_attrs('portfolio_name', _add_errs.get('name')) }} required>

@@ -85,7 +85,7 @@
     {% endif %}
 {% endblock %}
 
-{% block main_class %} {% if active_asset %}asset-detail{% else %}sticky-page-toolbar{% endif %}{% endblock %}
+{% block main_class %}{% if active_asset %} asset-detail{% endif %}{% endblock %}
 
 {% macro entries(item, symbol_dividends) %}
 {% if item.transactions|length > 0 or symbol_dividends %}
@@ -113,7 +113,7 @@
             {% if entry.transaction_type is defined %}
             {% set transaction = entry %}
             <tr>
-                {{ history_choice('transaction', transaction.id, transaction.transaction_type, transaction.transaction_type ~ ' entry for ' ~ item.symbol ~ ' on ' ~ transaction.date_short,
+                {{ history_choice('transaction', transaction.id, transaction.transaction_type ~ ' entry for ' ~ item.symbol ~ ' on ' ~ transaction.date_short,
                     {'data-tx': {
                         'id': transaction.id,
                         'portfolioId': transaction.portfolio_id,
@@ -151,7 +151,7 @@
             {% else %}
             {% set div = entry %}
             <tr>
-                {{ history_choice('dividend', div.id, 'Dividends', 'dividend income entry for ' ~ item.symbol ~ ' on ' ~ div.date_short,
+                {{ history_choice('dividend', div.id, 'dividend income entry for ' ~ item.symbol ~ ' on ' ~ div.date_short,
                     {'data-div': {
                         'id': div.id, 'portfolioId': div.portfolio_id, 'amount': div.amount|decimal_text,
                         'dateShort': div.date_short, 'notes': div.notes or ''

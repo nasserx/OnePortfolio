@@ -55,6 +55,18 @@ def test_shared_history_selection_in_browser(app, pair, chromium_browser, tmp_pa
             check(items.every(el => el.checked) && !all[0].indeterminate, 'all');
             check(edit.disabled && edit.offsetWidth && !remove.disabled, 'multiple');
             check(status.textContent === '2 selected' && start === geometry(), 'multiple layout');
+            let dialog;
+            window.OnePortfolioForms = {prepare() {}};
+            window.OnePortfolioDialogs = {show(modal) { dialog = modal; }};
+            remove.click();
+            const description = dialog.querySelector('#removeEntriesDescription');
+            check(description.querySelector('[data-history-question]').textContent.startsWith('Remove 2 entries from '), 'total');
+            check(!description.querySelector('[data-history-types]') && !description.textContent.includes('×'), 'no breakdown');
+            check(description.textContent.includes('This cannot be undone.'), 'irreversible');
+            const warning = items.some(item => item.dataset.transfer) ? 'Transfers will be reversed in both portfolios.'
+                : 'Cash and asset totals will be recalculated.';
+            check(description.textContent.includes(warning), 'financial warning');
+            check(dialog.querySelector('[name=entries]').value === items.map(item => item.value).join(','), 'payload');
             edited = null;
             edit.click();
             check(!edited, 'no bulk edit');
@@ -79,10 +91,11 @@ def test_shared_history_selection_in_browser(app, pair, chromium_browser, tmp_pa
                         ('transactions-page', f'/transactions/?asset={pair.a}:BTC')]:
         html = client.get(url).get_data(as_text=True)
         panel = re.search(r'<div class="history-heading".*?</table>\s*</div>', html, re.S).group()
+        modal = re.search(r'<div [^>]*id="removeEntriesModal".*?</form>', html, re.S).group() + '</div></div></div>'
         section = 'asset-history' if layout == 'transactions-page' else 'portfolio-detail'
         for width, theme in [(320, 'dark'), (1400, 'light')]:
             doc = (f'<!doctype html><html data-theme="{theme}"><style>{css}</style>'
-                   f'<body class="{layout}"><section data-history class="{section}">{panel}</section>'
+                   f'<body class="{layout}"><section data-history class="{section}">{panel}</section>{modal}'
                    f'<script>{script}\n{checks}</script></body></html>')
             frames.append(f'<iframe width="{width}" srcdoc="{escape(doc, quote=True)}"></iframe>')
     page = tmp_path / 'history.html'

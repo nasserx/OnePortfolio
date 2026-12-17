@@ -26,19 +26,16 @@ class Region {
         this.listeners.filter(({type}) => type === 'scroll').forEach(({fn}) => fn({target}));
     }
 }
-function fixture(withObserver = true, withToolbar = true) {
+function fixture(withObserver = true) {
     const header = new Region();
     const body = new Region();
     const shellListeners = {};
-    const pageHeader = withToolbar ? {offsetHeight: 56} : null;
     const root = {
         dataset: {summaryList: 'assets'},
         style: {setProperty(name, value) { this[name] = value; }},
         addEventListener(type, handler) { this[type] = handler; },
         querySelector: selector => selector === '[data-summary-header]' ? header : body,
-        closest: selector => selector === '.sticky-page-toolbar'
-            ? {querySelector: () => pageHeader}
-            : {addEventListener: (type, fn) => { shellListeners[type] = fn; }},
+        closest: () => ({addEventListener: (type, fn) => { shellListeners[type] = fn; }}),
     };
     header.parentElement = {offsetHeight: 64};
     const observers = [];
@@ -55,19 +52,16 @@ function fixture(withObserver = true, withToolbar = true) {
         document: {querySelectorAll: () => [root]},
     });
     vm.runInContext(source, context);
-    return {header, body, pageHeader, root, observers, windowListeners, shellListeners, context};
+    return {header, body, root, observers, windowListeners, shellListeners, context};
 }
 
 {
     const list = fixture();
     eq(list.root.click, undefined); // Row navigation belongs to native links.
-    eq(list.root.style['--page-header-height'], '56px');
-    eq(list.observers[0].targets.includes(list.pageHeader), true);
     for (const height of [104, 152, 56]) {
-        list.pageHeader.offsetHeight = height;
+        list.header.parentElement.offsetHeight = height;
         list.observers[0].fn();
-        eq(list.root.style['--page-header-height'], `${height}px`);
-        eq(list.root.style['--summary-header-height'], '64px');
+        eq(list.root.style['--summary-header-height'], `${height}px`);
     }
 }
 
@@ -206,7 +200,7 @@ eq(portfolioDeck([]).panels[1].hidden, false);
 const f = fixture();
 eq(f.header.tabIndex, 0);
 eq(f.body.tabIndex, 0);
-eq(f.observers[0].targets.length, 5);
+eq(f.observers[0].targets.length, 4);
 eq(f.root.style['--summary-header-height'], '64px');
 eq(f.header.listeners[0].options.passive, true);
 eq(f.body.listeners[0].options.passive, true);
@@ -263,21 +257,16 @@ eq(f.observers.length, 1);
 const fallback = fixture(false);
 fallback.body.scroll(500);
 fallback.header.clientWidth = fallback.body.clientWidth = 900;
-fallback.pageHeader.offsetHeight = 104;
+fallback.header.parentElement.offsetHeight = 104;
 fallback.windowListeners.resize();
-eq(fallback.root.style['--page-header-height'], '104px');
+eq(fallback.root.style['--summary-header-height'], '104px');
 eq(fallback.header.scrollLeft, 200);
 fallback.header.clientWidth = fallback.body.clientWidth = 1100;
-fallback.pageHeader.offsetHeight = 56;
+fallback.header.parentElement.offsetHeight = 56;
 fallback.shellListeners.transitionend();
-eq(fallback.root.style['--page-header-height'], '56px');
+eq(fallback.root.style['--summary-header-height'], '56px');
 eq(fallback.body.tabIndex, -1);
 eq(fallback.header.scrollLeft, 0);
-
-// Lists without the scoped toolbar retain their original zero top offset.
-const noToolbar = fixture(true, false);
-eq(noToolbar.root.style['--page-header-height'], '0px');
-eq(noToolbar.observers[0].targets.length, 4);
 
 // Empty page and incomplete roots are harmless; neither installs listeners.
 vm.runInNewContext(source, {window: {}, document: {querySelectorAll: () => []}});

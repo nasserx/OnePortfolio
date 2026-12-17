@@ -21,6 +21,7 @@
      ====================================================================== */
 
   .shell {
+    --shell-nav-height: var(--nav-height);
     display: flex;
     flex-direction: column;
     min-height: 100dvh;
@@ -52,6 +53,21 @@
   }
 
   .mobile-header { display: none; }
+
+  /* Only the visible top bar uses glass. Keep the drawer opaque. */
+  @supports (backdrop-filter: blur(1px)) and (background: color-mix(in oklch, white, transparent)) {
+    .shell {
+      --nav-surface: color-mix(in oklch, var(--background) 78%, transparent);
+      --nav-filter: blur(14px) saturate(135%);
+    }
+  }
+
+  @media (prefers-reduced-transparency: reduce), (prefers-contrast: more), (forced-colors: active) {
+    .shell {
+      --nav-surface: var(--background);
+      --nav-filter: none;
+    }
+  }
 
   .sidenav__brand {
     display: flex;
@@ -230,8 +246,9 @@
   /* Desktop uses the same links and preferences as the mobile drawer. */
   @media (width > 62rem) {
     .sidenav {
-      position: relative;
       display: grid;
+      background-color: var(--nav-surface, var(--sidebar));
+      backdrop-filter: var(--nav-filter, none);
       grid-template-columns: 1fr auto 1fr;
       align-items: center;
       width: 100%;
@@ -318,6 +335,10 @@
   .sidenav__close { display: none; }
 
   @media (max-width: 62rem) {
+    .shell {
+      --shell-nav-height: calc(var(--control-h) + 2 * var(--space-1) + 1px);
+    }
+
     .sidenav__close { display: inline-flex; margin-left: auto; }
     .sidenav {
       position: fixed;
@@ -335,8 +356,8 @@
 
     .sidenav .icon-button:not(.theme-toggle),
     .page__menu {
-      width: 2.75rem;
-      height: 2.75rem;
+      width: var(--control-h);
+      height: var(--control-h);
     }
 
     .shell[data-nav-open="true"] .sidenav { transform: none; visibility: visible; }
@@ -348,6 +369,13 @@
 
     .sidenav__collapse { display: none; }
     .mobile-header {
+      position: sticky;
+      top: 0;
+      z-index: calc(var(--z-sidebar) - 2);
+      background-color: var(--nav-surface, var(--background));
+      backdrop-filter: var(--nav-filter, none);
+      flex: none;
+      height: var(--shell-nav-height);
       display: flex;
       justify-content: space-between;
       align-items: center;
@@ -458,25 +486,10 @@
     margin-bottom: var(--space-4);
   }
 
-  /* Match the page's initial inset so the toolbar sticks from the first pixel. */
-  .sticky-page-toolbar { --page-toolbar-top: var(--page-pad-y); }
-
-  .sticky-page-toolbar .page__header {
-    position: sticky;
-    top: var(--page-toolbar-top);
-    z-index: calc(var(--z-sticky) + 1);
-    background-color: var(--background);
-  }
-
-  /* Cover the original top padding without changing layout or hit targets. */
-  .sticky-page-toolbar .page__header::before {
-    content: "";
-    position: absolute;
-    inset-inline: 0;
-    bottom: 100%;
-    height: var(--page-toolbar-top);
-    background-color: var(--background);
-    pointer-events: none;
+  /* Limit the offset to page content. Root scroll padding also moves the
+     document when focus travels between links inside the sticky bar. */
+  .page, .page :where([id], [tabindex], a, button, input, select, textarea) {
+    scroll-margin-block-start: var(--shell-nav-height);
   }
 
   .page__heading {
@@ -667,6 +680,7 @@
 
   .alloc-panel .segmented {
     height: auto;
+    padding-block: 0;
     max-width: 100%;
     background-color: transparent;
     box-shadow: inset 0 0 0 1px var(--input);
@@ -676,7 +690,8 @@
     min-height: var(--control-h-sm);
     height: auto;
     padding-inline: clamp(0.5rem, 0.85vw, 1rem);
-    font-size: clamp(0.875rem, 1vw, 1rem);
+    font-size: 0.8125rem;
+    line-height: var(--leading-tight);
     white-space: normal;
   }
 
@@ -753,7 +768,7 @@
     .alloc-canvas { width: min(100%, 13.75rem); }
     .alloc-breakdown { width: 100%; }
     .alloc-panel .segmented { width: 100%; }
-    .alloc-panel .segmented__option { flex: 1; align-self: stretch; }
+    .alloc-panel .segmented__option { flex: auto; align-self: stretch; }
   }
 
   /* Overview ledger */
@@ -958,7 +973,7 @@
      scrolling ancestor even without a constrained height. */
   .summary-list__sticky {
     position: sticky;
-    top: calc(var(--page-toolbar-top, 0px) + var(--page-header-height, 0px));
+    top: var(--shell-nav-height);
     z-index: var(--z-sticky);
     background-color: var(--card);
     border-radius: var(--radius-xl);
@@ -1002,7 +1017,7 @@
   }
 
   .summary-list__items :is(button, a, [tabindex]) {
-    scroll-margin-block-start: calc(var(--page-toolbar-top, 0px) + var(--page-header-height, 0px) + var(--summary-header-height, 4rem) + var(--space-2));
+    scroll-margin-block-start: calc(var(--shell-nav-height) + var(--summary-header-height, 4rem) + var(--space-2));
   }
 
   /* Action menus use viewport-fixed Popper placement to escape each card's
@@ -1152,7 +1167,7 @@
 
   /* The selected portfolio owns the actions and funding ledger. */
   .portfolios-page button {
-    scroll-margin-block-start: calc(var(--page-toolbar-top) + var(--page-header-height, 0px) + var(--space-2));
+    scroll-margin-block-start: calc(var(--shell-nav-height) + var(--space-2));
   }
   .portfolio-deck {
     --deck-gap: clamp(0.75rem, 1vw, 1rem);
@@ -1676,7 +1691,7 @@
     background: var(--background);
     flex-wrap: nowrap;
     position: sticky;
-    top: calc(var(--page-toolbar-top, 0px) + var(--page-header-height, 0px));
+    top: var(--shell-nav-height);
     z-index: 2;
   }
   .history-heading :is(h2, h3) { margin-right: auto; }
@@ -1707,7 +1722,7 @@
   }
   .history-check input { width: 1.125rem; height: 1.125rem; accent-color: var(--primary); cursor: pointer; }
   [data-history-item] {
-    scroll-margin-top: calc(var(--page-toolbar-top, 0px) + var(--page-header-height, 0px) + 8rem);
+    scroll-margin-top: calc(var(--shell-nav-height) + 8rem);
   }
   .history-check input:focus-visible { outline: 2px solid var(--ring); outline-offset: 3px; }
   [data-history] .records-table { font-size: var(--text-data); }

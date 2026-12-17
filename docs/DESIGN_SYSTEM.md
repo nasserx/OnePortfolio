@@ -41,6 +41,16 @@ At 62rem and below, use the drawer with its own close button. Keep that cutoff
 consistent in CSS and `shell.js`. The search button and Ctrl+K open the command
 palette. Keep theme and account controls reachable at every width.
 
+The desktop navigation and mobile header stay at the top during document
+scrolling. Use `--shell-nav-height` for their shared offset. On Portfolios
+and Assets, the page title, filters and actions scroll away with the content.
+Keep the Funding History toolbar and visible Holdings column headings directly
+below the navigation when their lists reach the top. Apply scroll margins to
+page content so keyboard focus inside the navigation does not move the document.
+Use a translucent, blurred surface only on the top bar. Keep the drawer
+opaque. Fall back to a solid bar when blur is unavailable, transparency is
+reduced, or increased contrast or forced colors are requested.
+
 ### Responsive sizing
 
 Use the shared sizes in `tokens.css` at normal browser zoom. The numbered
@@ -97,6 +107,10 @@ and never echo an email address on the verification page.
 The portfolio selector filters the signed-in user's existing snapshot by
 portfolio ID. The unfiltered return uses gross external deposits. A selected
 portfolio uses its own paid-in capital, including incoming transfers.
+The Portfolio Split tabs use the small control height, including the track.
+Keep the full 44 px touch target on small screens and coarse pointers.
+Let each label determine its share of the available width on narrow phones.
+
 The ring counts portfolios in scope. Each basis ranks its positive values
 independently. The top three appear individually and the rest form one
 Others slice. Shares appear on the ring, in tooltips and in accessible
@@ -105,6 +119,8 @@ Legend totals refer to the current chart basis. The ledger retains dividends,
 returns and asset links alongside cash and net contributions.
 
 ### Portfolios · 08–10
+
+Use one example in the Portfolio Name field that fits the 20-character limit.
 
 Each card shows Book Value. Exactly one
 card stays selected when portfolios exist. Its white marker, actions, totals
@@ -144,7 +160,9 @@ rows, including when the history is empty. Use the shared small buttons with
 14 px icons and preserve 44 px touch targets. Both buttons start disabled with
 neutral styling. One selection enables both, while multiple selections enable
 only Remove. The count appears only while rows are selected. Uncheck rows
-or press Escape to clear the selection. Keep counts in the removal confirmation.
+or press Escape to clear the selection. Confirm the total number of entries
+and their portfolio or asset once. Keep the irreversible action warning
+and explain the effect on both portfolios when a transfer is selected.
 Switching portfolios clears the previous selection.
 
 Use the history macros in `macros/ui.html` and `history_selection.js`.

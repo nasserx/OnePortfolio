@@ -41,6 +41,12 @@ At 62rem and below, use the drawer with its own close button. Keep that cutoff
 consistent in CSS and `shell.js`. The search button and Ctrl+K open the command
 palette. Keep theme and account controls reachable at every width.
 
+The desktop navigation and mobile header stay at the top during document
+scrolling. Use `--shell-nav-height` for their shared offset. On Portfolios
+and Assets, the page toolbar and list headings stack below the bar. Apply
+scroll margins to page content so keyboard focus inside the navigation
+does not move the document.
+
 ### Responsive sizing
 
 Use the shared sizes in `tokens.css` at normal browser zoom. The numbered
@@ -106,6 +112,8 @@ returns and asset links alongside cash and net contributions.
 
 ### Portfolios · 08–10
 
+Use one example in the Portfolio Name field that fits the 20-character limit.
+
 Each card shows Book Value. Exactly one
 card stays selected when portfolios exist. Its white marker, actions, totals
 and funding history (newest first) move together. Re-selecting it keeps its
@@ -144,7 +152,9 @@ rows, including when the history is empty. Use the shared small buttons with
 14 px icons and preserve 44 px touch targets. Both buttons start disabled with
 neutral styling. One selection enables both, while multiple selections enable
 only Remove. The count appears only while rows are selected. Uncheck rows
-or press Escape to clear the selection. Keep counts in the removal confirmation.
+or press Escape to clear the selection. Confirm the total number of entries
+and their portfolio or asset once. Keep the irreversible action warning
+and explain the effect on both portfolios when a transfer is selected.
 Switching portfolios clears the previous selection.
 
 Use the history macros in `macros/ui.html` and `history_selection.js`.

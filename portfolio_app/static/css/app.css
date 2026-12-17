@@ -772,7 +772,7 @@
   }
 
   /* Table headers share the navigation offset and an opaque reading surface. */
-  :where(.ledger__row--head, .summary-list__sticky, .history-heading) {
+  :where(.ledger__row--head, .summary-list__sticky, .history-heading, .records-table thead) {
     position: sticky;
     top: var(--shell-nav-height);
     z-index: var(--z-sticky);
@@ -1731,8 +1731,16 @@
     margin: 0;
   }
   .history-check input { width: 1.125rem; height: 1.125rem; accent-color: var(--primary); cursor: pointer; }
+  /* Release the horizontal scroll container when the native table fits.
+     Otherwise its header follows the toolbar in local scroll coordinates. */
+  .table-responsive.history-fits { overflow: visible; }
+  .records-table thead { top: 0; }
+  .history-fits .records-table thead {
+    top: calc(var(--shell-nav-height) + var(--history-toolbar-height));
+  }
   [data-history-item] {
-    scroll-margin-top: calc(var(--shell-nav-height) + 8rem);
+    scroll-margin-top: calc(var(--shell-nav-height) + var(--history-toolbar-height, var(--row-h))
+      + var(--history-columns-height, var(--row-h)) + var(--space-2));
   }
   .history-check input:focus-visible { outline: 2px solid var(--ring); outline-offset: 3px; }
   [data-history] .records-table { font-size: var(--text-data); }

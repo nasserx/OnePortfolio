@@ -896,9 +896,6 @@
   }
 
   .table thead th {
-    position: sticky;
-    top: 0;
-    z-index: 1;
     padding-top: var(--space-2);
     padding-bottom: var(--space-2);
     border-bottom: 1px solid var(--border);

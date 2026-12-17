@@ -194,7 +194,7 @@ def test_shared_geometry_sticky_ownership_and_fixed_menu_escape():
     css = re.sub(r'/\*.*?\*/', '', css, flags=re.S)
     def rule(selector):
         return re.search(r'(?:^|[{}])\s*' + re.escape(selector) + r'\s*\{([^}]+)', css)[1]
-    shared = rule(':where(.ledger__row--head, .summary-list__sticky, .history-heading)')
+    shared = rule(':where(.ledger__row--head, .summary-list__sticky, .history-heading, .records-table thead)')
     assert 'position: sticky' in shared
     assert 'top: var(--shell-nav-height)' in shared
     assert 'z-index: var(--z-sticky)' in shared
@@ -296,6 +296,79 @@ def test_page_actions_scroll_away_and_list_headings_stay_below_navigation(summar
                f'<script>{lists}\n{checks}</script></body>')
         for width in widths:
             frames.append(f'<iframe width="{width}" height="600" srcdoc="{escape(doc, quote=True)}"></iframe>')
+    _check_scroll_frames(frames, chromium_browser, tmp_path)
+
+
+def test_history_columns_follow_toolbar_and_keep_native_alignment(summary_client, chromium_browser, tmp_path):
+    static = Path('portfolio_app/static')
+    css = '\n'.join((static / 'css' / name).read_text(encoding='utf-8')
+                    for name in ('tokens.css', 'base.css', 'components.css', 'app.css'))
+    lists = (static / 'js/summary_lists.js').read_text(encoding='utf-8')
+    holdings = Document(summary_client.get('/transactions/?portfolio=Growth').text).root
+    detail = holdings.by_class('asset-link')[0].attrs['href']
+    checks = """
+        const frame = table.parentElement;
+        const head = table.tHead;
+        const toolbar = document.querySelector('.history-heading');
+        const stacked = matchMedia(document.querySelector('.asset-history') ?
+            '(width < 64rem)' : '(max-width: 42rem)').matches;
+        const wide = document.body.hasAttribute('data-wide');
+        const checks = [];
+        function move(y) {
+            window.scrollTo({top: y, behavior: 'instant'});
+            window.dispatchEvent(new Event('scroll'));
+        }
+        move(frame.getBoundingClientRect().top + 300);
+        const bar = toolbar.getBoundingClientRect();
+        checks.push(Math.abs(bar.top - (innerWidth <= 992 ? 53 : 60)) <= 1);
+        const all = [...document.querySelectorAll('[data-history-all]')].filter(el => el.offsetWidth);
+        checks.push(all.length === 1 && (stacked ? toolbar : head).contains(all[0]));
+        if (stacked) {
+            checks.push(head.offsetHeight <= 1);
+        } else {
+            if (wide) {
+                frame.scrollLeft = 145;
+                checks.push(frame.scrollLeft === 145);
+            }
+            const header = head.getBoundingClientRect();
+            checks.push(Math.abs(header.top - bar.bottom) <= 1);
+            const cells = table.tBodies[0].rows[8].cells;
+            checks.push([...head.rows[0].cells].every((th, i) =>
+                Math.abs(th.getBoundingClientRect().left - cells[i].getBoundingClientRect().left) <= 1));
+            checks.push(head.contains(document.elementFromPoint(innerWidth / 2, header.top + header.height / 2)));
+            move(scrollY + frame.getBoundingClientRect().bottom + 80);
+            checks.push(head.getBoundingClientRect().bottom <= 0 && toolbar.getBoundingClientRect().bottom <= 0);
+        }
+        checks.push(document.documentElement.scrollWidth <= innerWidth && frame.scrollHeight === frame.clientHeight);
+        const result = checks.every(Boolean) ? 'passed' : [document.body.className, innerWidth, wide, checks].join(' ');
+        parent.document.body.insertAdjacentHTML('beforeend', '<b>' + result + '</b>');
+    """
+    frames = []
+    for path, layout, section, cutoff in (
+        ('/portfolios/', 'portfolios-page', 'portfolio-detail', 673),
+        (detail, 'transactions-page', 'asset-history', 1024),
+    ):
+        html = summary_client.get(path).get_data(as_text=True)
+        panel = re.search(r'<div class="history-heading".*?</table>\s*</div>', html, re.S).group()
+        for width, wide in ((390, False), (cutoff - 1, False), (cutoff, True), (1440, False)):
+            doc = f"""<!doctype html><html data-theme="{'dark' if wide else 'light'}">
+                <style>{css}
+                body[data-wide] table {{ min-width: 1900px; }}
+                </style><body class="{layout}" {'data-wide' if wide else ''}>
+                <div class="shell"><section class="{section}" data-history>{panel}</section></div>
+                <div style="height: 900px"></div>
+                <script>
+                    const table = document.querySelector('table');
+                    const rows = table.tBodies[0];
+                    for (let i = 0; i < 30; i++) rows.append(rows.rows[0].cloneNode(true));
+                    {lists}
+                    {checks}
+                </script></body></html>"""
+            frames.append(f'<iframe width="{width}" height="600" srcdoc="{escape(doc, quote=True)}"></iframe>')
+    _check_scroll_frames(frames, chromium_browser, tmp_path)
+
+
+def _check_scroll_frames(frames, chromium_browser, tmp_path):
     page = tmp_path / 'navigation.html'
     page.write_text('<!doctype html><body>' + ''.join(frames), encoding='utf-8')
     result = subprocess.run([

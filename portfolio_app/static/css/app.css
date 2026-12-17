@@ -21,6 +21,8 @@
      ====================================================================== */
 
   .shell {
+    --shell-nav-height: var(--nav-height);
+    --page-toolbar-top: var(--shell-nav-height);
     display: flex;
     flex-direction: column;
     min-height: 100dvh;
@@ -230,7 +232,6 @@
   /* Desktop uses the same links and preferences as the mobile drawer. */
   @media (width > 62rem) {
     .sidenav {
-      position: relative;
       display: grid;
       grid-template-columns: 1fr auto 1fr;
       align-items: center;
@@ -318,6 +319,10 @@
   .sidenav__close { display: none; }
 
   @media (max-width: 62rem) {
+    .shell {
+      --shell-nav-height: calc(var(--control-h) + 2 * var(--space-1) + 1px);
+    }
+
     .sidenav__close { display: inline-flex; margin-left: auto; }
     .sidenav {
       position: fixed;
@@ -335,8 +340,8 @@
 
     .sidenav .icon-button:not(.theme-toggle),
     .page__menu {
-      width: 2.75rem;
-      height: 2.75rem;
+      width: var(--control-h);
+      height: var(--control-h);
     }
 
     .shell[data-nav-open="true"] .sidenav { transform: none; visibility: visible; }
@@ -348,6 +353,12 @@
 
     .sidenav__collapse { display: none; }
     .mobile-header {
+      position: sticky;
+      top: 0;
+      z-index: calc(var(--z-sidebar) - 2);
+      background-color: var(--background);
+      flex: none;
+      height: var(--shell-nav-height);
       display: flex;
       justify-content: space-between;
       align-items: center;
@@ -458,8 +469,13 @@
     margin-bottom: var(--space-4);
   }
 
-  /* Match the page's initial inset so the toolbar sticks from the first pixel. */
-  .sticky-page-toolbar { --page-toolbar-top: var(--page-pad-y); }
+  /* Limit the offset to page content. Root scroll padding also moves the
+     document when focus travels between links inside the sticky bar. */
+  .page, .page :where([id], [tabindex], a, button, input, select, textarea) {
+    scroll-margin-block-start: var(--shell-nav-height);
+  }
+
+  .sticky-page-toolbar { --page-toolbar-top: calc(var(--shell-nav-height) + var(--page-pad-y)); }
 
   .sticky-page-toolbar .page__header {
     position: sticky;
@@ -474,7 +490,7 @@
     position: absolute;
     inset-inline: 0;
     bottom: 100%;
-    height: var(--page-toolbar-top);
+    height: var(--page-pad-y);
     background-color: var(--background);
     pointer-events: none;
   }

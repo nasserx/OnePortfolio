@@ -1,8 +1,10 @@
 """Rendered list semantics and shared geometry; browser acceptance is separate."""
 from datetime import datetime
 from decimal import Decimal
+from html import escape
 from pathlib import Path
 import re
+import subprocess
 
 import pytest
 
@@ -13,6 +15,7 @@ from portfolio_app.models.symbol import Symbol
 from portfolio_app.services.factory import Services
 from tests._auth import authenticate_client
 from tests._html import Document
+from tests.test_book_value_layout import chromium_browser
 
 
 @pytest.fixture
@@ -193,7 +196,9 @@ def test_shared_geometry_sticky_ownership_and_fixed_menu_escape():
         return re.search(r'(?:^|[{}])\s*' + re.escape(selector) + r'\s*\{([^}]+)', css)[1]
     sticky = rule('.summary-list__sticky')
     assert 'position: sticky' in sticky
-    assert 'top: calc(var(--page-toolbar-top, 0px) + var(--page-header-height, 0px))' in sticky
+    offset = 'top: calc(var(--page-toolbar-top, 0px) + var(--page-header-height, 0px))'
+    assert offset in sticky and offset in rule('.history-heading')
+    assert '--page-toolbar-top: var(--shell-nav-height)' in rule('.shell')
     assert 'z-index: var(--z-sticky)' in sticky
     assert 'background-color: var(--card)' in sticky
     assert 'border-radius: var(--radius-xl)' in sticky
@@ -233,11 +238,11 @@ def test_shared_geometry_sticky_ownership_and_fixed_menu_escape():
     assert 'animation-name: op-fade-in' in rule('.disclosure.enter')
     toolbar = rule('.sticky-page-toolbar .page__header')
     assert 'position: sticky' in toolbar and 'top: var(--page-toolbar-top)' in toolbar
-    assert '--page-toolbar-top: var(--page-pad-y)' in rule('.sticky-page-toolbar')
+    assert '--page-toolbar-top: calc(var(--shell-nav-height) + var(--page-pad-y))' in rule('.sticky-page-toolbar')
     assert 'padding: var(--page-pad-y)' in rule('.page')
     cover = rule('.sticky-page-toolbar .page__header::before')
     assert 'position: absolute' in cover and 'bottom: 100%' in cover
-    assert 'height: var(--page-toolbar-top)' in cover
+    assert 'height: var(--page-pad-y)' in cover
     assert 'background-color: var(--background)' in cover
     assert 'pointer-events: none' in cover
     assert 'background-color: var(--background)' in toolbar
@@ -249,6 +254,45 @@ def test_shared_geometry_sticky_ownership_and_fixed_menu_escape():
     main = Path('portfolio_app/static/js/main.js').read_text(encoding='utf-8')
     assert "strategy: 'fixed'" in main and "boundary: 'viewport'" in main
     assert '--metric-columns: 2' not in css and '--metric-columns: 3' not in css
+
+
+def test_navigation_and_history_stay_in_order_on_scroll(summary_client, chromium_browser, tmp_path):
+    static = Path('portfolio_app/static')
+    css = '\n'.join((static / 'css' / name).read_text(encoding='utf-8')
+                    for name in ('tokens.css', 'base.css', 'components.css', 'app.css'))
+    html = summary_client.get('/portfolios/').get_data(as_text=True)
+    shell = html.split('<body>', 1)[1].split('</main>', 1)[0]
+    lists = (static / 'js/summary_lists.js').read_text(encoding='utf-8')
+    checks = """
+        document.querySelector('.portfolio-card__toggle').click();
+        const panel = document.querySelector('.portfolio-detail:not([hidden])');
+        panel.style.minHeight = '2500px';
+        window.scrollTo({top: 1400, behavior: 'instant'});
+        const nav = document.querySelector(innerWidth <= 992 ? '.mobile-header' : '.sidenav');
+        const bar = nav.getBoundingClientRect();
+        const title = document.querySelector('.page__header').getBoundingClientRect();
+        const history = panel.querySelector('.history-heading').getBoundingClientRect();
+        const start = scrollY;
+        nav.querySelector('a, button').focus();
+        const ok = scrollY === start && start > 1000 && bar.top === 0 && bar.height > 0 &&
+            title.top >= bar.bottom && Math.abs(history.top - title.bottom) <= 1 &&
+            history.bottom < innerHeight;
+        parent.document.body.insertAdjacentHTML('beforeend', '<b>' + (ok ? 'passed' : 'overlap') + '</b>');
+    """
+    doc = (f'<!doctype html><style>{css}</style><body>{shell}</main></div></div>'
+           f'<script>{lists}\n{checks}</script></body>')
+    widths = [390, 992, 993, 1440]
+    frames = [f'<iframe width="{width}" height="600" srcdoc="{escape(doc, quote=True)}"></iframe>'
+              for width in widths]
+    page = tmp_path / 'navigation.html'
+    page.write_text('<!doctype html><body>' + ''.join(frames), encoding='utf-8')
+    result = subprocess.run([
+        chromium_browser, '--headless', '--disable-gpu', '--no-first-run',
+        '--no-default-browser-check', '--disable-background-networking',
+        f'--user-data-dir={tmp_path / "profile"}', '--dump-dom', page.as_uri(),
+    ], capture_output=True, text=True, encoding='utf-8', timeout=45)
+    assert result.returncode == 0, result.stderr
+    assert re.findall(r'<b>(.*?)</b>', result.stdout) == ['passed'] * len(widths)
 
 
 def test_dark_summary_headers_blend_with_page_in_both_theme_modes():

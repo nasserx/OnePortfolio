@@ -46,6 +46,9 @@ scrolling. Use `--shell-nav-height` for their shared offset. On Portfolios
 and Assets, the page toolbar and list headings stack below the bar. Apply
 scroll margins to page content so keyboard focus inside the navigation
 does not move the document.
+Use a translucent, blurred surface only on the top bar. Keep the drawer
+opaque. Fall back to a solid bar when blur is unavailable, transparency is
+reduced, or increased contrast or forced colors are requested.
 
 ### Responsive sizing
 
@@ -103,6 +106,10 @@ and never echo an email address on the verification page.
 The portfolio selector filters the signed-in user's existing snapshot by
 portfolio ID. The unfiltered return uses gross external deposits. A selected
 portfolio uses its own paid-in capital, including incoming transfers.
+The Portfolio Split tabs use the small control height, including the track.
+Keep the full 44 px touch target on small screens and coarse pointers.
+Let each label determine its share of the available width on narrow phones.
+
 The ring counts portfolios in scope. Each basis ranks its positive values
 independently. The top three appear individually and the rest form one
 Others slice. Shares appear on the ring, in tooltips and in accessible

@@ -270,11 +270,17 @@ def test_navigation_and_history_stay_in_order_on_scroll(summary_client, chromium
         window.scrollTo({top: 1400, behavior: 'instant'});
         const nav = document.querySelector(innerWidth <= 992 ? '.mobile-header' : '.sidenav');
         const bar = nav.getBoundingClientRect();
+        const glass = CSS.supports('backdrop-filter', 'blur(1px)') &&
+            CSS.supports('background', 'color-mix(in oklch, white, transparent)') &&
+            !matchMedia('(prefers-reduced-transparency: reduce), (prefers-contrast: more), (forced-colors: active)').matches;
+        const blurred = element => getComputedStyle(element).getPropertyValue('backdrop-filter').includes('blur(');
+        const surfaceOK = blurred(nav) === glass &&
+            (innerWidth > 992 || !blurred(document.querySelector('.sidenav')));
         const title = document.querySelector('.page__header').getBoundingClientRect();
         const history = panel.querySelector('.history-heading').getBoundingClientRect();
         const start = scrollY;
         nav.querySelector('a, button').focus();
-        const ok = scrollY === start && start > 1000 && bar.top === 0 && bar.height > 0 &&
+        const ok = surfaceOK && scrollY === start && start > 1000 && bar.top === 0 && bar.height > 0 &&
             title.top >= bar.bottom && Math.abs(history.top - title.bottom) <= 1 &&
             history.bottom < innerHeight;
         parent.document.body.insertAdjacentHTML('beforeend', '<b>' + (ok ? 'passed' : 'overlap') + '</b>');

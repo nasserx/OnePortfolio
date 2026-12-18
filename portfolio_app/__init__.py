@@ -12,6 +12,7 @@ from flask_limiter.util import get_remote_address
 from sqlalchemy import event
 from sqlalchemy.engine import Engine
 from config import Config
+from portfolio_app.utils.symbols import normalize_symbol
 from portfolio_app.utils import (
     fmt_decimal,
     fmt_display_decimal,
@@ -53,6 +54,8 @@ def _enable_sqlite_foreign_keys(dbapi_connection, connection_record):
     # no-op, leaving orphan rows on every parent delete (notably ClosedTrade
     # rows from deleted Sells, which then resurrected as ghost realized P&L).
     if isinstance(dbapi_connection, sqlite3.Connection):
+        # SQLite upper/trim differ from Python on Unicode and whitespace.
+        dbapi_connection.create_function('op_symbol', 1, normalize_symbol)
         cursor = dbapi_connection.cursor()
         cursor.execute("PRAGMA foreign_keys=ON")
         cursor.close()

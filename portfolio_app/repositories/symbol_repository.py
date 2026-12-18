@@ -1,6 +1,8 @@
 """Symbol repository for database operations on Symbol model."""
 
 from typing import Optional, List
+from sqlalchemy import func
+from portfolio_app.utils.symbols import normalize_symbol
 from portfolio_app.repositories.base import BaseRepository
 from portfolio_app.models.symbol import Symbol
 from portfolio_app.models.portfolio import Portfolio
@@ -26,7 +28,7 @@ class SymbolRepository(BaseRepository[Symbol]):
         return self._scoped(
             self.model.query.filter(
                 Symbol.portfolio_id == portfolio_id,
-                Symbol.symbol == symbol.strip().upper(),
+                func.op_symbol(Symbol.symbol) == normalize_symbol(symbol),
             )
         ).first()
 

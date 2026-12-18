@@ -1,6 +1,8 @@
 """Transaction repository for database operations on Transaction model."""
 
 from typing import List, Optional
+from sqlalchemy import func
+from portfolio_app.utils.symbols import normalize_symbol
 from portfolio_app.repositories.base import BaseRepository
 from portfolio_app.models.transaction import Transaction
 from portfolio_app.models.portfolio import Portfolio
@@ -36,6 +38,6 @@ class TransactionRepository(BaseRepository[Transaction]):
         return self._scoped(
             self.model.query.filter(
                 Transaction.portfolio_id == portfolio_id,
-                Transaction.symbol == symbol.strip().upper(),
+                func.op_symbol(Transaction.symbol) == normalize_symbol(symbol),
             )
         ).order_by(Transaction.date.asc()).all()

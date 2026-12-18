@@ -149,7 +149,7 @@ def _get_transactions_page_context(portfolio_filter=''):
         for symbol, dividend_income in snapshot.dividend_income_by_symbol.items()
     }
     for div in svc.dividend_repo.get_by_portfolio_ids(visible_portfolio_ids):
-        sym = (div.symbol or '').upper()
+        sym = PortfolioCalculator.normalize_symbol(div.symbol)
         if not sym:
             logger.debug('Dividend id=%s has no symbol, skipping display', div.id)
             continue

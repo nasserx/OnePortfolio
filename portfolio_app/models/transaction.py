@@ -3,6 +3,7 @@
 from datetime import datetime, timezone
 from sqlalchemy import CheckConstraint
 from portfolio_app import db
+from portfolio_app.utils.symbols import normalize_symbol
 from portfolio_app.utils.decimal_utils import decimal_text
 from portfolio_app.utils.exact_decimal import ExactDecimalText
 
@@ -60,7 +61,7 @@ class Transaction(db.Model):
             'portfolio_id': self.portfolio_id,
             'portfolio_name': portfolio_name,
             'transaction_type': self.transaction_type,
-            'symbol': (self.symbol or '').upper(),
+            'symbol': normalize_symbol(self.symbol),
             'price': decimal_text(self.price),
             'quantity': decimal_text(self.quantity),
             'fees': decimal_text(self.fees),

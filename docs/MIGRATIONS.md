@@ -176,8 +176,16 @@ for newly accepted precision and is deliberately not provided.
 
 ## Schema 42: portfolio identity
 
-Stop older workers and back up the database before upgrading. The startup lock
-protects a transactional rebuild of the portfolio table with SQLite
+Stop older workers and back up the database before upgrading. Before any
+migration writes, startup checks that trades and tracked assets have nonblank
+text symbols and that each portfolio has at most one tracker per normalized
+symbol. A failure identifies the affected table and example IDs. Verify the
+intended tickers against source records on a copy, reconcile the affected
+portfolio and retry. The migration never assigns a ticker or merges trackers.
+Several trades or dividends for the same normalized symbol are valid.
+
+The startup lock protects a transactional rebuild of the portfolio table
+with SQLite
 `INTEGER PRIMARY KEY AUTOINCREMENT`. Existing IDs, owners, names, timestamps,
 indexes and dependent financial records stay in place. The sequence starts
 from the highest live ID and survives retries. Foreign keys are checked before

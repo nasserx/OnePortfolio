@@ -28,6 +28,14 @@ Audit and financial changes share one commit/rollback boundary. See the
 [audit architecture](ARCHITECTURE.md#append-only-financial-history-schema-39)
 for serialization, no-op handling, tenant reads and account-lifetime retention.
 
+Within a portfolio, symbol identity uses Python `strip().upper()`. Punctuation
+and internal spaces remain significant. The SQLite `op_symbol` function calls
+the same helper for scoped lookups. Cash and positions share the same loaded
+trades, grouped by this key for replay. Dividend attribution, asset detail,
+quantity validation and history removal use the same identity. Historical
+spellings remain stored until the ticker itself changes. See the
+[schema 42 upgrade checks](MIGRATIONS.md#schema-42-portfolio-identity).
+
 One symbol replay produces both aggregate state and individual transaction
 projections. Assets renders the projection map by transaction ID independently
 of newest-first row presentation. No per-row history queries or replays occur.

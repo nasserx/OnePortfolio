@@ -215,6 +215,7 @@ def _run_migration_pass(app):
             _assert_attributed_dividends(conn, sa)
             _assert_financial_ownership(conn, sa)
             _assert_readable_financial_history(conn, sa)
+            _assert_asset_identity(conn, sa)
 
             # FK enforcement must be OFF for the duration of the migration.
             # Several legacy tables in deployed databases still carry FK
@@ -389,6 +390,36 @@ def _assert_readable_financial_history(conn, sa):
                             'and a compatible reader before retrying; do not round, zero or '
                             'delete it to bypass this check. See docs/MIGRATIONS.md, schema 41.'
                         ) from exc
+
+
+def _assert_asset_identity(conn, sa):
+    """Refuse missing tickers or ambiguous tracking IDs before changing history."""
+    inspector = sa.inspect(conn)
+    tables = set(inspector.get_table_names())
+    for table in ('transaction', 'asset', 'symbol'):
+        if table not in tables:
+            continue
+        columns = {column['name'] for column in inspector.get_columns(table)}
+        missing = "typeof(symbol) != 'text' OR op_symbol(symbol) = ''" if 'symbol' in columns else '1'
+        row = conn.exec_driver_sql(f'SELECT id FROM "{table}" WHERE {missing} LIMIT 1').first()
+        if row:
+            raise RuntimeError(
+                f'Upgrade stopped: unresolved symbol in {table} id={row[0]}. '
+                'Verify the original ticker before retrying. See docs/MIGRATIONS.md, schema 42.'
+            )
+        if table == 'transaction':
+            continue  # Many trades per canonical symbol are expected.
+        parent = next((key for key in ('portfolio_id', 'fund_id', 'capital_id') if key in columns), None)
+        if parent and 'symbol' in columns:
+            conflict = conn.exec_driver_sql(
+                f'SELECT MIN(id), MAX(id) FROM "{table}" GROUP BY "{parent}", op_symbol(symbol) '
+                'HAVING COUNT(*) > 1 LIMIT 1'
+            ).first()
+            if conflict:
+                raise RuntimeError(
+                    f'Upgrade stopped: ambiguous tracked symbol in {table} IDs '
+                    f'{conflict[0]}, {conflict[1]}. See docs/MIGRATIONS.md, schema 42.'
+                )
 
 
 def _migrate_portfolio_ids(conn, sa):

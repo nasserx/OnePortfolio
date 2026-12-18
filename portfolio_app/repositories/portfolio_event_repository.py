@@ -22,6 +22,11 @@ class PortfolioEventRepository(BaseRepository[PortfolioEvent]):
     def get_by_id(self, id: int) -> Optional[PortfolioEvent]:
         return self._scoped(self.model.query.filter(PortfolioEvent.id == id)).first()
 
+    def get_by_portfolio_ids(self, portfolio_ids: List[int]) -> List[PortfolioEvent]:
+        return self._scoped(
+            self.model.query.filter(PortfolioEvent.portfolio_id.in_(portfolio_ids))
+        ).order_by(PortfolioEvent.id).all()
+
     def get_by_portfolio_id(self, portfolio_id: int) -> List[PortfolioEvent]:
         return self._scoped(
             self.model.query.filter(PortfolioEvent.portfolio_id == portfolio_id)

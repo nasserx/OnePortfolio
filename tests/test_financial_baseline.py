@@ -16,6 +16,7 @@ from portfolio_app import db
 from portfolio_app.calculators import PortfolioCalculator as PC
 from portfolio_app.models import Transaction
 from portfolio_app.models.user import User
+from portfolio_app.repositories import TransactionRepository
 from portfolio_app.routes.transactions import _get_transactions_page_context
 from portfolio_app.routes.portfolios import _get_portfolios_page_context
 from portfolio_app.services.factory import Services
@@ -166,11 +167,11 @@ def test_assets_and_overview_agree_regardless_of_repository_or_display_order(
         supplied.sort(key=lambda row: row.date, reverse=True)
     original_ids = [row.id for row in supplied]
 
-    def insertion_order(portfolio_id):
-        assert portfolio_id == ledger.pid
+    def insertion_order(self, portfolio_ids):
+        assert portfolio_ids == [ledger.pid]
         return supplied
 
-    monkeypatch.setattr(ledger.svc.transaction_repo, 'get_by_portfolio_id', insertion_order)
+    monkeypatch.setattr(TransactionRepository, 'get_by_portfolio_ids', insertion_order)
     g._services = ledger.svc
     holding = _get_transactions_page_context()['holdings'][0]
     assets = holding['summary']

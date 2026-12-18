@@ -19,9 +19,14 @@ from portfolio_app import db
 from portfolio_app.repositories.portfolio_transfer_repository import PortfolioTransferRepository
 from portfolio_app.repositories.transaction_repository import TransactionRepository
 from portfolio_app.repositories.read_snapshot import coherent_read
+from portfolio_app.repositories.portfolio_repository import PortfolioRepository
+from portfolio_app.repositories.financial_records import PortfolioRecords, load_portfolio_records
+from portfolio_app.utils.constants import EventType
 from portfolio_app.utils.decimal_utils import ZERO
 from portfolio_app.utils.symbols import normalize_symbol
 from portfolio_app.utils.financial_arithmetic import exact_sum, exact_subtract
+
+_GROSS_DEPOSIT_TYPES = ('Initial', EventType.DEPOSIT)
 
 # Realized P&L is computed on demand from the transactions table. There is
 # intentionally no snapshot table — a single source of truth eliminates the
@@ -100,7 +105,7 @@ class PortfolioCalculator:
             PortfolioEvent.query.with_entities(PortfolioEvent.amount_delta)
             .filter(
                 PortfolioEvent.portfolio_id == portfolio_id,
-                PortfolioEvent.event_type.in_(['Initial', 'Deposit']),
+                PortfolioEvent.event_type.in_(_GROSS_DEPOSIT_TYPES),
             )
         )
         query = PortfolioCalculator._scope_to_user(query, PortfolioEvent, user_id)
@@ -147,65 +152,62 @@ class PortfolioCalculator:
     @staticmethod
     def get_transfer_totals(portfolio_id, *, user_id=None):
         rows = PortfolioTransferRepository(PortfolioTransfer, db, user_id).get_by_portfolio_ids([portfolio_id])
+        return PortfolioCalculator._transfer_totals(portfolio_id, rows)
+
+    @staticmethod
+    def _transfer_totals(portfolio_id, rows):
         return (
             exact_sum(row.amount for row in rows if row.destination_portfolio_id == portfolio_id),
             exact_sum(row.amount for row in rows if row.source_portfolio_id == portfolio_id),
         )
 
     @staticmethod
-    @coherent_read
-    def get_portfolio_snapshot(portfolio_id, *, user_id=None):
-        """Load scoped inputs once per financial view; never persist or cache results.
-
-        Funding/dividend_income sum individually loaded Decimal column values, never SQL
-        floating-point reductions. Trading values always come from fresh canonical
-        replay, never persisted derivatives (removed in schema 36).
-        """
-        query = Portfolio.query.filter_by(id=portfolio_id)
-        if user_id is not None:
-            query = query.filter_by(user_id=user_id)
-        portfolio = query.first()
-
-        dividend_income_by_symbol = PortfolioCalculator._dividend_income_by_symbol(portfolio_id, user_id=user_id)
-
-        # Group the very same rows used for cash, including historical spellings.
-        trades = PortfolioCalculator._cash_transactions(portfolio_id, user_id=user_id)
-        by_symbol = {}
+    def snapshot_from_records(portfolio_id, name, records):
+        """Replay the same rows used for history, independent of display order."""
+        income = sum_dividend_income_details(sorted(records.dividends, key=lambda row: row.id))
+        trades = order_transactions(records.trades)
+        assets = {}
         for trade in trades:
             symbol = normalize_symbol(trade.symbol)
-            if symbol:
-                by_symbol.setdefault(symbol, []).append(trade)
-        assets = {
-            symbol: build_asset_snapshot(symbol, rows, dividend_income_by_symbol.get(symbol, ZERO))
-            for symbol, rows in by_symbol.items()
-        }
-        for symbol, dividend_income in dividend_income_by_symbol.items():
+            if symbol and symbol not in assets:
+                assets[symbol] = build_asset_snapshot(
+                    symbol, records.trades_by_symbol[symbol], income.get(symbol, ZERO),
+                )
+        for symbol, amount in income.items():
             if symbol not in assets:
-                assets[symbol] = build_asset_snapshot(symbol, [], dividend_income)
+                assets[symbol] = build_asset_snapshot(symbol, [], amount)
 
-        transfer_in, transfer_out = PortfolioCalculator.get_transfer_totals(portfolio_id, user_id=user_id)
+        transfer_in, transfer_out = PortfolioCalculator._transfer_totals(portfolio_id, records.transfers)
         return build_portfolio_snapshot(
-            portfolio_id=portfolio_id,
-            name=portfolio.name if portfolio is not None else '',
-            assets=assets,
-            gross_deposits=PortfolioCalculator.get_total_deposits_for_portfolio(portfolio_id, user_id=user_id),
-            net_contributions=PortfolioCalculator.get_net_contributions_for_portfolio(portfolio_id, user_id=user_id),
+            portfolio_id=portfolio_id, name=name, assets=assets,
+            gross_deposits=exact_sum(row.amount_delta for row in records.events
+                                     if row.event_type in _GROSS_DEPOSIT_TYPES),
+            net_contributions=exact_sum(row.amount_delta for row in records.events),
             cash_transactions=trades,
-            dividend_income=exact_sum(dividend_income_by_symbol.values()),
-            dividend_income_by_symbol=dividend_income_by_symbol,
+            dividend_income=exact_sum(income.values()),
+            dividend_income_by_symbol=income,
             transfer_in=transfer_in, transfer_out=transfer_out,
         )
 
     @staticmethod
     @coherent_read
+    def get_portfolio_snapshot(portfolio_id, *, user_id=None):
+        portfolio = PortfolioRepository(Portfolio, db, user_id).get_by_id(portfolio_id)
+        if portfolio is None:
+            return PortfolioCalculator.snapshot_from_records(portfolio_id, '', PortfolioRecords())
+        # The lookup also accepts numeric strings. Group by the stored integer ID.
+        records = load_portfolio_records([portfolio.id], user_id=user_id)
+        return PortfolioCalculator.snapshot_from_records(portfolio.id, portfolio.name, records[portfolio.id])
+
+    @staticmethod
+    @coherent_read
     def get_financial_snapshot(user_id=None):
         """Canonical global read model; every aggregate consumer uses this path."""
-        query = Portfolio.query
-        if user_id is not None:
-            query = query.filter_by(user_id=user_id)
+        portfolios = PortfolioRepository(Portfolio, db, user_id).get_all()
+        records = load_portfolio_records([p.id for p in portfolios], user_id=user_id)
         return build_global_snapshot(
-            PortfolioCalculator.get_portfolio_snapshot(portfolio.id, user_id=user_id)
-            for portfolio in query.all()
+            PortfolioCalculator.snapshot_from_records(p.id, p.name, records[p.id])
+            for p in portfolios
         )
 
     @staticmethod

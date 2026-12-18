@@ -288,6 +288,22 @@ The `income` tone/CSS role remains an intentional design token, not a generic
 income domain model. Dividend, PortfolioEvent, existing mutation routes, and
 deposit_funds/withdraw_funds action names remain accurate and unchanged.
 
+## Batch reads and asset detail
+
+Overview, the portfolio summary API, Portfolios and the Assets list share
+owner-scoped report inputs. Each batch of up to 400 portfolios reads trades,
+funding events, dividends and transfers separately. Assets also reads tracked
+symbols. This bounds SQLite parameters even when the transfer query binds
+each portfolio ID twice. A transfer spanning batches contributes once per
+endpoint. Both endpoints must belong to the owner.
+
+The same loaded rows supply history and financial projections within a report.
+Grouping preserves portfolio identity, canonical trade ordering and exact
+Decimal arithmetic. No report inputs are cached across requests. Asset detail
+checks the portfolio against the current filter and owner, verifies the
+canonical link, and loads only the requested ticker's tracker, trades and
+dividends. The full portfolio selector remains available.
+
 ## Remaining limits
 
 Financial reports now hold an explicit SQLite read snapshot across all related

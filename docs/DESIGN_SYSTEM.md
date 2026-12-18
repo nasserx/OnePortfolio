@@ -114,7 +114,10 @@ and never echo an email address on the verification page.
 The portfolio selector filters the signed-in user's existing snapshot by
 portfolio ID. The unfiltered return uses gross external deposits. A selected
 portfolio uses its own paid-in capital, including incoming transfers.
-The Portfolio Split tabs use the small control height, including the track.
+Align the Portfolio Split tabs with the title at the top right of the card.
+When the row no longer fits, move the whole control below the title.
+At 36rem and below it spans the available width.
+The tabs use the small control height, including the track.
 Keep the full 44 px touch target on small screens and coarse pointers.
 Let each label determine its share of the available width on narrow phones.
 

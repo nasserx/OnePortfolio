@@ -100,6 +100,16 @@ def decimal_text(value) -> str:
     return format(to_decimal(value), 'f')
 
 
+def sell_max_text(quantity) -> str:
+    """Largest input-sized quantity within the limit, without changing holdings."""
+    whole, _, fraction = decimal_text(max(to_decimal(quantity), ZERO)).partition('.')
+    if len(whole) > MAX_FINANCIAL_INTEGER_DIGITS:
+        whole = '9' * MAX_FINANCIAL_INTEGER_DIGITS
+        fraction = '9' * MAX_FINANCIAL_DECIMAL_PLACES
+    fraction = fraction[:MAX_FINANCIAL_DECIMAL_PLACES].rstrip('0')
+    return whole + '.' + fraction if fraction else whole
+
+
 def withdrawal_max_text(cash) -> str:
     """Executable two-decimal funding amount; never round positive cash up."""
     cash = max(to_decimal(cash), ZERO)

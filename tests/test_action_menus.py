@@ -404,3 +404,22 @@ def test_remove_items_keep_destructive_presentation(app):
     assert '.dropdown-item--danger { color: var(--destructive); }' in css
     assert '.dropdown-item--danger:hover,' in css
     assert 'background-color: var(--destructive-soft);' in css
+
+
+def test_asset_menu_only_offers_whole_asset_removal_for_a_tracked_symbol(app):
+    with app.app_context():
+        uid = _seed_user()
+        pid = _seed_activity(uid)['portfolio_id']
+        service = Services(user_id=uid).transaction_service
+        service.add_dividend(pid, 'INCOME', Decimal('10'), datetime(2024, 1, 5))
+        service.add_transaction(pid, 'Buy', 'TRADE', Decimal('5'), Decimal('1'), Decimal('0'),
+                                date=datetime(2024, 1, 6))
+    client = app.test_client()
+    authenticate_client(client, uid)
+    doc = Document(client.get('/transactions/').text).root
+    remove, = doc.by_class('js-delete-symbol-btn')
+    assert remove.attrs['data-symbol'] == 'AAPL'
+    assert remove.attrs['data-portfolio'] == 'Growth'
+    assert len(doc.by_class('js-add-transaction-btn')) == 3
+    assert len(doc.by_class('js-add-dividend-btn')) == 3
+    assert doc.find(lambda node: node.attrs.get('id') == 'delete_symbol_portfolio_name')

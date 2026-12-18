@@ -4,7 +4,8 @@ import logging
 from flask import Blueprint, render_template, jsonify, request, Response, redirect, url_for
 from flask.typing import ResponseReturnValue
 from flask_login import login_required, current_user
-from portfolio_app.utils.decimal_utils import decimal_json, decimal_text
+from portfolio_app.forms.transaction_forms import TransactionDateForm
+from portfolio_app.utils.decimal_utils import decimal_json, decimal_text, sell_max_text
 from portfolio_app.services import get_services
 from portfolio_app.services.overview_service import OverviewService
 from portfolio_app.calculators import PortfolioCalculator
@@ -71,6 +72,7 @@ def api_holdings() -> Response:
     Query Parameters:
         portfolio_id: Portfolio ID
         symbol: Ticker symbol
+        date: Optional sale date for an additional quantity limit
     """
     try:
         try:
@@ -90,9 +92,20 @@ def api_holdings() -> Response:
         if not portfolio:
             return jsonify({'error': MESSAGES['PORTFOLIO_NOT_FOUND']}), 404
 
-        held_qty = PortfolioCalculator.get_quantity_held_for_symbol(
-            portfolio_id, symbol, user_id=svc.portfolio_repo.user_id,
-        )
+        result = {'portfolio_id': portfolio_id, 'symbol': symbol}
+        if 'date' in request.args:
+            form = TransactionDateForm(request.args)
+            if not form.validate():
+                return jsonify({'error': form.errors['date']}), 400
+            held_qty, maximum = PortfolioCalculator.get_sale_capacity(
+                portfolio_id, symbol, form.get_cleaned_data()['date'],
+                user_id=svc.portfolio_repo.user_id,
+            )
+            result['max_sell_quantity'] = sell_max_text(maximum)
+        else:
+            held_qty = PortfolioCalculator.get_quantity_held_for_symbol(
+                portfolio_id, symbol, user_id=svc.portfolio_repo.user_id,
+            )
 
         held_qty_str = decimal_text(held_qty)
 
@@ -102,11 +115,10 @@ def api_holdings() -> Response:
         if held_qty_str == '' or held_qty_str == '-0':
             held_qty_str = '0'
 
-        return jsonify({
-            'portfolio_id': portfolio_id,
-            'symbol': symbol,
-            'held_quantity': held_qty_str,
-        })
+        result['held_quantity'] = held_qty_str
+        response = jsonify(result)
+        response.headers['Cache-Control'] = 'no-store'
+        return response
 
     except Exception:
         # Don't leak the raw exception text to the client — it surfaced

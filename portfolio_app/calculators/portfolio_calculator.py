@@ -8,7 +8,7 @@ from decimal import Decimal
 from portfolio_app.calculators.transaction_order import order_transactions
 from portfolio_app.calculators.financial_math import (
     calculate_cash_balance,
-    calculate_quantity_held,
+    calculate_quantity_held, sale_capacity,
 )
 from portfolio_app.calculators.financial_snapshots import (
     build_asset_snapshot, build_portfolio_snapshot, build_global_snapshot,
@@ -17,6 +17,7 @@ from portfolio_app.calculators.financial_snapshots import (
 from portfolio_app.models import Portfolio, Transaction, PortfolioEvent, Dividend, PortfolioTransfer
 from portfolio_app import db
 from portfolio_app.repositories.portfolio_transfer_repository import PortfolioTransferRepository
+from portfolio_app.repositories.transaction_repository import TransactionRepository
 from portfolio_app.repositories.read_snapshot import coherent_read
 from portfolio_app.utils.decimal_utils import ZERO
 from portfolio_app.utils.symbols import normalize_symbol
@@ -77,6 +78,13 @@ class PortfolioCalculator:
         transactions = query.order_by(Transaction.date.asc()).all()
 
         return calculate_quantity_held(transactions)
+
+    @staticmethod
+    @coherent_read
+    def get_sale_capacity(portfolio_id, symbol, effective_date, *, user_id):
+        repo = TransactionRepository(Transaction, db, user_id=user_id)
+        trades = repo.get_by_symbol(portfolio_id, symbol)
+        return sale_capacity(order_transactions(trades), effective_date)
 
     # ------------------------------------------------------------------
     # Portfolio-level aggregates

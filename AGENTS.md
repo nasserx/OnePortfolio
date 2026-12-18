@@ -37,6 +37,27 @@ If a task intentionally changes an existing invariant or architectural decision,
 
 ---
 
+# Branch naming
+
+Use `<type>/<short-description>` for new branches. Write the description in
+lowercase English with words separated by hyphens, for example
+`fix/financial-integrity`. Choose the prefix by the purpose of the change.
+
+- `feature/` for new features
+- `fix/` for bug fixes
+- `perf/` for performance improvements
+- `refactor/` for internal restructuring
+- `ui/` for visual and interaction improvements
+- `docs/` for documentation
+- `test/` for test coverage
+- `chore/` for maintenance
+- `hotfix/` for urgent production fixes
+
+Avoid tool or author prefixes such as `codex/`. Follow an explicit branch
+name supplied by the user.
+
+---
+
 # Architecture
 
 Preserve the existing OnePortfolio architecture and separation of responsibilities.

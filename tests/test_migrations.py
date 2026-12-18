@@ -283,10 +283,55 @@ def test_fresh_database_startup_creates_schema_and_sets_user_version(tmp_path):
         assert columns['password_hash'][3] == 0
 
 
+def test_schema_41_portfolio_ids_survive_upgrade_and_never_recycle(tmp_path):
+    path = tmp_path / 'portfolio-ids.sqlite'
+    _create_version_33_no_action_database(path)
+    first = create_app(_config_for(path))
+    with first.app_context():
+        db.engine.dispose()
+    with sqlite3.connect(path) as conn:
+        # Reproduce the pre-42 ORM definition, including its table-level key.
+        conn.executescript("""
+            PRAGMA foreign_keys=OFF;
+            CREATE TABLE old_portfolio (
+                id INTEGER NOT NULL, user_id INTEGER NOT NULL, name VARCHAR(50) NOT NULL,
+                created_at DATETIME, updated_at DATETIME, PRIMARY KEY (id),
+                FOREIGN KEY(user_id) REFERENCES user (id) ON DELETE CASCADE
+            );
+            INSERT INTO old_portfolio SELECT id,user_id,name,created_at,updated_at FROM portfolio;
+            DROP TABLE portfolio;
+            ALTER TABLE old_portfolio RENAME TO portfolio;
+            CREATE INDEX ix_portfolio_user_id ON portfolio (user_id);
+            PRAGMA user_version=41;
+        """)
+        before = conn.execute('SELECT * FROM portfolio').fetchall()
+        trades = conn.execute('SELECT * FROM "transaction"').fetchall()
+    upgraded = create_app(_config_for(path))
+    with upgraded.app_context():
+        db.engine.dispose()
+    with sqlite3.connect(path) as conn:
+        assert conn.execute('SELECT * FROM portfolio').fetchall() == before
+        assert conn.execute('SELECT * FROM "transaction"').fetchall() == trades
+        assert conn.execute('PRAGMA foreign_key_check').fetchall() == []
+        assert conn.execute('PRAGMA index_info(ix_portfolio_user_id)').fetchone()[2] == 'user_id'
+        sql = "INSERT INTO portfolio(user_id, name) VALUES (41, 'new')"
+        deleted = conn.execute(sql).lastrowid
+        assert deleted > 51
+        conn.execute('DELETE FROM portfolio WHERE id=?', (deleted,))
+        # Interrupted after the schema commit, before the version stamp.
+        conn.execute('PRAGMA user_version=41')
+    retried = create_app(_config_for(path))
+    with retried.app_context():
+        db.engine.dispose()
+    with sqlite3.connect(path) as conn:
+        assert conn.execute(sql).lastrowid > deleted
+        assert conn.execute('PRAGMA user_version').fetchone()[0] == TARGET_SCHEMA_VERSION
+
+
 def test_fresh_schema_uses_database_cascades_for_all_ownership_foreign_keys(tmp_path):
     app = create_app(_config_for(tmp_path / 'fresh-cascades.sqlite'))
 
-    assert TARGET_SCHEMA_VERSION == 41
+    assert TARGET_SCHEMA_VERSION == 42
     assert _foreign_key_contract(app, 'portfolio') == (
         ('user_id', 'user', 'id', 'NO ACTION', 'CASCADE'),
     )
@@ -831,7 +876,7 @@ def test_migration_removes_legacy_admin_column_and_preserves_user_graph(tmp_path
 def test_migration_hardens_otp_columns_and_invalidates_legacy_state(tmp_path):
     import sqlite3
 
-    assert TARGET_SCHEMA_VERSION == 41, 'Dividend preservation is the current forward revision'
+    assert TARGET_SCHEMA_VERSION == 42
     upgraded_path = tmp_path / 'legacy-otp-upgrade.sqlite'
     con = sqlite3.connect(upgraded_path)
     try:

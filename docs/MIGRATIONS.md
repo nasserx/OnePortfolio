@@ -4,7 +4,7 @@ OnePortfolio uses an in-app SQLite migration system in `portfolio_app/migrations
 
 ## Schema Version
 
-`TARGET_SCHEMA_VERSION = 41` in `portfolio_app/migrations.py` defines the current expected SQLite schema version.
+`TARGET_SCHEMA_VERSION = 42` in `portfolio_app/migrations.py` defines the current expected SQLite schema version.
 
 Startup migration state is stored in SQLite through:
 
@@ -174,6 +174,21 @@ Rollback to older application code requires restoring a schema-35 backup, not
 running the old Numeric models against schema 36. A down-migration would be lossy
 for newly accepted precision and is deliberately not provided.
 
+## Schema 42: portfolio identity
+
+Stop older workers and back up the database before upgrading. The startup lock
+protects a transactional rebuild of the portfolio table with SQLite
+`INTEGER PRIMARY KEY AUTOINCREMENT`. Existing IDs, owners, names, timestamps,
+indexes and dependent financial records stay in place. The sequence starts
+from the highest live ID and survives retries. Foreign keys are checked before
+commit. Fresh databases use the same ID policy.
+
+An ID could already have been recycled before this upgrade. Refresh forms opened
+on older versions before submitting new operations. Already committed requests
+still replay their saved receipts. Independent creates from current forms remain
+valid across unrelated changes. Keep the sequence intact when backing up and
+restoring. Older application versions lack the form safeguard.
+
 ## Schema 41: preserve unattributed dividend history
 
 This forward revision validates surviving dividend attribution **before any
@@ -188,7 +203,7 @@ The historical Step 22 ownerless-portfolio purge and Step 25 dividend deletion a
 removed. No account is chosen automatically, even if only one account exists.
 An interrupted legacy table rename can still be retried using the same IDs and
 explicit owner through the existing rename chain.
-Empty/fresh databases and databases passing all preflight checks advance to 41.
+This gate also applies to subsequent upgrades.
 No substitute ticker, amount, cash event or financial history is generated.
 
 For a stopped upgrade, retain an untouched backup and work on a disposable copy.

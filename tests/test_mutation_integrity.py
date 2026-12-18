@@ -13,7 +13,7 @@ from portfolio_app.calculators.portfolio_calculator import PortfolioCalculator a
 from portfolio_app.models import Transaction, PortfolioEvent, Dividend, PortfolioTransfer, User, MutationReceipt
 from portfolio_app.services.factory import Services
 from portfolio_app.services.mutation import current_revision, mutation_transaction
-from portfolio_app.utils.mutation_requests import issue_mutation_token
+from portfolio_app.utils.mutation_requests import _signer, issue_mutation_token
 from tests._auth import authenticate_client
 from tests.test_financial_baseline import ledger
 from tests.test_portfolio_transfers import pair, day, buy, transfer
@@ -73,6 +73,44 @@ def test_retry_has_exactly_one_effect_and_replays_original_response(pair, app, k
     assert second.json == first.json
     assert model.query.count() == count + 1
     assert PC.get_financial_snapshot(pair.uid) == snapshot
+
+
+@pytest.mark.parametrize('kind', ['Deposit', 'Buy', 'Dividend', 'Transfer'])
+def test_create_cannot_target_replacement_portfolio(pair, app, kind):
+    client = client_for(app, pair.uid)
+    path, values, _ = create_case(pair, kind)
+    if kind == 'Deposit':
+        path = f'/portfolios/deposit/{pair.c}'
+    elif kind == 'Transfer':
+        values['destination_portfolio_id'] = pair.c
+    else:
+        values['portfolio_id'] = pair.c
+    stale = token(app, pair.uid)
+    service = pair.svc.portfolio_service
+    service.delete_portfolio(pair.c)
+    replacement = service.create_portfolio('Third', user_id=pair.uid)
+    service.deposit_funds(replacement.id, D('500'), date=day(1))
+    expected = PC.get_financial_snapshot(pair.uid)
+    before = current_revision(pair.uid)
+    assert post(client, path, values, stale).status_code in (400, 404, 409)
+    assert PC.get_financial_snapshot(pair.uid) == expected
+    assert current_revision(pair.uid) == before
+    assert replacement.id != pair.c
+
+
+def test_pre_upgrade_form_requires_refresh_but_committed_receipt_still_replays(pair, app):
+    client = client_for(app, pair.uid)
+    path, values, _ = create_case(pair, 'Deposit')
+    fresh = token(app, pair.uid)
+    with app.app_context():
+        payload = _signer().loads(fresh)
+        payload.pop('version')
+        legacy = _signer().dumps(payload)
+    assert post(client, path, values, legacy).status_code == 409
+    result = post(client, path, values, fresh)
+    assert result.status_code == 200
+    assert post(client, path, values, legacy).json == result.json
+    assert PC.get_portfolio_snapshot(pair.a, user_id=pair.uid).cash_balance == D('1100')
 
 
 def test_two_intentionally_distinct_identical_buys_are_allowed(pair, app):

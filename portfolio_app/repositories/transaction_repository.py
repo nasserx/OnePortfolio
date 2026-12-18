@@ -29,6 +29,11 @@ class TransactionRepository(BaseRepository[Transaction]):
     def get_by_id(self, id: int) -> Optional[Transaction]:
         return self._scoped(self.model.query.filter(Transaction.id == id)).first()
 
+    def get_by_portfolio_ids(self, portfolio_ids: List[int]) -> List[Transaction]:
+        return self._scoped(
+            self.model.query.filter(Transaction.portfolio_id.in_(portfolio_ids))
+        ).order_by(Transaction.id).all()
+
     def get_by_portfolio_id(self, portfolio_id: int) -> List[Transaction]:
         return self._scoped(
             self.model.query.filter(Transaction.portfolio_id == portfolio_id)

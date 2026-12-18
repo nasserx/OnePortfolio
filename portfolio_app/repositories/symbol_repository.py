@@ -32,6 +32,11 @@ class SymbolRepository(BaseRepository[Symbol]):
             )
         ).first()
 
+    def get_by_portfolio_ids(self, portfolio_ids: List[int]) -> List[Symbol]:
+        return self._scoped(
+            self.model.query.filter(Symbol.portfolio_id.in_(portfolio_ids))
+        ).order_by(Symbol.id).all()
+
     def get_by_portfolio_id(self, portfolio_id: int) -> List[Symbol]:
         return self._scoped(
             self.model.query.filter(Symbol.portfolio_id == portfolio_id)

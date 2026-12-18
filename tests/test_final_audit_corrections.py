@@ -17,6 +17,7 @@ from tests.test_portfolio_transfers import pair, day
 from tests.test_auth import mail_log, _begin, _verify
 from tests._auth import authenticate_client
 from portfolio_app.repositories.read_snapshot import read_snapshot
+from portfolio_app.repositories import PortfolioRepository
 from portfolio_app.services.mutation import mutation_transaction
 from portfolio_app.routes.transactions import _get_transactions_page_context
 from portfolio_app.routes.portfolios import _get_portfolios_page_context
@@ -90,12 +91,12 @@ def test_global_read_is_one_committed_state_during_transfer(pair, app, monkeypat
     with db.engine.connect() as connection:
         connection.exec_driver_sql('PRAGMA journal_mode=WAL')
     before = PC.get_financial_snapshot(p.uid)
-    original = PC.get_portfolio_snapshot
+    original = PortfolioRepository.get_all
     changed = False
 
-    def interleave(pid, **kwargs):
+    def interleave(repo, **kwargs):
         nonlocal changed
-        result = original(pid, **kwargs)
+        result = original(repo, **kwargs)
         if not changed:
             changed = True
             with app.app_context():  # A genuinely separate Session/connection.
@@ -103,8 +104,9 @@ def test_global_read_is_one_committed_state_during_transfer(pair, app, monkeypat
                 db.session.remove()
         return result
 
-    monkeypatch.setattr(PC, 'get_portfolio_snapshot', interleave)
+    monkeypatch.setattr(PortfolioRepository, 'get_all', interleave)
     result = PC.get_financial_snapshot(p.uid)
+    assert changed
     assert result == before
     assert result.totals['net_internal_transfers'] == D('0')
 
@@ -135,7 +137,7 @@ def test_portfolio_read_during_separate_connection_mutation(pair, app, monkeypat
     with db.engine.connect() as connection:
         connection.exec_driver_sql('PRAGMA journal_mode=WAL')
     before = PC.get_portfolio_snapshot(p.a, user_id=p.uid)
-    original = PC._dividend_income_by_symbol
+    original = PortfolioRepository.get_by_id
     changed = False
 
     def interleave(*args, **kwargs):
@@ -156,8 +158,9 @@ def test_portfolio_read_during_separate_connection_mutation(pair, app, monkeypat
                 db.session.remove()
         return result
 
-    monkeypatch.setattr(PC, '_dividend_income_by_symbol', interleave)
+    monkeypatch.setattr(PortfolioRepository, 'get_by_id', interleave)
     assert PC.get_portfolio_snapshot(p.a, user_id=p.uid) == before
+    assert changed
     after = PC.get_portfolio_snapshot(p.a, user_id=p.uid)
     assert after != before
     assert after.cash_balance == p.svc.portfolio_service.cash_account.ledger(p.a).closing_cash
@@ -169,7 +172,7 @@ def test_page_history_and_metrics_share_database_snapshot(pair, app, monkeypatch
     p.svc.transaction_service.add_transaction(p.a, 'Buy', 'BTC', D('100'), D('2'), D('0'), date=day(1))
     with db.engine.connect() as connection:
         connection.exec_driver_sql('PRAGMA journal_mode=WAL')
-    original = PC.get_portfolio_snapshot
+    original = PortfolioRepository.get_all
     changed = False
 
     def interleave(*args, **kwargs):
@@ -184,7 +187,7 @@ def test_page_history_and_metrics_share_database_snapshot(pair, app, monkeypatch
                 db.session.remove()
         return result
 
-    monkeypatch.setattr(PC, 'get_portfolio_snapshot', interleave)
+    monkeypatch.setattr(PortfolioRepository, 'get_all', interleave)
     with app.test_request_context():
         login_user(db.session.get(User, p.uid))
         if page == 'assets':
@@ -196,6 +199,7 @@ def test_page_history_and_metrics_share_database_snapshot(pair, app, monkeypatch
             rows = _get_portfolios_page_context()['portfolio_details']
             assert sum(row['cash_balance'] for row in rows) == D('800')
             assert not any('Transfer' in event.event_type for row in rows for event in row['events'])
+        assert changed
 
 
 def test_read_boundary_is_real_deferred_read_only_and_releases_on_error(pair):

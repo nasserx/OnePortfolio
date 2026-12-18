@@ -5,6 +5,7 @@ from flask import Blueprint, render_template, request, redirect, url_for, flash
 from flask_login import login_required, current_user
 from portfolio_app.services.mutation import abort_mutation
 from portfolio_app.repositories.read_snapshot import coherent_read
+from portfolio_app.repositories.financial_records import load_portfolio_records
 from portfolio_app.services import get_services, ValidationError
 from portfolio_app.forms import (
     PortfolioAddForm,
@@ -34,15 +35,14 @@ def _get_portfolios_page_context():
     svc = get_services()
     portfolios = svc.portfolio_repo.get_all()
     uid = svc.portfolio_repo.user_id
-    transfers = svc.transfer_repo.get_by_portfolio_ids([p.id for p in portfolios])
+    records = load_portfolio_records([p.id for p in portfolios], user_id=uid)
     names = {p.id: p.name for p in portfolios}
 
     portfolio_details = []
     for portfolio in portfolios:
-        events = svc.portfolio_event_repo.get_by_portfolio_id(portfolio.id)
-        events = build_portfolio_entries(portfolio.id, events, transfers, names)
-
-        snapshot = PortfolioCalculator.get_portfolio_snapshot(portfolio.id, user_id=uid)
+        rows = records[portfolio.id]
+        events = build_portfolio_entries(portfolio.id, rows.events, rows.transfers, names)
+        snapshot = PortfolioCalculator.snapshot_from_records(portfolio.id, portfolio.name, rows)
         portfolio_details.append({
             'portfolio': portfolio,
             'events': events,

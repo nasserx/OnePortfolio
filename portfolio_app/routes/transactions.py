@@ -2,16 +2,18 @@
 
 import logging
 import json
-from urllib.parse import quote
+from urllib.parse import quote, unquote
 from flask import Blueprint, render_template, request, redirect, url_for, flash, jsonify
 from flask_login import login_required, current_user
 from decimal import Decimal
-from sqlalchemy.exc import OperationalError
 from portfolio_app.services.mutation import abort_mutation
 from portfolio_app.repositories.read_snapshot import coherent_read
+from portfolio_app.repositories.financial_records import load_portfolio_records
 from portfolio_app.services import get_services, ValidationError
 from portfolio_app.calculators import PortfolioCalculator
-from portfolio_app.calculators.financial_snapshots import build_global_snapshot
+from portfolio_app.calculators.financial_snapshots import (
+    build_asset_snapshot, build_global_snapshot, sum_dividend_income_details,
+)
 from portfolio_app.forms import (
     TransactionAddForm, TransactionEditForm, SymbolAddForm, SymbolDeleteForm,
     DividendAddForm, DividendEditForm,
@@ -71,97 +73,97 @@ def _decimal_places(value) -> int:
     return len(fractional)
 
 
-@coherent_read
-def _get_transactions_page_context(portfolio_filter=''):
-    """Build context data for the transactions page."""
-    svc = get_services()
-    portfolio_repo, transaction_repo, symbol_repo = svc.portfolio_repo, svc.transaction_repo, svc.symbol_repo
-    portfolio_filter = (portfolio_filter or '').strip()
-    portfolios = portfolio_repo.get_all()
-    holdings = []
-    snapshots = {}
+def _asset_key(portfolio, symbol):
+    # Punctuation is significant: BRK.B and BRK_B are different ledgers.
+    return f'{portfolio.id}:{quote(symbol, safe="")}'
 
-    for portfolio in portfolios:
-        if portfolio_filter and portfolio.name != portfolio_filter:
-            continue
 
-        snapshot = PortfolioCalculator.get_portfolio_snapshot(
-            portfolio.id, user_id=portfolio_repo.user_id,
-        )
-        snapshots[portfolio.id] = snapshot
-        # Include accepted dividend-only assets without inventing holdings or
-        # tracked-symbol records. Canonical assets already union trades/dividends.
-        tracked_symbols = set(snapshot.assets)
-        tracked_by_ticker = {}
-
-        try:
-            portfolio_symbols = symbol_repo.get_by_portfolio_id(portfolio.id)
-            for s in portfolio_symbols:
-                sym_norm = PortfolioCalculator.normalize_symbol(s.symbol)
-                if sym_norm:
-                    tracked_by_ticker[sym_norm] = s
-                    tracked_symbols.add(sym_norm)
-        except OperationalError:
-            tracked_by_ticker = {}
-
-        portfolio_transactions = transaction_repo.get_by_portfolio_id(portfolio.id)
-
-        transactions_by_symbol = {}
-        for t in portfolio_transactions:
-            sym_norm = PortfolioCalculator.normalize_symbol(t.symbol)
-            if not sym_norm:
-                continue
-            transactions_by_symbol.setdefault(sym_norm, []).append(t)
-            tracked_symbols.add(sym_norm)
-
-        for sym_norm in sorted(tracked_symbols):
-            transactions = transactions_by_symbol.get(sym_norm, [])
-            transactions_desc = list(reversed(transactions))
-
-            price_decimal_places = max((_decimal_places(t.price) for t in transactions), default=0)
-            price_decimal_places = max(0, min(int(price_decimal_places), 10))
-
-            average_unit_cost_decimal_places = max(2, price_decimal_places)
-            asset = snapshot.asset(sym_norm)
-            summary = asset.as_assets_summary()
-
-            # Preserve punctuation: BRK.B and BRK_B must target different ledgers.
-            html_group_id = f'{portfolio.id}:{quote(sym_norm, safe="")}'
-            tracked = tracked_by_ticker.get(sym_norm)
-            holdings.append({
-                'portfolio': portfolio,
-                'symbol': sym_norm,
-                'html_group_id': html_group_id,
-                'transactions': transactions_desc,
-                'transaction_projections': asset.transaction_projections,
-                'summary': summary,
-                'price_decimal_places': price_decimal_places,
-                'average_unit_cost_decimal_places': average_unit_cost_decimal_places,
-                'symbol_id': tracked.id if tracked else None,
-            })
-
-    # Load dividends grouped by (portfolio_id, symbol) — single query for all portfolios
-    visible_portfolio_ids = [p.id for p in portfolios if not portfolio_filter or p.name == portfolio_filter]
-    dividends_by_symbol: dict = {}
-    dividend_totals = {
-        (pid, symbol): dividend_income
-        for pid, snapshot in snapshots.items()
-        for symbol, dividend_income in snapshot.dividend_income_by_symbol.items()
-    }
-    for div in svc.dividend_repo.get_by_portfolio_ids(visible_portfolio_ids):
-        sym = PortfolioCalculator.normalize_symbol(div.symbol)
-        if not sym:
-            logger.debug('Dividend id=%s has no symbol, skipping display', div.id)
-            continue
-        key = (div.portfolio_id, sym)
-        dividends_by_symbol.setdefault(key, []).append(div)
-
+def _holding(portfolio, asset, transactions, symbol_id):
+    places = max((_decimal_places(t.price) for t in transactions), default=0)
+    places = min(places, 10)
     return {
-        'holdings': holdings,
-        'asset_totals': build_global_snapshot(snapshots.values()).totals,
+        'portfolio': portfolio,
+        'symbol': asset.symbol,
+        'html_group_id': _asset_key(portfolio, asset.symbol),
+        'transactions': list(reversed(transactions)),
+        'transaction_projections': asset.transaction_projections,
+        'summary': asset.as_assets_summary(),
+        'price_decimal_places': places,
+        'average_unit_cost_decimal_places': max(2, places),
+        'symbol_id': symbol_id,
+    }
+
+
+def _asset_detail(svc, visible, key):
+    """Accept only a canonical link within the current owner's filtered list."""
+    identifier, _, encoded = key.partition(':')
+    portfolio = next((p for p in visible if str(p.id) == identifier), None)
+    symbol = PortfolioCalculator.normalize_symbol(unquote(encoded))
+    if not portfolio or not symbol or key != _asset_key(portfolio, symbol):
+        return None
+
+    pid = portfolio.id
+    tracked = svc.symbol_repo.get_by_portfolio_and_ticker(pid, symbol)
+    transactions = svc.transaction_repo.get_by_symbol(pid, symbol)
+    dividends = svc.dividend_repo.get_by_symbol(pid, symbol)
+    if not (tracked or transactions or dividends):
+        return None
+
+    income = sum_dividend_income_details(sorted(dividends, key=lambda row: row.id))
+    asset = build_asset_snapshot(symbol, transactions, income.get(symbol, Decimal('0')))
+    # Keep the original history tie-breaker for trades on the same calendar day.
+    transactions.sort(key=lambda row: row.id)
+    return {
+        'active_asset': _holding(portfolio, asset, transactions, tracked.id if tracked else None),
+        'dividends_by_symbol': {(pid, symbol): dividends},
+    }
+
+
+@coherent_read
+def _get_transactions_page_context(portfolio_filter='', asset_key=None):
+    """Build either a scoped list or one asset's history in this read snapshot."""
+    svc = get_services()
+    portfolio_filter = (portfolio_filter or '').strip()
+    portfolios = svc.portfolio_repo.get_all()
+    visible = [p for p in portfolios if not portfolio_filter or p.name == portfolio_filter]
+    context = {
         'portfolios': portfolios,
         'transaction_types': Config.TRANSACTION_TYPES,
         'selected_portfolio': portfolio_filter,
+    }
+    if asset_key:
+        detail = _asset_detail(svc, visible, asset_key)
+        return {**context, **detail} if detail else None
+
+    records = load_portfolio_records(
+        [p.id for p in visible], user_id=svc.portfolio_repo.user_id, include_trackers=True,
+    )
+    holdings = []
+    snapshots = []
+    dividends_by_symbol = {}
+    dividend_totals = {}
+    for portfolio in visible:
+        pid = portfolio.id
+        rows = records[pid]
+        snapshot = PortfolioCalculator.snapshot_from_records(pid, portfolio.name, rows)
+        snapshots.append(snapshot)
+        # Include dividend-only and tracked-but-empty symbols without creating rows.
+        for symbol in sorted(snapshot.assets.keys() | rows.trackers.keys()):
+            holdings.append(_holding(
+                portfolio, snapshot.asset(symbol), rows.trades_by_symbol.get(symbol, []),
+                rows.trackers.get(symbol),
+            ))
+        for symbol, amount in snapshot.dividend_income_by_symbol.items():
+            dividend_totals[pid, symbol] = amount
+        for row in rows.dividends:
+            symbol = PortfolioCalculator.normalize_symbol(row.symbol)
+            if symbol:
+                dividends_by_symbol.setdefault((pid, symbol), []).append(row)
+
+    return {
+        **context,
+        'holdings': holdings,
+        'asset_totals': build_global_snapshot(snapshots).totals,
         'dividends_by_symbol': dividends_by_symbol,
         'dividend_totals': dividend_totals,
     }
@@ -172,14 +174,9 @@ def _get_transactions_page_context(portfolio_filter=''):
 def transaction_list():
     """Transactions page."""
     portfolio_filter = request.args.get('portfolio', '')
-    ctx = _get_transactions_page_context(portfolio_filter)
-    asset_key = request.args.get('asset')
-    if asset_key:
-        # Resolve the opaque key against this user's already filtered holdings.
-        selected = next((item for item in ctx['holdings'] if item['html_group_id'] == asset_key), None)
-        if selected is None:
-            return redirect(url_for('transactions.transaction_list', portfolio=portfolio_filter or None))
-        ctx['active_asset'] = selected
+    ctx = _get_transactions_page_context(portfolio_filter, asset_key=request.args.get('asset'))
+    if ctx is None:
+        return redirect(url_for('transactions.transaction_list', portfolio=portfolio_filter or None))
     return render_template(
         'assets.html',
         **ctx,

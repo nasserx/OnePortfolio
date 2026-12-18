@@ -252,6 +252,16 @@ class AuthService:
         return code
 
     @_email_reservation
+    def discard_undelivered_email_change(self, user: User, email: str, code: str) -> None:
+        """Release only the challenge whose delivery failed outside the lock."""
+        if user.pending_email == email.lower() and verify_otp(
+            user.verification_code, code, purpose='email-change',
+            context=(str(user.id), user.pending_email),
+        ):
+            self._clear_pending_email_state(user)
+            self.user_repo.commit()
+
+    @_email_reservation
     def cancel_email_change(self, user: User) -> None:
         self._clear_pending_email_state(user)
         self.user_repo.commit()

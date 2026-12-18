@@ -125,6 +125,11 @@ explicitly cancelling a pending change releases its old address and invalidates
 the old code. `POST /settings/email/cancel` requires login, recent authentication
 and the existing CSRF protection; no navigation/back link implicitly cancels it.
 
+A failed delivery of an email-change code returns the address form with an
+error and the entered address. The service rechecks the pending address and
+code under the writer lock before releasing that reservation. A later request
+remains valid. The existing send budget still counts failed delivery attempts.
+
 Registration, email-change staging, resends and confirmations recheck reservations
 under a SQLite `BEGIN IMMEDIATE` writer reservation, including refreshing objects
 loaded before the lock. Services hold it through their commit; failures/early
@@ -353,8 +358,8 @@ JSON write path bypasses these services. Registration/email/login/challenge
 operations are nonfinancial and retain their existing authentication boundaries.
 
 Assets Sell Max accepts a holdings response only for the latest request and the
-current portfolio/symbol while its dialog is open. Changing the selection or
-closing the dialog immediately invalidates the cached quantity; Max stays
+current portfolio, symbol and sale date while its dialog is open. Changing the
+selection or closing the dialog invalidates the cached quantity. Max stays
 disabled during loading and after failure. Late successes and failures cannot
 replace that state, including after reopening the same selection. Max copies the
 exact decimal string; final sale validation remains authoritative on the server.

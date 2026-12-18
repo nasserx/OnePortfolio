@@ -53,18 +53,44 @@ class AssetReplayResult:
     projections: Tuple[TransactionFinancialProjection, ...]
 
 
+def _quantity_after(held, transaction):
+    quantity = to_decimal(transaction.quantity)
+    if transaction.transaction_type == 'Buy':
+        return exact_add(held, quantity)
+    if transaction.transaction_type == 'Sell':
+        return exact_subtract(held, quantity)
+    return held
+
+
 def calculate_quantity_held(transactions):
     """Calculate held quantity from pre-filtered transaction records."""
     quantity_held = ZERO
 
     for transaction in transactions:
-        quantity = to_decimal(transaction.quantity)
-        if transaction.transaction_type == 'Buy':
-            quantity_held = exact_add(quantity_held, quantity)
-        elif transaction.transaction_type == 'Sell':
-            quantity_held = exact_subtract(quantity_held, quantity)
+        quantity_held = _quantity_after(quantity_held, transaction)
 
     return quantity_held
+
+
+def sale_capacity(ordered_trades, effective_date):
+    """Current holding and largest new sale that preserves every later balance.
+
+    A new sale follows all trades on its calendar day. It reduces every
+    subsequent balance by the same quantity, so the lowest one is binding.
+    """
+    day = effective_date.date()
+    held = ZERO
+    limit = None
+    for trade in ordered_trades:
+        if limit is None and trade.date is not None and trade.date.date() > day:
+            limit = held
+        held = _quantity_after(held, trade)
+        if held < ZERO:
+            # The write-side walk rejects an already uncovered historical sale.
+            limit = ZERO
+        elif limit is not None:
+            limit = min(limit, held)
+    return held, held if limit is None else limit
 
 
 def replay_symbol_transactions(transactions):

@@ -37,6 +37,7 @@ MESSAGES = {
     'DIVIDEND_DELETE_FAILED':      "We couldn't remove the dividend income. Please try again in a moment.",
     'SYMBOL_ADD_FAILED':           "We couldn't track this asset. Please try again in a moment.",
     'SYMBOL_DELETE_FAILED':        "We couldn't stop tracking this asset. Please try again in a moment.",
+    'EMAIL_CODE_SEND_FAILED':      "We couldn't send the verification code. Please try again.",
     'EMAIL_UPDATE_FAILED':         "We couldn't update your email. Please try again in a moment.",
     # Not-found errors
     'PORTFOLIO_NOT_FOUND':         "This portfolio no longer exists.",

@@ -309,6 +309,13 @@ def settings():
     return render_template('auth/settings.html')
 
 
+def _deliver_email_change(email, code):
+    if send_verification_email(email, code):
+        return True
+    get_services().auth_service.discard_undelivered_email_change(current_user, email, code)
+    return False
+
+
 @auth_bp.route('/update-email', methods=['GET', 'POST'])
 @login_required
 @_account_code_limit('email-change-code')
@@ -323,8 +330,9 @@ def update_email():
             try:
                 new_email = form.get_cleaned_data()['email']
                 code = get_services().auth_service.stage_email_change(current_user, new_email)
-                send_verification_email(new_email, code)
-                return redirect(url_for('auth.verify_email_change'))
+                if _deliver_email_change(new_email, code):
+                    return redirect(url_for('auth.verify_email_change'))
+                errors['__all__'] = MESSAGES['EMAIL_CODE_SEND_FAILED']
             except ValueError as exc:
                 errors['__all__'] = str(exc)
             except Exception:
@@ -385,8 +393,13 @@ def resend_email_change():
             'auth.reauthenticate', next=url_for('auth.verify_email_change'),
         ))
     code = get_services().auth_service.resend_email_change(current_user)
-    if code and current_user.pending_email:
-        send_verification_email(current_user.pending_email, code)
+    email = current_user.pending_email
+    if code and email and not _deliver_email_change(email, code):
+        return render_template(
+            'auth/update_email.html', current_email=current_user.email,
+            form_errors={'__all__': MESSAGES['EMAIL_CODE_SEND_FAILED']},
+            form_values={'email': email},
+        )
     flash(MESSAGES['VERIFICATION_CODE_RESEND_RESULT'], 'info')
     return redirect(url_for('auth.verify_email_change'))
 

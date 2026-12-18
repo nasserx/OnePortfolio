@@ -145,7 +145,11 @@ still checks the full history for the transaction date and both portfolios.
 Holdings are grouped by portfolio and symbol. The banner
 uses current cost basis, realized trading gains and dividends for the selected
 portfolio scope. The row links to Entry History for that symbol and portfolio.
-The adjacent menu keeps Buy / Sell, Add Dividends and Remove available.
+The menu offers Buy / Sell and Add Dividends. Only tracked symbols offer
+Remove, with the ticker, portfolio name and affected entry counts in the dialog.
+For holdings derived from transactions or dividends alone, individual entries
+remain manageable in Entry History. Sell Max follows the selected trade date.
+Changing the date invalidates earlier results and preserves typed quantities.
 The Assets breadcrumb restores the portfolio filter and symbol search.
 An unavailable portfolio filter offers View All Assets. Keep this distinct
 from a valid portfolio with no assets and preserve the scope until the user

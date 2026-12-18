@@ -1031,3 +1031,44 @@ def test_legacy_auth_configuration_and_password_verifiers_are_absent():
         assert not hasattr(Config, setting)
     assert not hasattr(User, 'check_password')
     assert not hasattr(User, 'set_password')
+
+
+@pytest.mark.parametrize('resend', [False, True])
+def test_email_change_delivery_failure_stays_retryable(app, client, mail_log, monkeypatch, resend):
+    uid, _, _ = _create_user(app)
+    _verify(client, _begin(client, mail_log))
+    values = {'email': 'new@example.com'}
+    if resend:
+        assert client.post('/update-email', data=values).status_code == 302
+    with monkeypatch.context() as patch:
+        patch.setattr('portfolio_app.routes.auth.send_verification_email', lambda *args: False)
+        path = '/settings/email/resend' if resend else '/update-email'
+        response = client.post(path, data={} if resend else values)
+    assert response.status_code == 200
+    assert 'value="new@example.com"' in response.text
+    assert 'send the verification code' in response.text
+    with app.app_context():
+        user = db.session.get(User, uid)
+        assert user.email == 'alice@example.com'
+        assert user.pending_email is None
+        assert user.verification_code is None
+    assert client.post('/update-email', data=values).headers['Location'].endswith('/settings/email/verify')
+    assert client.post('/settings/email/verify', data={'code': mail_log[-1][1]}).status_code == 302
+    with app.app_context():
+        assert db.session.get(User, uid).email == 'new@example.com'
+
+
+def test_late_delivery_failure_preserves_a_newer_email_code(app, monkeypatch):
+    uid, _, _ = _create_user(app)
+    with app.app_context():
+        user = db.session.get(User, uid)
+        service = Services().auth_service
+        address = 'new@example.com'
+        codes = iter(('123456', '234567'))
+        monkeypatch.setattr(service, '_make_verification_code', lambda: next(codes))
+        old = service.stage_email_change(user, address)
+        new = service.resend_email_change(user)
+        service.discard_undelivered_email_change(user, address, old)
+        assert user.pending_email == address
+        assert user.verification_code_failed_attempts == 0
+        assert service.verify_email_change(user, new)[0]

@@ -41,13 +41,13 @@ function setup() {
     const el = id => document.getElementById(id);
     const emit = (id, event) => el(id).dispatchEvent(new Event(event));
     const requests = [];
-    const context = vm.createContext({document, window: {}, Event, queueMicrotask,
+    const context = vm.createContext({document, window: {}, Event, queueMicrotask, URLSearchParams, browserTimeZone: () => 'UTC',
         fetch(url) {
             const response = deferred();
             const body = deferred();
             requests.push({url, response, body,
                 headers() { response.resolve({ok: true, json: () => body.promise}); },
-                succeed(quantity) { this.headers(); body.resolve({held_quantity: quantity}); },
+                succeed(quantity) { this.headers(); body.resolve({held_quantity: "999", max_sell_quantity: quantity}); },
                 fail() { response.reject(new Error('Network failure')); },
             });
             return response.promise;
@@ -61,6 +61,7 @@ function setup() {
         open(symbol = 'A', portfolio = '1') {
             el('portfolio_id').value = portfolio;
             el('symbol').value = symbol;
+            el('add_tx_date').value = '2024-01-02';
             this.type('Sell'); // The production open function populates before show.
             emit('addTransactionModal', 'show.bs.modal');
             emit('addTransactionModal', 'shown.bs.modal');
@@ -69,6 +70,7 @@ function setup() {
         hidden() { emit('addTransactionModal', 'hidden.bs.modal'); },
         symbol(value) { el('symbol').value = value; emit('symbol', 'input'); },
         portfolio(value) { el('portfolio_id').value = value; emit('portfolio_id', 'change'); },
+        date(value) { el('add_tx_date').value = value; emit('add_tx_date', 'input'); emit('add_tx_date', 'change'); },
         type(value) { el('transaction_type').value = value; emit('transaction_type', 'change'); },
         max() { emit('add_sell_max_btn', 'click'); },
         assertUnavailable() {
@@ -95,7 +97,7 @@ test('late quantity 5 cannot replace current asset quantity 100', async () => {
 test('same symbol in a different portfolio uses only the latest portfolio', async () => {
     const ui = setup();
     ui.portfolio('2');
-    assert.match(ui.requests[1].url, /portfolio_id=2&symbol=A$/);
+    assert.match(ui.requests[1].url, /portfolio_id=2&symbol=A&date=2024-01-02&user_timezone=UTC$/);
     ui.requests[1].succeed('100'); await flush();
     ui.requests[0].succeed('5'); await flush();
     ui.max(); assert.equal(ui.quantity.value, '100');
@@ -139,7 +141,7 @@ test('selection changing while JSON is pending invalidates that body too', async
     ui.requests[0].headers(); await flush();
     ui.symbol('B');
     ui.requests[1].succeed('100'); await flush();
-    ui.requests[0].body.resolve({held_quantity: '5'}); await flush();
+    ui.requests[0].body.resolve({max_sell_quantity: '5'}); await flush();
     ui.max(); assert.equal(ui.quantity.value, '100');
 });
 
@@ -226,7 +228,7 @@ test('normal Max preserves the complete decimal string and notifies previews onc
     let inputs = 0;
     ui.quantity.addEventListener('input', () => inputs++);
     ui.assertUnavailable();
-    assert.match(ui.requests[0].url, /portfolio_id=1&symbol=A$/);
+    assert.match(ui.requests[0].url, /portfolio_id=1&symbol=A&date=2024-01-02&user_timezone=UTC$/);
     ui.requests[0].succeed(exact); await flush();
     assert.equal(ui.button.disabled, false);
     ui.max(); assert.equal(ui.quantity.value, exact); assert.equal(inputs, 1);
@@ -238,4 +240,21 @@ test('zero, negative and invalid quantities never enable or populate Max', async
         ui.requests[0].succeed(value); await flush();
         ui.assertUnavailable();
     }
+});
+
+test('changing the sale date invalidates old results without overwriting the draft', async () => {
+    const ui = setup();
+    ui.quantity.value = '1';
+    ui.date('2024-01-01');
+    assert.equal(ui.requests.length, 2);
+    assert.match(ui.requests[1].url, /date=2024-01-01/);
+    ui.requests[1].succeed('2'); await flush();
+    ui.requests[0].succeed('10'); await flush();
+    assert.equal(ui.quantity.value, '1');
+    ui.max(); assert.equal(ui.quantity.value, '2');
+    ui.date(''); ui.assertUnavailable();
+    ui.date('2024-01-02'); ui.assertUnavailable();
+    ui.requests[2].headers();
+    ui.requests[2].body.resolve({held_quantity: '10'}); await flush();
+    ui.assertUnavailable();
 });

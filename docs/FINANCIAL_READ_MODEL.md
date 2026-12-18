@@ -66,7 +66,13 @@ read boundary described below keeps all inputs to a complete report coherent.
 - `get_realized_earnings_for_portfolio`, `get_user_symbol_financials` and
   `get_symbol_financials` are read adapters, not performance methodologies.
 - `/api/portfolio-summary` serializes the same canonical portfolio rows.
-- `/api/holdings` remains a lightweight, sequence-independent quantity read.
+- `/api/holdings` returns the current `held_quantity`. Supplying `date` and
+  the browser's `user_timezone` also returns `max_sell_quantity` as exact text.
+  A new Sell follows all trades on the chosen day. The lowest quantity from
+  that point through the remaining ledger bounds the sale. An uncovered
+  historical sale disables Max. The suggested quantity is limited to the
+  largest permitted input that fits, without rounding up or changing stored
+  quantities. The server revalidates the trade on submission.
 - Allocation charts retain positive-value filtering, top-three grouping with an Others slice and
   presentation-only numeric serialization. Allocation is not trading return.
 - Services retain chronological quantity walks, prospective daily cash paths and fee

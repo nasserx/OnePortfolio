@@ -8,7 +8,17 @@ from portfolio_app.utils.messages import MESSAGES
 from config import Config
 
 
-class TransactionAddForm(BaseForm):
+class TransactionDateForm(BaseForm):
+    """Shared effective date for a proposed trade and its Sell Max lookup."""
+
+    def validate(self) -> bool:
+        parsed = self._parse_date_not_future(self._get_string('date', default=''), 'date')
+        if parsed is not None:
+            self.cleaned_data['date'] = parsed
+        return not self.has_errors()
+
+
+class TransactionAddForm(TransactionDateForm):
     """Form for adding a new transaction."""
 
     def __init__(self, data: dict, portfolios: List[Portfolio]):
@@ -62,12 +72,7 @@ class TransactionAddForm(BaseForm):
         if self._validate_max_length('notes', notes, NOTES_MAX_LENGTH, MESSAGES['NOTES_TOO_LONG']):
             self.cleaned_data['notes'] = notes
 
-        date_str = self._get_string('date', default='')
-        parsed = self._parse_date_not_future(date_str, 'date')
-        if parsed is not None:
-            self.cleaned_data['date'] = parsed
-
-        return not self.has_errors()
+        return super().validate()
 
 
 class TransactionEditForm(BaseForm):

@@ -280,6 +280,7 @@
                                 <span>Add Dividends</span>
                             </button>
                         </li>
+                        {% if item.symbol_id is not none %}
                         <li><hr class="dropdown-divider"></li>
                         <li>
                             <button type="button" class="dropdown-item dropdown-item--danger js-delete-symbol-btn"
@@ -292,6 +293,7 @@
                                 <span>Remove</span>
                             </button>
                         </li>
+                        {% endif %}
                         {% endcall %}
                     </div>
                 </div>
@@ -599,7 +601,7 @@
                 </div>
                 <div class="modal-body">
                     {{ form_error() }}
-                    <p class="mb-2" id="deleteSymbolDescription">Remove <span class="text-emphasis" id="delete_symbol_name"></span>?</p>
+                    <p class="mb-2" id="deleteSymbolDescription">Remove <bdi class="text-emphasis" id="delete_symbol_name"></bdi> from <bdi class="text-emphasis" id="delete_symbol_portfolio_name"></bdi>?</p>
                     <div id="delete_symbol_warning" class="alert alert-warning mb-2 d-none">
                         {{ icon('alert-triangle') }}
                         <span id="delete_symbol_warning_text"></span>
@@ -818,16 +820,11 @@ function openAddSymbolModal() {
             }
 
             if (which === 'deleteSymbolModal') {
-                const portfolioId = payload && payload.portfolio_id ? payload.portfolio_id : '';
-                const symbol = payload && payload.symbol ? payload.symbol : '';
-
-                const portfolioInput = document.getElementById('delete_symbol_portfolio_id');
-                const symbolInput = document.getElementById('delete_symbol_ticker');
-
-                if (portfolioInput) portfolioInput.value = portfolioId ? String(portfolioId) : '';
-                if (symbolInput) symbolInput.value = (symbol || '').toUpperCase();
-
-                window.OnePortfolioDialogs.show(document.getElementById('deleteSymbolModal'));
+                const trigger = Array.from(document.querySelectorAll('.js-delete-symbol-btn')).find(
+                    button => button.dataset.portfolioId === String(payload.portfolio_id)
+                        && button.dataset.symbol === payload.symbol
+                );
+                if (trigger) trigger.click();
             }
 
             if (which === 'addDividendModal') {
@@ -1024,6 +1021,7 @@ window.openDeleteSymbolModal = function(portfolioId, portfolioName, symbol, txCo
     var warningText = document.getElementById('delete_symbol_warning_text');
 
     if (symbolName) symbolName.textContent = (symbol || '').toUpperCase();
+    document.getElementById('delete_symbol_portfolio_name').textContent = portfolioName;
 
     var removalCounts = [];
     if (txCount > 0) {
@@ -1052,24 +1050,26 @@ window.openDeleteSymbolModal = function(portfolioId, portfolioName, symbol, txCo
     const portfolioSelect = document.getElementById('portfolio_id');
     const symbolInput = document.getElementById('symbol');
     const quantityInput = document.getElementById('quantity');
+    const dateInput = document.getElementById('add_tx_date');
     const maxRow = document.getElementById('add_sell_max_row');
     const maxBtn = document.getElementById('add_sell_max_btn');
 
-    if (!modalEl || !typeSelect || !portfolioSelect || !symbolInput || !quantityInput || !maxRow || !maxBtn || !buyBtn || !sellBtn) return;
+    if (!modalEl || !typeSelect || !portfolioSelect || !symbolInput || !quantityInput || !dateInput || !maxRow || !maxBtn || !buyBtn || !sellBtn) return;
 
-    let lastHeldQty = null;
+    let lastMaximum = null;
     let active = false;
     let currentRequest = null;
 
-    function setState({ visible, enabled, heldQty }) {
+    function setState({ visible, enabled, maximum }) {
         maxRow.classList.toggle('d-none', !visible);
         maxBtn.disabled = !enabled;
-        lastHeldQty = heldQty;
+        lastMaximum = maximum;
     }
 
     function isCurrent(pending) {
         return active && pending !== null && pending === currentRequest
             && typeSelect.value === 'Sell'
+            && dateInput.value === pending.date
             && portfolioSelect.value === pending.portfolioId
             && (symbolInput.value || '').trim().toUpperCase() === pending.symbol;
     }
@@ -1078,34 +1078,39 @@ window.openDeleteSymbolModal = function(portfolioId, portfolioName, symbol, txCo
         const isSell = typeSelect.value === 'Sell';
         // Invalidate synchronously, including when closing or clearing a field.
         currentRequest = null;
-        setState({ visible: active && isSell, enabled: false, heldQty: null });
+        setState({ visible: active && isSell, enabled: false, maximum: null });
         if (!active || !isSell) return;
 
         const portfolioId = parseInt(portfolioSelect.value || '0', 10);
         const symbol = (symbolInput.value || '').trim().toUpperCase();
 
-        if (!portfolioId || !symbol) return;
+        const date = dateInput.value;
+        if (!portfolioId || !symbol || !/^\d{4}-\d{2}-\d{2}$/.test(date)) return;
 
         // Object identity also distinguishes A -> B -> A and modal reopenings.
-        const pending = { portfolioId: portfolioSelect.value, symbol };
+        const pending = { portfolioId: portfolioSelect.value, symbol, date };
         currentRequest = pending;
 
         try {
-            const url = `/api/holdings?portfolio_id=${encodeURIComponent(String(portfolioId))}&symbol=${encodeURIComponent(symbol)}`;
-            const resp = await fetch(url, { headers: { 'Accept': 'application/json' } });
+            const params = new URLSearchParams({
+                portfolio_id: portfolioSelect.value, symbol, date, user_timezone: browserTimeZone(),
+            });
+            const resp = await fetch('/api/holdings?' + params, {
+                cache: 'no-store', headers: { 'Accept': 'application/json' },
+            });
             if (!isCurrent(pending)) return;
             if (!resp.ok) {
                 throw new Error(`HTTP ${resp.status}`);
             }
             const data = await resp.json();
             if (!isCurrent(pending)) return;
-            const heldQty = (data && data.held_quantity != null) ? String(data.held_quantity) : '0';
-            const held = window.OnePortfolioNumeric.classify(heldQty);
-            const enabled = held.complete && !held.negative && !held.zero;
-            setState({ visible: true, enabled, heldQty });
+            const maximum = (data && data.max_sell_quantity != null) ? String(data.max_sell_quantity) : '0';
+            const parsed = window.OnePortfolioNumeric.classify(maximum);
+            const enabled = parsed.complete && !parsed.negative && !parsed.zero;
+            setState({ visible: true, enabled, maximum });
         } catch (e) {
             if (!isCurrent(pending)) return;
-            setState({ visible: true, enabled: false, heldQty: null });
+            setState({ visible: true, enabled: false, maximum: null });
         }
     }
 
@@ -1127,8 +1132,8 @@ window.openDeleteSymbolModal = function(portfolioId, portfolioName, symbol, txCo
     }
 
     maxBtn.addEventListener('click', function() {
-        if (maxBtn.disabled || !lastHeldQty || !isCurrent(currentRequest)) return;
-        window.OnePortfolioNumeric.setValue(quantityInput, lastHeldQty, {notify: true});
+        if (maxBtn.disabled || !lastMaximum || !isCurrent(currentRequest)) return;
+        window.OnePortfolioNumeric.setValue(quantityInput, lastMaximum, {notify: true});
     });
 
     buyBtn.addEventListener('click', function() {
@@ -1145,6 +1150,12 @@ window.openDeleteSymbolModal = function(portfolioId, portfolioName, symbol, txCo
     });
     portfolioSelect.addEventListener('change', refresh);
     symbolInput.addEventListener('input', refresh);
+    function dateChanged() {
+        // Flatpickr may dispatch both events for the same selection.
+        if (!isCurrent(currentRequest)) refresh();
+    }
+    dateInput.addEventListener('input', dateChanged);
+    dateInput.addEventListener('change', dateChanged);
 
     if (!typeSelect.value) typeSelect.value = 'Buy';
     syncTypeButtons();

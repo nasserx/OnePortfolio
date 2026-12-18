@@ -72,7 +72,7 @@ def test_schema40_forward_upgrade_preserves_survivors_and_never_invents_history(
         close_app(create_app(_config_for(path)))
         after, version = dump(path)
         assert after == before
-        assert version == 41
+        assert version == 42
 
 
 def test_corrected_legacy_attribution_can_retry_upgrade(tmp_path):
@@ -89,7 +89,7 @@ def test_corrected_legacy_attribution_can_retry_upgrade(tmp_path):
         assert connection.execute('SELECT id,portfolio_id,symbol,amount,notes FROM dividend').fetchall() == [
             (63, 51, 'AAPL', '25', 'preserved income'),
         ]
-        assert connection.execute('PRAGMA user_version').fetchone()[0] == 41
+        assert connection.execute('PRAGMA user_version').fetchone()[0] == 42
         assert connection.execute('PRAGMA foreign_key_check').fetchall() == []
 
 
@@ -152,7 +152,7 @@ def test_schema40_unresolved_owner_blocks_without_changes_then_retries(tmp_path,
     close_app(create_app(_config_for(path)))
     with sqlite3.connect(path) as connection:
         assert connection.execute('SELECT id,amount FROM dividend').fetchall() == [(63, '25')]
-        assert connection.execute('PRAGMA user_version').fetchone()[0] == 41
+        assert connection.execute('PRAGMA user_version').fetchone()[0] == 42
 
 
 def test_ownership_preflight_allows_retry_during_legacy_parent_rename(tmp_path):

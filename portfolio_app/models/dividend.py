@@ -3,6 +3,7 @@
 from datetime import datetime, timezone
 from sqlalchemy import CheckConstraint
 from portfolio_app import db
+from portfolio_app.utils.symbols import normalize_symbol
 from portfolio_app.utils.decimal_utils import decimal_text
 from portfolio_app.utils.exact_decimal import ExactDecimalText
 
@@ -47,7 +48,7 @@ class Dividend(db.Model):
         return {
             'id':             self.id,
             'portfolio_id':   self.portfolio_id,
-            'symbol':         self.symbol or '',
+            'symbol':         normalize_symbol(self.symbol),
             'portfolio_name': self.portfolio.name if self.portfolio else '',
             'type':           'Dividend',
             'amount':         decimal_text(self.amount),

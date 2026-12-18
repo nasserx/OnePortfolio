@@ -14,6 +14,8 @@ class Portfolio(db.Model):
     """
 
     __tablename__ = 'portfolio'
+    # Open create forms must never resolve a deleted ID to a new portfolio.
+    __table_args__ = {'sqlite_autoincrement': True}
 
     id = db.Column(db.Integer, primary_key=True)
     # Every portfolio is owned by exactly one user. Pre-existing rows with

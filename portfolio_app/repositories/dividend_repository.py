@@ -1,6 +1,8 @@
 """Dividend repository for database operations on Dividend model."""
 
 from typing import List, Optional
+from sqlalchemy import func
+from portfolio_app.utils.symbols import normalize_symbol
 from portfolio_app.repositories.base import BaseRepository
 from portfolio_app.models.dividend import Dividend
 from portfolio_app.models.portfolio import Portfolio
@@ -38,6 +40,6 @@ class DividendRepository(BaseRepository[Dividend]):
         return self._scoped(
             self.model.query.filter(
                 Dividend.portfolio_id == portfolio_id,
-                Dividend.symbol == symbol.strip().upper(),
+                func.op_symbol(Dividend.symbol) == normalize_symbol(symbol),
             )
         ).order_by(Dividend.date.desc()).all()

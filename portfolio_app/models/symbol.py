@@ -3,6 +3,7 @@
 from datetime import datetime, timezone
 from sqlalchemy import UniqueConstraint, Index
 from portfolio_app import db
+from portfolio_app.utils.symbols import normalize_symbol
 
 
 class Symbol(db.Model):
@@ -30,7 +31,7 @@ class Symbol(db.Model):
             'id': self.id,
             'portfolio_id': self.portfolio_id,
             'portfolio_name': self.portfolio.name if getattr(self, 'portfolio', None) else None,
-            'symbol': (self.symbol or '').upper(),
+            'symbol': normalize_symbol(self.symbol),
             'created_at': self.created_at.strftime('%Y-%m-%d') if self.created_at else None,
             'updated_at': self.updated_at.strftime('%Y-%m-%d') if self.updated_at else None,
         }

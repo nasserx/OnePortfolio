@@ -84,6 +84,9 @@ class TransactionService:
         date: Optional[Any] = None
     ) -> Transaction:
         """Add a new transaction."""
+        symbol = PortfolioCalculator.normalize_symbol(symbol)
+        if not symbol:
+            raise ValueError(MESSAGES['SYMBOL_REQUIRED'])
         if transaction_type not in Config.TRANSACTION_TYPES:
             raise ValueError(MESSAGES['TRANSACTION_TYPE_INVALID'])
         price, quantity, fees = map(parse_financial_decimal, (price, quantity, fees))
@@ -164,6 +167,13 @@ class TransactionService:
 
         if not self.portfolio_repo.get_by_id(transaction.portfolio_id):
             raise ValueError(MESSAGES['TRANSACTION_NOT_FOUND'])
+
+        if symbol is not None:
+            symbol = PortfolioCalculator.normalize_symbol(symbol)
+            if not symbol:
+                raise ValueError(MESSAGES['SYMBOL_REQUIRED'])
+            if symbol == PortfolioCalculator.normalize_symbol(transaction.symbol):
+                symbol = None  # An unrelated edit must preserve the recorded spelling.
 
         if self._has_no_changes(transaction, price, quantity, fees, notes, symbol, date):
             return transaction
@@ -266,6 +276,8 @@ class TransactionService:
     def add_symbol(self, portfolio_id: int, symbol: str) -> Symbol:
         """Track a new symbol in a portfolio."""
         symbol = PortfolioCalculator.normalize_symbol(symbol)
+        if not symbol:
+            raise ValueError(MESSAGES['SYMBOL_REQUIRED'])
 
         if not self.portfolio_repo.get_by_id(portfolio_id):
             raise ValueError(MESSAGES['PORTFOLIO_NOT_FOUND'])
@@ -342,12 +354,11 @@ class TransactionService:
         new_price    = Decimal(str(price))    if price    is not None else Decimal(str(transaction.price))
         new_quantity = Decimal(str(quantity)) if quantity is not None else Decimal(str(transaction.quantity))
         new_fees     = Decimal(str(fees))     if fees     is not None else Decimal(str(transaction.fees))
-        new_symbol   = (PortfolioCalculator.normalize_symbol(symbol)
-                        if symbol is not None else (transaction.symbol or ''))
+        old_symbol   = PortfolioCalculator.normalize_symbol(transaction.symbol)
+        new_symbol   = PortfolioCalculator.normalize_symbol(symbol) if symbol is not None else old_symbol
         new_date     = date if date is not None else transaction.date
 
         portfolio_id = transaction.portfolio_id
-        old_symbol   = (transaction.symbol or '')
 
         # Sell-path checks — same exceptions and messages as add_transaction.
         if transaction.transaction_type == 'Sell':
@@ -405,19 +416,10 @@ class TransactionService:
         from another user simulates an empty existing-row set rather than
         leaking that user's transactions into the walk.
         """
-        query = Transaction.query.filter_by(
-            portfolio_id=portfolio_id, symbol=proposed_symbol,
-        )
-        query = PortfolioCalculator._scope_to_user(
-            query, Transaction, self.portfolio_repo.user_id,
-        )
-        if edit_id is not None:
-            query = query.filter(Transaction.id != edit_id)
-        rows = query.all()
-
+        rows = self.transaction_repo.get_by_symbol(portfolio_id, proposed_symbol)
         walk = [
             (r.date, r.id, r.transaction_type, Decimal(str(r.quantity)))
-            for r in rows
+            for r in rows if r.id != edit_id
         ]
 
         if proposed_type is not None:
@@ -467,7 +469,7 @@ class TransactionService:
         if not portfolio:
             raise ValueError(MESSAGES['PORTFOLIO_NOT_FOUND'])
 
-        normalized_symbol = (symbol or '').strip().upper()
+        normalized_symbol = PortfolioCalculator.normalize_symbol(symbol)
         if not normalized_symbol:
             raise ValidationError(MESSAGES['SYMBOL_REQUIRED'])
 

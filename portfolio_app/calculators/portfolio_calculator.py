@@ -19,6 +19,7 @@ from portfolio_app import db
 from portfolio_app.repositories.portfolio_transfer_repository import PortfolioTransferRepository
 from portfolio_app.repositories.read_snapshot import coherent_read
 from portfolio_app.utils.decimal_utils import ZERO
+from portfolio_app.utils.symbols import normalize_symbol
 from portfolio_app.utils.financial_arithmetic import exact_sum, exact_subtract
 
 # Realized P&L is computed on demand from the transactions table. There is
@@ -55,11 +56,7 @@ class PortfolioCalculator:
                          .filter(Portfolio.user_id == user_id)
         return query
 
-    @staticmethod
-    def normalize_symbol(symbol) -> str:
-        if symbol is None:
-            return ''
-        return str(symbol).strip().upper()
+    normalize_symbol = staticmethod(normalize_symbol)
 
     # ------------------------------------------------------------------
     # Quantity helpers
@@ -71,7 +68,9 @@ class PortfolioCalculator:
         """Return current quantity held for a specific symbol inside a portfolio."""
         normalized = PortfolioCalculator.normalize_symbol(symbol)
 
-        query = Transaction.query.filter_by(portfolio_id=portfolio_id, symbol=normalized)
+        query = Transaction.query.filter_by(portfolio_id=portfolio_id).filter(
+            db.func.op_symbol(Transaction.symbol) == normalized
+        )
         query = PortfolioCalculator._scope_to_user(query, Transaction, user_id)
         if exclude_transaction_id is not None:
             query = query.filter(Transaction.id != exclude_transaction_id)
@@ -161,19 +160,17 @@ class PortfolioCalculator:
 
         dividend_income_by_symbol = PortfolioCalculator._dividend_income_by_symbol(portfolio_id, user_id=user_id)
 
-        sym_query = Transaction.query.with_entities(Transaction.symbol).filter_by(portfolio_id=portfolio_id)
-        sym_query = PortfolioCalculator._scope_to_user(sym_query, Transaction, user_id)
-        symbols = [
-            PortfolioCalculator.normalize_symbol(row.symbol)
-            for row in sym_query.distinct().all()
-            if PortfolioCalculator.normalize_symbol(row.symbol)
-        ]
-        assets = {}
-        for symbol in symbols:
-            assets[symbol] = PortfolioCalculator.get_asset_snapshot(
-                portfolio_id, symbol, user_id=user_id,
-                dividend_income=dividend_income_by_symbol.get(symbol, ZERO),
-            )
+        # Group the very same rows used for cash, including historical spellings.
+        trades = PortfolioCalculator._cash_transactions(portfolio_id, user_id=user_id)
+        by_symbol = {}
+        for trade in trades:
+            symbol = normalize_symbol(trade.symbol)
+            if symbol:
+                by_symbol.setdefault(symbol, []).append(trade)
+        assets = {
+            symbol: build_asset_snapshot(symbol, rows, dividend_income_by_symbol.get(symbol, ZERO))
+            for symbol, rows in by_symbol.items()
+        }
         for symbol, dividend_income in dividend_income_by_symbol.items():
             if symbol not in assets:
                 assets[symbol] = build_asset_snapshot(symbol, [], dividend_income)
@@ -185,7 +182,7 @@ class PortfolioCalculator:
             assets=assets,
             gross_deposits=PortfolioCalculator.get_total_deposits_for_portfolio(portfolio_id, user_id=user_id),
             net_contributions=PortfolioCalculator.get_net_contributions_for_portfolio(portfolio_id, user_id=user_id),
-            cash_transactions=PortfolioCalculator._cash_transactions(portfolio_id, user_id=user_id),
+            cash_transactions=trades,
             dividend_income=exact_sum(dividend_income_by_symbol.values()),
             dividend_income_by_symbol=dividend_income_by_symbol,
             transfer_in=transfer_in, transfer_out=transfer_out,
@@ -232,7 +229,9 @@ class PortfolioCalculator:
     @coherent_read
     def get_asset_snapshot(portfolio_id, symbol, *, user_id=None, dividend_income=None):
         symbol = PortfolioCalculator.normalize_symbol(symbol)
-        query = Transaction.query.filter_by(portfolio_id=portfolio_id, symbol=symbol)
+        query = Transaction.query.filter_by(portfolio_id=portfolio_id).filter(
+            db.func.op_symbol(Transaction.symbol) == symbol
+        )
         query = PortfolioCalculator._scope_to_user(query, Transaction, user_id)
         if dividend_income is None:
             dividend_income = PortfolioCalculator._dividend_income_by_symbol(

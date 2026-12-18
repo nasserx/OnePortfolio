@@ -8,7 +8,7 @@ from portfolio_app import db
 # Bumped whenever a new migration step is added below. Stored in the SQLite
 # header (PRAGMA user_version) after a successful migration so subsequent
 # boots can short-circuit the whole inspection pass.
-TARGET_SCHEMA_VERSION = 41
+TARGET_SCHEMA_VERSION = 42
 
 # Sidecar file that carries the startup schema lock, derived from the
 # application database path (``portfolio.db`` → ``portfolio.db.schema-lock``).
@@ -215,6 +215,7 @@ def _run_migration_pass(app):
             _assert_attributed_dividends(conn, sa)
             _assert_financial_ownership(conn, sa)
             _assert_readable_financial_history(conn, sa)
+            _assert_asset_identity(conn, sa)
 
             # FK enforcement must be OFF for the duration of the migration.
             # Several legacy tables in deployed databases still carry FK
@@ -234,6 +235,8 @@ def _run_migration_pass(app):
                     _migrate_financial_audit(conn, sa)
                 if current_version < 40:
                     _migrate_session_identity(conn, sa)
+                if current_version < 42:
+                    _migrate_portfolio_ids(conn, sa)
                 # End any residual migration transaction before changing the
                 # connection-level FK pragma. Individual historical steps may
                 # commit earlier, but inspection-only work can autobegin again.
@@ -387,6 +390,74 @@ def _assert_readable_financial_history(conn, sa):
                             'and a compatible reader before retrying; do not round, zero or '
                             'delete it to bypass this check. See docs/MIGRATIONS.md, schema 41.'
                         ) from exc
+
+
+def _assert_asset_identity(conn, sa):
+    """Refuse missing tickers or ambiguous tracking IDs before changing history."""
+    inspector = sa.inspect(conn)
+    tables = set(inspector.get_table_names())
+    for table in ('transaction', 'asset', 'symbol'):
+        if table not in tables:
+            continue
+        columns = {column['name'] for column in inspector.get_columns(table)}
+        missing = "typeof(symbol) != 'text' OR op_symbol(symbol) = ''" if 'symbol' in columns else '1'
+        row = conn.exec_driver_sql(f'SELECT id FROM "{table}" WHERE {missing} LIMIT 1').first()
+        if row:
+            raise RuntimeError(
+                f'Upgrade stopped: unresolved symbol in {table} id={row[0]}. '
+                'Verify the original ticker before retrying. See docs/MIGRATIONS.md, schema 42.'
+            )
+        if table == 'transaction':
+            continue  # Many trades per canonical symbol are expected.
+        parent = next((key for key in ('portfolio_id', 'fund_id', 'capital_id') if key in columns), None)
+        if parent and 'symbol' in columns:
+            conflict = conn.exec_driver_sql(
+                f'SELECT MIN(id), MAX(id) FROM "{table}" GROUP BY "{parent}", op_symbol(symbol) '
+                'HAVING COUNT(*) > 1 LIMIT 1'
+            ).first()
+            if conflict:
+                raise RuntimeError(
+                    f'Upgrade stopped: ambiguous tracked symbol in {table} IDs '
+                    f'{conflict[0]}, {conflict[1]}. See docs/MIGRATIONS.md, schema 42.'
+                )
+
+
+def _migrate_portfolio_ids(conn, sa):
+    """Keep all live IDs and prevent SQLite from recycling committed IDs."""
+    conn.commit()
+    conn.exec_driver_sql('BEGIN IMMEDIATE')
+    ddl = conn.exec_driver_sql(
+        "SELECT sql FROM sqlite_master WHERE type='table' AND name='portfolio'"
+    ).scalar()
+    if not ddl or 'AUTOINCREMENT' in ddl.upper():
+        return  # Fresh install or a completed step awaiting the version stamp.
+
+    columns = {column['name'] for column in sa.inspect(conn).get_columns('portfolio')}
+    if columns != {'id', 'user_id', 'name', 'created_at', 'updated_at'}:
+        raise RuntimeError('Upgrade stopped: unexpected portfolio columns. Review schema before retrying.')
+    objects = conn.exec_driver_sql(
+        "SELECT sql FROM sqlite_master WHERE tbl_name='portfolio' "
+        "AND type IN ('index', 'trigger') AND sql IS NOT NULL"
+    ).scalars().all()
+    conn.exec_driver_sql("""
+        CREATE TABLE _portfolio_v42 (
+            id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+            user_id INTEGER NOT NULL REFERENCES "user"(id) ON DELETE CASCADE,
+            name VARCHAR(50) NOT NULL,
+            created_at DATETIME,
+            updated_at DATETIME
+        )
+    """)
+    conn.exec_driver_sql("""
+        INSERT INTO _portfolio_v42 (id, user_id, name, created_at, updated_at)
+        SELECT id, user_id, name, created_at, updated_at FROM portfolio
+    """)
+    conn.exec_driver_sql('DROP TABLE portfolio')
+    conn.exec_driver_sql('ALTER TABLE _portfolio_v42 RENAME TO portfolio')
+    for sql in objects:
+        conn.exec_driver_sql(sql)
+    if conn.exec_driver_sql('PRAGMA foreign_key_check').first():
+        raise RuntimeError('Upgrade stopped: foreign key violation after portfolio ID migration.')
 
 
 def _migrate_session_identity(conn, sa):

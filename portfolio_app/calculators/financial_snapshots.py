@@ -20,6 +20,7 @@ from portfolio_app.calculators.financial_math import (
 )
 from portfolio_app.calculators.transaction_order import order_transactions
 from portfolio_app.utils.decimal_utils import ZERO, to_decimal
+from portfolio_app.utils.symbols import normalize_symbol
 from portfolio_app.utils.financial_arithmetic import (
     exact_add, exact_subtract, exact_multiply, exact_sum, financial_divide,
     financial_percent,
@@ -34,7 +35,7 @@ def sum_dividend_income_details(dividends):
     """Canonical Dividend Income grouping from persisted Decimal rows in ID order."""
     totals = {}
     for dividend in dividends:
-        symbol = (dividend.symbol or '').strip().upper()
+        symbol = normalize_symbol(dividend.symbol)
         if symbol:
             totals[symbol] = exact_add(totals.get(symbol, ZERO), dividend.amount)
     return totals

@@ -206,7 +206,9 @@ Tests live in `tests/` and use isolated databases. See
 [Development](docs/DEVELOPMENT.md#validation-commands) for all JavaScript assertion
 and syntax checks. Node.js is needed for those checks, not for application runtime.
 
-The current SQLite schema is 41. Its dividend-preservation gate stops upgrades
+[Schema 42](docs/MIGRATIONS.md#schema-42-portfolio-identity) prevents deleted
+portfolio IDs from being reused. Refresh open forms after the upgrade.
+The dividend-preservation gate stops upgrades
 with unresolved dividend attribution or portfolio ownership before changing records.
 It also checks historical numeric compatibility before upgrading; supported
 fixed-point history retains its exact value. Previously deleted history requires

@@ -37,7 +37,7 @@ def issue_mutation_token(user_id=None):
     if uid not in cache:
         cache[uid] = current_revision(uid)
         g._mutation_revisions = cache
-    return _signer().dumps({'user': uid, 'revision': cache[uid], 'key': token_hex(32)})
+    return _signer().dumps({'user': uid, 'revision': cache[uid], 'key': token_hex(32), 'version': 2})
 
 
 def _conflict(message):
@@ -84,6 +84,10 @@ def protected_submission(view):
                     for key, value in saved['headers'].items():
                         response.headers[key] = value
                     return response
+                # Before schema 42 a deleted ID could already have been reused.
+                # Honor committed retries above, but require a fresh form for new writes.
+                if intent.get('version') != 2:
+                    return _conflict(MESSAGES['MUTATION_STALE'])
                 # Creates may coexist; updates/removals require the revision
                 # seen when the page was rendered, including bulk deletions.
                 is_create = request.endpoint in CREATE_ENDPOINTS or (

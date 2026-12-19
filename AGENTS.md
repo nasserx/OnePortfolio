@@ -16,6 +16,14 @@ Treat the following as primary project priorities:
 
 Task-specific requirements belong in the task/ticket, not in this file.
 
+## Project references
+
+- See [Architecture](docs/ARCHITECTURE.md) for application layers and ownership boundaries.
+- Use [Domain and calculations](docs/DOMAIN_AND_CALCULATIONS.md) for accounting definitions
+  and [Financial read models](docs/FINANCIAL_READ_MODEL.md) for precision and reporting contracts.
+- Check [Migrations](docs/MIGRATIONS.md) for the current schema and upgrade requirements.
+- For code reviews, use the project copy of [code-reviewer](.agents/skills/code-reviewer/SKILL.md).
+
 ---
 
 # General working rules
@@ -289,6 +297,11 @@ Development-only behavior must remain clearly separated from production behavior
 # Database and migrations
 
 Follow the project's existing database and migration conventions.
+
+Both the development entry point (`app.py`) and the deployment entry point
+(`wsgi.py`) create the application on import and may initialize or migrate
+the configured database. Use an isolated test database for diagnostics.
+Do not import either entry point against user data.
 
 - Migrations must account for existing user databases.
 - Do not assume a fresh database.
@@ -564,13 +577,17 @@ Tests are required for behavioral changes.
 
 Use the smallest relevant test set during implementation, then run broader relevant tests before considering a meaningful change complete.
 
+Install development dependencies with `python -m pip install -r requirements-dev.txt`.
+See [Development](docs/DEVELOPMENT.md#validation-commands) for JavaScript syntax
+checks and assertions.
+
 Typical command:
 
-    pytest -v
+    python -m pytest -v
 
 For focused tests:
 
-    pytest -v path_or_test_file.py::test_name
+    python -m pytest -v path_or_test_file.py::test_name
 
 Use the project's actual available test commands if they differ.
 

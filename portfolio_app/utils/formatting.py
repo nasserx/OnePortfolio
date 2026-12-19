@@ -1,6 +1,6 @@
 """Formatting utilities for decimal and money values."""
 
-from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
+from decimal import Decimal, InvalidOperation, ROUND_HALF_UP, localcontext
 
 COMPACT_DISPLAY_THRESHOLD = Decimal('1000000')
 COMPACT_PERCENT_THRESHOLD = COMPACT_DISPLAY_THRESHOLD
@@ -36,17 +36,16 @@ def _format_compact_decimal(value, decimals=2):
 
     decimals_int = _safe_decimals(decimals)
     sign = '-' if d < 0 else ''
-    abs_value = abs(d)
+    abs_value = d.copy_abs()
 
     for unit, suffix in _COMPACT_UNITS:
         if abs_value >= unit:
-            scaled = abs_value / unit
-            quant = Decimal('1').scaleb(-decimals_int)
-            try:
-                scaled = scaled.quantize(quant, rounding=ROUND_HALF_UP)
-            except (InvalidOperation, ValueError):
-                pass
-            return f"{sign}{format(scaled, f'.{decimals_int}f')}{suffix}"
+            # Scaling by a power of ten must not round before display.
+            with localcontext() as context:
+                context.prec = max(context.prec, len(abs_value.as_tuple().digits))
+                context.rounding = ROUND_HALF_UP
+                scaled = abs_value / unit
+                return f"{sign}{scaled:.{decimals_int}f}{suffix}"
 
     return fmt_decimal(d)
 
@@ -106,22 +105,11 @@ def fmt_money(value, decimals=2):
     except (InvalidOperation, ValueError, TypeError):
         return str(value)
 
-    try:
-        decimals_int = int(decimals)
-    except (ValueError, TypeError):
-        decimals_int = 2
-
-    # Guard rails to avoid pathological formats.
-    decimals_int = max(0, min(decimals_int, 12))
-
-    quant = Decimal('1').scaleb(-decimals_int)  # 10**(-decimals)
-    try:
-        d = d.quantize(quant, rounding=ROUND_HALF_UP)
-    except (InvalidOperation, ValueError):
-        # Fallback: best-effort string format.
-        return format(d, 'f')
-
-    return format(d, f",.{decimals_int}f")
+    # Decimal formatting rounds once, even when the integer part alone
+    # exceeds the caller's arithmetic precision.
+    with localcontext() as context:
+        context.rounding = ROUND_HALF_UP
+        return format(d, f",.{_safe_decimals(decimals)}f")
 
 
 def fmt_display_decimal(value, decimals=2):
@@ -130,7 +118,7 @@ def fmt_display_decimal(value, decimals=2):
     if d is None:
         return '' if value is None else str(value)
 
-    if abs(d) >= COMPACT_DISPLAY_THRESHOLD:
+    if d.copy_abs() >= COMPACT_DISPLAY_THRESHOLD:
         return _format_compact_decimal(d, decimals)
     return fmt_decimal(d)
 
@@ -141,7 +129,7 @@ def fmt_display_money(value, decimals=2):
     if d is None:
         return '' if value is None else str(value)
 
-    if abs(d) >= COMPACT_DISPLAY_THRESHOLD:
+    if d.copy_abs() >= COMPACT_DISPLAY_THRESHOLD:
         return _format_compact_decimal(d, decimals)
     return fmt_money(d, decimals)
 
@@ -153,7 +141,7 @@ def fmt_display_percent(value, decimals=2, signed=False):
         return '—' if value is None else str(value)
 
     prefix = '+' if signed and d > 0 else ''
-    if abs(d) >= COMPACT_PERCENT_THRESHOLD:
+    if d.copy_abs() >= COMPACT_PERCENT_THRESHOLD:
         return f"{prefix}{_format_compact_decimal(d, decimals)}%"
 
     decimals_int = _safe_decimals(decimals)

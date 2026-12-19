@@ -230,7 +230,12 @@ and closes basis exactly. The engine does not claim an exact infinite expansion.
 
 Forms use the shared finite Decimal parser. Raw/edit/JSON values use exact text,
 never float formatting or formatted display strings. Notes-only edits preserve
-raw numbers. Withdrawal Max floors the date-specific safe amount to executable cents;
+raw numbers, including funding amounts beyond 28 significant digits. Submitting
+the original calendar day in a trade, dividend, funding or transfer edit preserves
+the stored time. A different day uses local midnight. Explicit timestamps retain
+the existing timezone validation and conversion rules.
+
+Withdrawal Max floors the date-specific safe amount to executable cents;
 zero/negative headroom produces no positive Max. Funding storage itself is not
 newly restricted to cents.
 

@@ -254,7 +254,7 @@ def test_canonical_replay_new_buy_after_repeating_average_closure_has_clean_pool
     assert fresh.transactions['realized_trading_pnl'] == D('4')
 
 
-def test_notes_only_edit_with_calendar_date_payload_does_not_replay(ledger, app, monkeypatch):
+def test_notes_only_edit_with_calendar_date_payload_does_not_replay(ledger, app):
     ledger.svc.portfolio_service.deposit_funds(ledger.pid, D('10000000'), date=datetime(2024, 1, 1))
     row = ledger.svc.transaction_service.add_transaction(
         ledger.pid, 'Buy', 'BTC', D('1234567890.1234567890'), D('0.0034567891'),
@@ -277,35 +277,74 @@ def test_notes_only_edit_with_calendar_date_payload_does_not_replay(ledger, app,
     db.session.expunge_all()
     after = db.session.get(Transaction, row_id)
     assert tuple(getattr(after, field) for field in fields) == expected
+    assert after.date == datetime(2024, 1, 1, 12, 34)
+    assert after.notes == 'metadata only'
 
 
-@pytest.mark.parametrize('kind', ['income', 'funding'])
+@pytest.mark.parametrize('kind', ['income', 'deposit', 'withdrawal'])
 def test_notes_only_amount_edit_preserves_loaded_amount(ledger, app, kind):
     client = app.test_client()
     authenticate_client(client, ledger.uid)
+    timestamp = datetime(2024, 1, 1, 12, 34, 56, 123456)
     if kind == 'income':
         ledger.svc.transaction_service.add_symbol(ledger.pid, 'BTC')
         row = ledger.svc.transaction_service.add_dividend(
-            ledger.pid, 'BTC', D('1234567890.1234567890'), datetime(2024, 1, 1),
+            ledger.pid, 'BTC', D('1234567890.1234567890'), timestamp,
         )
         model, field, page, attribute = Dividend, 'amount', f'/transactions/?asset={ledger.pid}:BTC', 'data-div'
         target = f'/transactions/dividends/edit/{row.id}'
     else:
-        ledger.svc.portfolio_service.deposit_funds(ledger.pid, D('1234567890123.45'), date=datetime(2024, 1, 1))
-        row = ledger.svc.portfolio_event_repo.get_by_portfolio_id(ledger.pid)[0]
+        service = ledger.svc.portfolio_service
+        if kind == 'deposit':
+            service.deposit_funds(ledger.pid, D('123456789012345678901234567.89'), date=timestamp)
+        else:
+            service.deposit_funds(ledger.pid, D('10'), date=timestamp)
+            service.withdraw_funds(ledger.pid, D('1.123456789012345678901234567891'), date=timestamp)
+        row = next(event for event in ledger.svc.portfolio_event_repo.get_by_portfolio_id(ledger.pid)
+                   if event.event_type.lower() == kind)
         model, field, page, attribute = PortfolioEvent, 'amount_delta', '/portfolios/', 'data-event'
         target = f'/portfolios/events/edit/{row.id}'
     row_id = row.id
     db.session.expunge_all()
     expected = getattr(db.session.get(model, row_id), field)
-    payload = _payloads(client.get(page).get_data(as_text=True), attribute)[0]
-    assert D(payload['amount']) == expected
-    data = (dict(edit_amount=payload['amount'], edit_date='2024-01-01', edit_notes='changed')
+    before = PC.get_portfolio_snapshot(ledger.pid, user_id=ledger.uid)
+    payload = next(item for item in _payloads(client.get(page).get_data(as_text=True), attribute)
+                   if item['id'] == row_id)
+    assert payload['amount'] == decimal_text(expected.copy_abs())
+    data = (dict(edit_amount=payload['amount'], edit_date=payload['dateShort'], edit_notes='changed')
             if kind == 'income' else dict(edit_cash_event_amount=payload['amount'],
-                                         edit_cash_event_notes='changed', date='2024-01-01'))
+                                         edit_cash_event_notes='changed', date=payload['date']))
     response = client.post(target, data=data, headers={'X-Requested-With': 'XMLHttpRequest'})
     assert response.get_json()['success']
     db.session.expunge_all()
     after = db.session.get(model, row_id)
     assert getattr(after, field) == expected
+    assert after.date == timestamp
     assert after.notes == 'changed'
+    assert PC.get_portfolio_snapshot(ledger.pid, user_id=ledger.uid) == before
+
+
+@pytest.mark.parametrize('submitted, expected', [
+    ('2024-01-01', datetime(2024, 1, 1, 12, 34, 56, 123456)),
+    ('2024-1-1', datetime(2024, 1, 1, 12, 34, 56, 123456)),
+    ('2024-01-02', datetime(2024, 1, 2)),
+    ('2024-01-01T00:00:00+03:00', datetime(2024, 1, 1)),
+    ('2024-01-01T11:45:12+00:00', datetime(2024, 1, 1, 14, 45, 12)),
+])
+def test_funding_edit_distinguishes_calendar_day_from_explicit_time(ledger, app, submitted, expected):
+    ledger.svc.portfolio_service.deposit_funds(
+        ledger.pid, D('100'), date=datetime(2024, 1, 1, 12, 34, 56, 123456),
+    )
+    event_id = ledger.svc.portfolio_event_repo.get_by_portfolio_id(ledger.pid)[0].id
+    client = app.test_client()
+    authenticate_client(client, ledger.uid)
+    result = client.post(
+        f'/portfolios/events/edit/{event_id}',
+        data=dict(edit_cash_event_amount='125.75', date=submitted, user_timezone='Asia/Riyadh'),
+        headers={'X-Requested-With': 'XMLHttpRequest'},
+    )
+    assert result.get_json()['success']
+    db.session.expunge_all()
+    event = db.session.get(PortfolioEvent, event_id)
+    assert event.date == expected
+    assert event.amount_delta == D('125.75')

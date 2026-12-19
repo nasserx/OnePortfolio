@@ -4,7 +4,7 @@ Validation happens before ORM fields are changed; a rejected proposal cannot
 leak into the session through autoflush. Daily balances are never persisted.
 """
 
-from datetime import datetime, timezone
+from datetime import date, datetime, time, timezone
 from types import SimpleNamespace
 
 from portfolio_app.calculators.daily_cash import CashFact, cash_day, build_daily_cash_ledger, permits_cash_mutation
@@ -23,6 +23,17 @@ def new_effective_date(value):
     if value is not None and not isinstance(value, datetime):
         raise ValueError('A valid effective date is required.')
     return value if value is not None else datetime.now(timezone.utc)
+
+
+def edited_effective_date(current, proposed):
+    """An unchanged calendar day carries no instruction to replace the time."""
+    if proposed is None or isinstance(proposed, datetime):
+        return proposed
+    if not isinstance(proposed, date):
+        raise ValueError('A valid effective date is required.')
+    if current is not None and proposed == current.date():
+        return None
+    return datetime.combine(proposed, time.min)
 
 
 def cash_fact(record, *, portfolio_id=None, **changes):

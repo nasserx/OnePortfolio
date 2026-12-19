@@ -150,7 +150,7 @@
                                 {% else %}
                                 {{ history_choice('event', event.id, entry_label,
                                     {'data-event': {
-                                        'id': event.id, 'type': event.event_type, 'amount': event.amount_delta|abs|decimal_text,
+                                        'id': event.id, 'type': event.event_type, 'amount': event.amount_delta.copy_abs()|decimal_text,
                                         'notes': event.notes or '', 'date': event.date_short
                                     }|tojson|forceescape}) }}
                                 {% endif %}

@@ -390,7 +390,7 @@ def portfolios_event_edit(event_id):
             event_id=data['event_id'],
             amount_delta=amount,
             notes=data.get('notes'),
-            date=data.get('date')
+            date=form.date_for_edit('date')
         )
 
         if is_ajax_request():
@@ -458,7 +458,11 @@ def portfolios_transfer_save(transfer_id=None):
                 },
             ), 400
         values = form.get_cleaned_data()
-        transfer = svc.transfer_service.create(**values) if transfer_id is None else svc.transfer_service.update(transfer_id, **values)
+        if transfer_id is None:
+            transfer = svc.transfer_service.create(**values)
+        else:
+            changes = {**values, 'date': form.date_for_edit('date')}
+            transfer = svc.transfer_service.update(transfer_id, **changes)
         if is_ajax_request():
             return json_response(True, message=MESSAGES['TRANSFER_SAVED'], transfer=transfer.to_dict())
         flash(MESSAGES['TRANSFER_SAVED'], 'success')

@@ -278,7 +278,7 @@ def transaction_edit(transaction_id):
             fees=data.get('fees'),
             notes=data.get('notes'),
             symbol=data.get('symbol'),
-            date=data.get('date')
+            date=form.date_for_edit('edit_date')
         )
 
         if is_ajax_request():
@@ -419,7 +419,7 @@ def dividend_edit(dividend_id):
         svc.transaction_service.update_dividend(
             dividend_id=data['dividend_id'],
             amount=data.get('amount'),
-            date=data.get('date'),
+            date=form.date_for_edit('edit_date'),
             notes=data.get('notes'),
         )
 

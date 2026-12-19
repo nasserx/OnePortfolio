@@ -126,13 +126,16 @@ python app.py
 
 There is no separate database-initialization step. The application factory creates and migrates the SQLite database on startup, so the first `python app.py` prepares `portfolio.db` by itself.
 
-Sending authentication and account-verification codes needs real `EMAIL_USER` and `EMAIL_PASSWORD` credentials; local delivery is not stubbed or suppressed.
+To send sign-in and account-verification codes, configure the sender's
+`EMAIL_USER` and `EMAIL_APP_PASSWORD`. Local development also sends real email.
 
 The development server runs at `http://127.0.0.1:5000` by default. `python app.py` is the local entry point only: it selects the debug development configuration, while production runs the base configuration through `wsgi.py` (see [Deployment Notes](#deployment-notes)). Registered users manage only their own accounts and tenant-scoped portfolio data; the public application exposes no privileged cross-user role. Exceptional deployment or database maintenance remains outside the application authorization model.
 
 ## Configuration
 
-Copy `.env.example` to `.env` and fill only local or deployment-specific values. Do not commit `.env`.
+For local development, copy `.env.example` to `.env` and fill in the values you need.
+Do not commit `.env`. When deploying with `wsgi.py`, set the variables in the
+host environment before starting the application.
 
 Supported environment variables are defined in [config.py](config.py):
 
@@ -141,13 +144,25 @@ Supported environment variables are defined in [config.py](config.py):
 | `SECRET_KEY` | Flask session and CSRF signing key. Read when `config.py` is imported, so `python app.py` does not exempt it: set it unless `FLASK_DEBUG` or pytest enables the dev-only insecure fallback. |
 | `DATABASE_URL` | SQLAlchemy database URI. Defaults to local SQLite `portfolio.db`. |
 | `EMAIL_USER` | Gmail sender address for authentication and account-verification codes. |
-| `EMAIL_PASSWORD` | Gmail app password for the sender account. |
+| `EMAIL_APP_PASSWORD` | Gmail app password for the sender account. Required for email delivery. |
 | `SESSION_COOKIE_SECURE` | Controls Secure session cookies and HSTS. Unset/blank uses automatic mode: secure outside debug/test contexts. Explicit values are `1`/`true` or `0`/`false`; other values fail startup. |
 | `RATELIMIT_STORAGE_URI` | Flask-Limiter storage URI. Unset/blank uses process-local `memory://`, suitable when one application process is authoritative for counters. Multi-process deployments require a shared Flask-Limiter backend and its deployment-specific client/service; none is bundled by this repository. |
 | `DEV_AUTO_LOGIN` | Development-only first-user auto-login. Never enable in production. |
-| `FLASK_DEBUG` | Enables Flask debug mode when set by your run environment. Also allows the dev-only secret fallback. |
+| `FLASK_DEBUG` | Development only. Affects Flask CLI debug mode, the dev-only secret fallback and automatic cookie security. Running `python app.py` selects the debug development configuration independently. |
 
-Gmail requires an app password, not the regular account password.
+### Gmail sender setup
+
+Enable 2-Step Verification on the sending account, then
+[create a Google app password](https://support.google.com/accounts/answer/185833)
+and set it as `EMAIL_APP_PASSWORD`. Never put your Google Account password in
+this field. Users receiving codes only need access to their inbox.
+
+Existing deployments can keep using `EMAIL_PASSWORD`. A nonblank
+`EMAIL_APP_PASSWORD` takes precedence. If it is missing or blank, OnePortfolio
+reads `EMAIL_PASSWORD`. Remove the old variable after migrating the sender
+credential and restarting the app.
+
+### User sign-in
 
 Authentication uses email plus a six-digit one-time code. Codes expire after 10
 minutes, allow at most five failed verification attempts, and are rotated on

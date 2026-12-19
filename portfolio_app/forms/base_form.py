@@ -1,6 +1,6 @@
 """Base form class for common validation functionality."""
 
-from datetime import datetime, time, timezone
+from datetime import date, datetime, time, timezone
 from decimal import Decimal
 from typing import Dict, Any, Optional, Tuple
 try:
@@ -30,6 +30,13 @@ def _get_user_zone(user_timezone: Optional[str]):
         return timezone.utc
 
 
+def _calendar_day(value: str) -> Optional[date]:
+    try:
+        return datetime.strptime(value, '%Y-%m-%d').date()
+    except ValueError:
+        return None
+
+
 def parse_user_timestamp_for_future_check(
     value: str,
     *,
@@ -48,10 +55,7 @@ def parse_user_timestamp_for_future_check(
 
     user_zone = _get_user_zone(user_timezone)
 
-    try:
-        parsed_date = datetime.strptime(raw_value, '%Y-%m-%d').date()
-    except ValueError:
-        parsed_date = None
+    parsed_date = _calendar_day(raw_value)
 
     if parsed_date is not None:
         local_dt = datetime.combine(parsed_date, time.min, tzinfo=user_zone)
@@ -208,6 +212,13 @@ class BaseForm:
             self.errors[field_name] = error_msg
             return False
         return True
+
+    def date_for_edit(self, field_name: str) -> Optional[date]:
+        """Keep a validated calendar day distinct from an explicit timestamp."""
+        value = self.cleaned_data.get('date')
+        if value is None:
+            return None
+        return _calendar_day(self._get_string(field_name)) or value
 
     def _parse_date_not_future(
         self,

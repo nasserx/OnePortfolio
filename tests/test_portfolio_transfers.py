@@ -308,6 +308,23 @@ def test_history_counts_labels_api_and_withdrawal_max(pair, app):
     assert client.get(f'/portfolios/withdrawal-max/{pair.b}?date=2024-01-02').json['amount'] == '100.00'
 
 
+def test_edit_transfer_preserves_time_when_only_day_is_shown(pair, app):
+    timestamp = datetime(2024, 1, 2, 12, 34, 56, 123456)
+    row = pair.svc.transfer_service.create(pair.a, pair.b, D('15.25'), date=timestamp)
+    data = row.to_dict()
+    target = f'/portfolios/transfers/edit/{data.pop("id")}'
+    data['notes'] = 'changed'
+    client = app.test_client()
+    authenticate_client(client, pair.uid)
+    before = balances(pair)
+    result = client.post(target, data=data, headers={'X-Requested-With': 'XMLHttpRequest'})
+    assert result.get_json()['success']
+    db.session.expire_all()
+    assert row.notes == 'changed'
+    assert row.date == timestamp
+    assert balances(pair) == before
+
+
 def test_transfer_ajax_crud_uses_exact_strings_and_foreign_id_is_hidden(pair, app):
     client = app.test_client()
     authenticate_client(client, pair.uid)

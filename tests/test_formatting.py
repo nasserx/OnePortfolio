@@ -1,4 +1,4 @@
-from decimal import Decimal
+from decimal import Decimal, ROUND_DOWN, localcontext
 
 import pytest
 from flask import render_template_string
@@ -53,6 +53,19 @@ def test_display_percent_never_uses_thousands_abbreviation():
 def test_money_grouping_fixed_decimals_and_half_up_rounding(value, expected):
     assert fmt_money(Decimal(value)) == expected
     assert fmt_display_money(Decimal(value)) == expected
+
+
+def test_large_funding_display_preserves_rounding_and_caller_context():
+    with localcontext() as context:
+        context.prec = 8
+        context.rounding = ROUND_DOWN
+        context.clear_flags()
+        amount = Decimal('123456789012345678901234567.895')
+        assert fmt_money(amount) == '123,456,789,012,345,678,901,234,567.90'
+        assert fmt_display_money(amount) == '123456789012345.68T'
+        assert fmt_display_money(Decimal('1004999.9999999999999999999999999')) == '1.00M'
+        assert not any(context.flags.values())
+        assert context.prec == 8 and context.rounding == ROUND_DOWN
 
 
 @pytest.mark.parametrize('value, expected', [

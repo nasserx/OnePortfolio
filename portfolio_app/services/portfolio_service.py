@@ -10,7 +10,7 @@ from portfolio_app.repositories.portfolio_event_repository import PortfolioEvent
 from portfolio_app.utils.constants import EventType
 from portfolio_app.utils.decimal_utils import ZERO, parse_financial_decimal
 from portfolio_app.utils.messages import MESSAGES
-from portfolio_app.services.cash_account import CashAccount, cash_fact, new_effective_date
+from portfolio_app.services.cash_account import CashAccount, cash_fact, edited_effective_date, new_effective_date
 from portfolio_app.services.mutation import financial_mutation
 
 
@@ -109,6 +109,7 @@ class PortfolioService:
         ):
             raise ValueError(MESSAGES['VALUE_POSITIVE'])
 
+        date = edited_effective_date(event.date, date)
         self.cash_account.validate(
             event.portfolio_id, remove=(event,),
             add=(cash_fact(event, amount_delta=amount_delta,

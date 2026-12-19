@@ -1,7 +1,7 @@
 """Atomic transfer mutations, with prospective validation of every affected owner portfolio."""
 
 from portfolio_app.models import PortfolioTransfer
-from portfolio_app.services.cash_account import CashAccount, cash_fact, new_effective_date
+from portfolio_app.services.cash_account import CashAccount, cash_fact, edited_effective_date, new_effective_date
 from portfolio_app.services.mutation import financial_mutation
 from portfolio_app.utils.decimal_utils import ZERO, parse_financial_decimal
 from portfolio_app.utils.messages import MESSAGES
@@ -58,6 +58,7 @@ class TransferService:
     def update(self, transfer_id, *, source_portfolio_id=None, destination_portfolio_id=None,
                amount=None, date=None, notes=None):
         row = self._require_transfer(transfer_id)
+        date = edited_effective_date(row.date, date)
         proposal = self._proposal(
             source_portfolio_id if source_portfolio_id is not None else row.source_portfolio_id,
             destination_portfolio_id if destination_portfolio_id is not None else row.destination_portfolio_id,

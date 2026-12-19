@@ -1,6 +1,6 @@
 """Transaction service for transaction-related business logic."""
 
-from datetime import datetime, timezone
+from datetime import date as CalendarDate, datetime, timezone
 from decimal import Decimal
 from typing import Optional, Any
 from config import Config
@@ -18,7 +18,7 @@ from portfolio_app.calculators.transaction_order import (
 )
 from portfolio_app.utils.decimal_utils import ZERO, parse_financial_decimal
 from portfolio_app.utils.financial_arithmetic import exact_add, exact_subtract, exact_multiply
-from portfolio_app.services.cash_account import CashAccount, cash_fact, new_effective_date
+from portfolio_app.services.cash_account import CashAccount, cash_fact, edited_effective_date, new_effective_date
 from portfolio_app.services.mutation import financial_mutation
 from portfolio_app.utils.messages import MESSAGES
 
@@ -154,7 +154,7 @@ class TransactionService:
         fees: Optional[Decimal] = None,
         notes: Optional[str] = None,
         symbol: Optional[str] = None,
-        date: Optional[Any] = None
+        date: Optional[CalendarDate] = None
     ) -> Transaction:
         """Update an existing transaction."""
         price, quantity, fees = (
@@ -175,6 +175,7 @@ class TransactionService:
             if symbol == PortfolioCalculator.normalize_symbol(transaction.symbol):
                 symbol = None  # An unrelated edit must preserve the recorded spelling.
 
+        date = edited_effective_date(transaction.date, date)
         if self._has_no_changes(transaction, price, quantity, fees, notes, symbol, date):
             return transaction
 
@@ -489,7 +490,7 @@ class TransactionService:
         self,
         dividend_id: int,
         amount: Optional[Decimal] = None,
-        date: Optional[datetime] = None,
+        date: Optional[CalendarDate] = None,
         notes: Optional[str] = None,
     ) -> Dividend:
         """Update an existing dividend."""
@@ -501,6 +502,7 @@ class TransactionService:
         if not dividend or not self.portfolio_repo.get_by_id(dividend.portfolio_id):
             raise ValueError(MESSAGES['DIVIDEND_NOT_FOUND'])
 
+        date = edited_effective_date(dividend.date, date)
         self.cash_account.validate(
             dividend.portfolio_id, remove=(dividend,),
             add=(cash_fact(dividend, amount=amount if amount is not None else dividend.amount,

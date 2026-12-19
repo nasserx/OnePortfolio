@@ -62,6 +62,12 @@ def _rate_limit_storage_uri() -> str:
     return configured or 'memory://'
 
 
+def _email_app_password():
+    """Keep existing deployments working when the new template key is blank."""
+    password = os.environ.get('EMAIL_APP_PASSWORD', '')
+    return password if password.strip() else os.environ.get('EMAIL_PASSWORD')
+
+
 class Config:
     """Base configuration"""
     SECRET_KEY = _require_secret_key()
@@ -109,7 +115,7 @@ class Config:
     MAIL_USE_TLS = True
     MAIL_USE_SSL = False
     MAIL_USERNAME = os.environ.get('EMAIL_USER')
-    MAIL_PASSWORD = os.environ.get('EMAIL_PASSWORD')
+    MAIL_PASSWORD = _email_app_password()
     MAIL_DEFAULT_SENDER = ('OnePortfolio', os.environ.get('EMAIL_USER', ''))
 
 class DevelopmentConfig(Config):

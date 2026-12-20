@@ -10,7 +10,10 @@ unrealized gains.
 
 [Quick start](#quick-start) · [Configuration](#configuration) · [Documentation](#documentation) · [Testing](#testing)
 
-![Overview showing book value, cash, portfolio allocation and returns](docs/images/overview.png)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/overview-dark.png">
+  <img src="docs/images/overview.png" alt="Overview of five sample portfolios with a combined book value of 94,948.00 and a cumulative return of +18.69%">
+</picture>
 
 ## Using OnePortfolio
 
@@ -40,12 +43,13 @@ icons. Smaller screens use a drawer and stack financial records with their
 column labels. On short screens, scroll inside a financial form to reach the
 remaining fields while its actions stay visible.
 
-Monetary values display without currency symbols. The screenshots show one
-synthetic account at a browser viewport of 1440 × 960.
+Monetary values display without currency symbols. All screenshots use the same
+synthetic account at a browser viewport of 1440 × 960. Follow the Stocks
+portfolio from its funding history to its holdings and the AAPL entry history.
 
 | Portfolio funding | Holdings | Entry History |
 | --- | --- | --- |
-| [![Selected portfolio and funding entries in dark mode](docs/images/portfolios.png)](docs/images/portfolios.png) | [![Holdings filtered to a portfolio](docs/images/assets.png)](docs/images/assets.png) | [![A single asset’s entry history in dark mode](docs/images/entry-history.png)](docs/images/entry-history.png) |
+| [![Stocks portfolio and its five deposits in dark mode](docs/images/portfolios.png)](docs/images/portfolios.png) | [![Stocks holdings for AAPL, GOOGL, MSFT and NVDA](docs/images/assets.png)](docs/images/assets.png) | [![AAPL purchases, dividends and a partial sale in dark mode](docs/images/entry-history.png)](docs/images/entry-history.png) |
 
 ## Accounting model
 

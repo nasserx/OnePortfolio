@@ -79,8 +79,9 @@ allow keyboard access to the final field and submit action.
 ### Financial display
 
 Use [macros/ui.html](../portfolio_app/templates/macros/ui.html) for server-rendered
-values and [display_formatters.js](../portfolio_app/static/js/display_formatters.js)
-for corresponding client displays. Preserve separators, signs, compact M/B/T
+values. Portfolio Split uses server-formatted amounts and one-decimal shares.
+Reserve [display_formatters.js](../portfolio_app/static/js/display_formatters.js)
+for the landing demo. Preserve separators, signs, compact M/B/T
 notation, percentages and precision. Monetary values have no currency symbol.
 
 | Value | Display rule |

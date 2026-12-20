@@ -52,22 +52,21 @@ def test_transaction_preview_keeps_exact_arithmetic_at_presentation_boundary():
     assert 'price * quantity' not in MAIN + PREVIEWS
 
 
-def test_browser_display_formatter_is_shared_and_matches_preview_precision():
+def test_only_landing_demo_formats_chart_numbers_in_the_browser():
     assert "new Intl.NumberFormat('en-US'" in FORMATTERS
     assert 'minimumFractionDigits: 2' in FORMATTERS
     assert 'maximumFractionDigits: 2' in FORMATTERS
     assert "number.toFixed(precision) + '%'" in FORMATTERS
 
-    for template in (BASE, LANDING_TEMPLATE):
-        assert "filename='js/display_formatters.js'" in template
-
-    for script in (LANDING, OVERVIEW):
-        assert 'window.OnePortfolioDisplay' in script
-        assert 'new Intl.NumberFormat' not in script
+    assert "filename='js/display_formatters.js'" in LANDING_TEMPLATE
+    assert "filename='js/display_formatters.js'" not in BASE
+    assert 'window.OnePortfolioDisplay' in LANDING
+    assert 'window.OnePortfolioDisplay' not in OVERVIEW
+    assert 'new Intl.NumberFormat' not in LANDING + OVERVIEW
+    assert '.toFixed(' not in OVERVIEW
 
     assert 'landing_preview.metrics.capital_return|fmt_display_percent(signed=True)' in LANDING_TEMPLATE
     assert "display.percentage(shares[index], 1, false)" in LANDING
-    assert "display.percentage(share, 1, false)" in OVERVIEW
 
 
 def test_landing_and_overview_share_structured_allocation_legend_contract():

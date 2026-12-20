@@ -144,10 +144,4 @@ def fmt_display_percent(value, decimals=2, signed=False):
     if d.copy_abs() >= COMPACT_PERCENT_THRESHOLD:
         return f"{prefix}{_format_compact_decimal(d, decimals)}%"
 
-    decimals_int = _safe_decimals(decimals)
-    quant = Decimal('1').scaleb(-decimals_int)
-    try:
-        d = d.quantize(quant, rounding=ROUND_HALF_UP)
-    except (InvalidOperation, ValueError):
-        return f"{prefix}{format(d, 'f')}%"
-    return f"{prefix}{format(d, f',.{decimals_int}f')}%"
+    return f"{prefix}{fmt_money(d, decimals)}%"

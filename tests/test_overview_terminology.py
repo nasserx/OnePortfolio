@@ -1,5 +1,5 @@
 from datetime import datetime
-from decimal import Decimal
+from decimal import Decimal, Inexact, Rounded, localcontext
 from html.parser import HTMLParser
 import json
 from pathlib import Path
@@ -315,9 +315,44 @@ def test_overview_portfolio_allocation_groups_the_tail_as_other_portfolios(app):
         assert dataset['categories'] == ['Allocated 8', 'Allocated 7', 'Allocated 6', 'Others']
         assert dataset['values'] == [1007, 1006, 1005, 5010]
         assert dataset['total'] == 8028
+        assert dataset['formatted_values'] == ['1,007.00', '1,006.00', '1,005.00', '5,010.00']
+        assert dataset['formatted_total'] == '8,028.00'
         assert round(sum(dataset['allocations']), 4) == 100.0
     assert 'data-portfolio-count="8"' in html
     assert html.count('data-portfolio-name=') == 8
+
+
+def test_chart_labels_use_decimals_even_when_canvas_numbers_coincide():
+    rows = [
+        dict(name='A', book_value=Decimal('1005000'), net_contributions=Decimal('1005000000')),
+        dict(name='B', book_value=Decimal('1004999.999999999999'), net_contributions=Decimal('1e12')),
+    ]
+    split = build_allocation_chart_data(rows)
+    book = split['book_value_chart']
+    assert book['values'] == [1005000, 1005000]
+    assert book['formatted_values'] == ['1.01M', '1.00M']
+    assert book['formatted_total'] == '2.01M'
+    net = split['net_contributions_chart']
+    assert net['categories'] == ['B', 'A']
+    assert net['formatted_values'] == ['1.00T', '1.01B']
+    assert net['formatted_total'] == '1.00T'
+
+
+def test_chart_rounds_only_final_shares_and_aggregates():
+    rows = [
+        dict(name=str(i), book_value=Decimal(value), net_contributions=Decimal(net))
+        for i, (value, net) in enumerate([
+            ('3', '1791'), ('2', '209'), ('1', '0'), ('0.004', '0'), ('0.004', '0'),
+        ])
+    ]
+    with localcontext() as context:
+        context.traps[Inexact] = context.traps[Rounded] = True
+        split = build_allocation_chart_data(rows)
+    book = split['book_value_chart']
+    assert book['categories'][-1] == 'Others'
+    assert book['formatted_values'][-1] == '0.01'
+    assert book['formatted_total'] == '6.01'
+    assert split['net_contributions_chart']['formatted_allocations'] == ['89.6%', '10.5%']
 
 
 def test_fourth_positive_portfolio_is_others_ranked_per_basis():

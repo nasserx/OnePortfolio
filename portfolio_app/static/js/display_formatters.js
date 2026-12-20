@@ -1,5 +1,4 @@
-/* Shared browser-side display formatting for canvas and live previews.
-   Python/Jinja filters remain authoritative for server-rendered values. */
+/* Browser-side formatting for the landing page demo. */
 (function (global) {
   'use strict';
 
@@ -25,18 +24,8 @@
     return (signed && number > 0 ? '+' : '') + number.toFixed(precision) + '%';
   }
 
-  function compactMoney(value) {
-    var number = finite(value);
-    var magnitude = Math.abs(number);
-
-    if (magnitude >= 1e9) return (number / 1e9).toFixed(2) + 'B';
-    if (magnitude >= 1e6) return (number / 1e6).toFixed(2) + 'M';
-    return money(number, false);
-  }
-
   global.OnePortfolioDisplay = Object.freeze({
     money: money,
-    percentage: percentage,
-    compactMoney: compactMoney
+    percentage: percentage
   });
 }(window));

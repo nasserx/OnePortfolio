@@ -23,7 +23,6 @@ const context = vm.createContext({
         return typeTokens[name] || name;
     }}),
 });
-vm.runInContext(fs.readFileSync('portfolio_app/static/js/display_formatters.js', 'utf8'), context);
 vm.runInContext(source.replace('window.initPortfolioAllocationChart =',
     'window.TestSlices = sliceLabels; window.TestCentreText = centreText; window.TestAllocationChart = AllocationChart; window.initPortfolioAllocationChart ='), context);
 const chart = new context.window.TestAllocationChart({
@@ -64,6 +63,36 @@ chart.data.net_contributions_chart = {categories: [], allocations: [], values: [
 chart.render();
 assert.equal(empty.textContent, 'No portfolio data available.');
 assert.match(status.textContent, /No portfolio data available/);
+
+// The precise value just below 1,005,000 and the exact midpoint can have
+// identical canvas numbers. Only the server knows which label to show.
+const node = () => ({
+    dataset: {}, children: [], setAttribute(key, value) { this[key] = value; },
+    append(...children) { this.children.push(...children); },
+    appendChild(child) { this.children.push(child); },
+});
+context.document.createElement = context.document.createDocumentFragment = node;
+context.window.Chart = function (_, config) { return config; };
+canvas.dataset = {portfolioCount: '2'};
+const precise = new context.window.TestAllocationChart({
+    book_value_chart: {
+        categories: ['A', 'B'], allocations: [50, 50], values: [1005000, 1005000], total: 2010000,
+        formatted_values: ['1.01M', '1.00M'], formatted_allocations: ['50.0%', '50.0%'], formatted_total: '2.01M',
+    },
+    net_contributions_chart: {categories: []},
+});
+precise.legend = {...element(), ...node(), addEventListener() {}};
+precise.total = element();
+precise.render();
+assert.equal(precise.total.textContent, 'Book Value · 2.01M');
+const buttons = precise.legend.children[0].children.map(row => row.children[0]);
+assert.deepEqual(buttons.map(button => button.children[2].textContent), ['1.01M', '1.00M']);
+assert.equal(buttons[1]['aria-label'], 'Hide B, 1.00M, 50.0%');
+precise.renderChart({
+    categories: ['A', 'B'], allocations: [89.55, 10.45], formatted_allocations: ['89.6%', '10.5%'],
+});
+assert.equal(precise.chart.options.plugins.tooltip.callbacks.label({dataIndex: 1, parsed: 10.45}), ' 10.5%');
+
 // Drawing calls verify weight and unchanged authoritative display strings,
 // without rendering pixels or starting a browser.
 const painted = [];
@@ -90,10 +119,10 @@ drawing.getDatasetMeta = () => ({data: [{...arc, circumference: 6}, {...arc, cir
 drawing.getDataVisibility = () => true;
 drawing.width = 300;
 drawing.ctx.measureText = () => ({width: 45});
-drawing.data = {datasets: [{data: [99.9, 0.1], labelColors: ['light', 'dark']}]};
+drawing.data = {datasets: [{...precise.chart.data.datasets[0], labelColors: ['light', 'dark']}]};
 context.window.TestSlices.afterDatasetsDraw(drawing);
 assert.equal(painted.length, 5);
-assert.equal(painted[4].text, '99.9%');
+assert.equal(painted[4].text, '89.6%');
 assert.equal(painted[4].color, 'light');
 drawing.getDataVisibility = i => i === 0;
 context.window.TestSlices.afterDatasetsDraw(drawing);
@@ -103,6 +132,7 @@ assert.equal(painted.length, 5);
 drawing.getDataVisibility = () => true;
 drawing.getDatasetMeta = () => ({data: [{...arc, circumference: 0.39}]});
 drawing.data.datasets[0].data = [6.2];
+drawing.data.datasets[0].formattedAllocations = ['6.2%'];
 context.window.TestSlices.afterDatasetsDraw(drawing);
 assert.equal(painted.length, 6);
 assert.equal(painted[5].text, '6.2%');
@@ -121,4 +151,4 @@ for (const name of ['overview_charts.js', 'landing.js']) {
         tooltipChecks += 3;
     }
 }
-console.log(`${35 + tooltipChecks} Overview chart range/palette/typography assertions passed`);
+console.log(`${39 + tooltipChecks} Overview chart range/formatting/palette/typography assertions passed`);

@@ -84,6 +84,35 @@ def test_transfer_reconciles_every_scope_without_external_funding_or_earnings(pa
     assert after.totals['book_value'] == D('1000') + D('10') + D('20')
 
 
+def test_cash_reads_match_for_numeric_and_text_portfolio_ids(pair):
+    transfer(pair, '150.125', 2)
+    transfer(pair, '25.005', 3, source=pair.b, destination=pair.a)
+    purchase = buy(pair, pair.a, '100', 4)
+    for pid, incoming, outgoing, expected in (
+        (pair.a, '25.005', '150.125', '774.88'),
+        (pair.b, '150.125', '25.005', '125.12'),
+    ):
+        for identifier in (pid, str(pid), f'00{pid}'):
+            assert PC.get_transfer_totals(identifier, user_id=pair.uid) == (D(incoming), D(outgoing))
+            assert PC.get_cash_balance_for_portfolio(identifier, user_id=pair.uid) == D(expected)
+            assert snapshot(pair, identifier).cash_balance == D(expected)
+    assert PC.get_cash_balance_for_portfolio(
+        str(pair.a), user_id=pair.uid, exclude_transaction_id=purchase.id,
+    ) == D('874.88')
+
+
+def test_text_portfolio_id_preserves_transfer_direction_in_daily_cash(pair):
+    transfer(pair, '150.125', 2)
+    account = pair.svc.portfolio_service.cash_account
+    for pid in (pair.a, pair.b):
+        assert account.ledger(str(pid)) == account.ledger(pid)
+    assert account.withdrawal_max(str(pair.a), day(1)) == '849.87'
+    assert account.withdrawal_max(str(pair.b), day(1)) == '0.00'
+    assert account.withdrawal_max(str(pair.b), day(2)) == '150.12'
+    pair.svc.portfolio_service.withdraw_funds(str(pair.b), D('150.12'), date=day(2))
+    assert balances(pair) == (D('849.875'), D('0.005'), D('0'))
+
+
 @pytest.mark.parametrize('amount', ['0', '-1', 'NaN', 'Infinity', '-Infinity'])
 def test_invalid_amount_rejected_without_side_effects(pair, amount):
     with pytest.raises(ValueError):
@@ -374,6 +403,10 @@ def test_foreign_transfer_cannot_be_read_edited_or_deleted(pair, app, operation)
         assert svc.transfer_repo.get_by_id(row.id) is None
         assert svc.transfer_repo.get_by_portfolio_ids([pair.a, pair.b]) == []
         assert PC.get_transfer_totals(pair.a, user_id=other.id) == (D('0'), D('0'))
+        assert PC.get_transfer_totals(str(pair.a), user_id=other.id) == (D('0'), D('0'))
+        assert PC.get_cash_balance_for_portfolio(str(pair.a), user_id=other.id) == D('0')
+        with pytest.raises(ValueError):
+            svc.portfolio_service.cash_account.ledger(str(pair.a))
     else:
         with pytest.raises(ValueError, match='Transfer not found'):
             if operation == 'edit': svc.transfer_service.update(row.id, amount=D('1'))

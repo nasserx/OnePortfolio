@@ -150,7 +150,15 @@ class PortfolioCalculator:
         )
 
     @staticmethod
+    @coherent_read
     def get_transfer_totals(portfolio_id, *, user_id=None):
+        # SQLite can match a numeric string, but transfer endpoints are integers
+        # when compared in memory. Use the same scoped ID as the snapshot.
+        if isinstance(portfolio_id, str):
+            portfolio = PortfolioRepository(Portfolio, db, user_id).get_by_id(portfolio_id)
+            if portfolio is None:
+                return ZERO, ZERO
+            portfolio_id = portfolio.id
         rows = PortfolioTransferRepository(PortfolioTransfer, db, user_id).get_by_portfolio_ids([portfolio_id])
         return PortfolioCalculator._transfer_totals(portfolio_id, rows)
 

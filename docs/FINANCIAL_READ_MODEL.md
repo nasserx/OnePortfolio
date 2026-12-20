@@ -387,9 +387,12 @@ minimum-balance repair rule, not a requirement for pointwise improvement on ever
 day. Once repaired, strict validation automatically applies. History is never
 fabricated, reordered or deleted automatically.
 
-For an additional withdrawal dated D, Max is the minimum closing cash at D and
-all later recorded days. If D has no record, include the carried cash at D. Clamp
-only this action allowance (not reported Cash) to zero and floor it to cents.
+For an additional withdrawal dated D, Max starts with the minimum closing cash
+at D and all later recorded days. If D has no record, include the carried cash
+at D. Floor the nonnegative allowance to cents and cap it at the largest
+whole-cent amount accepted per entry (64 nines followed by `.99`).
+Reported Cash retains its full value and any excess remains available for
+subsequent withdrawals.
 If the affected path has a negative legacy balance, Max offers zero. An earlier
 deficit outside that path does not reduce positive safe headroom at D. The authenticated,
 tenant-scoped `GET /portfolios/withdrawal-max/<id>?date=YYYY-MM-DD` returns an
@@ -405,7 +408,9 @@ record within the shared mutation transaction. Edits validate removal of the old
 of the new effects before dirtying the ORM. Deletes validate the destination
 clawback too. Any failure rolls back; no independent funding rows are created.
 
-`PortfolioTransferRepository` scopes both endpoints to the same user. The daily
+`PortfolioTransferRepository` scopes both endpoints to the same user. Cash reads
+and daily validation use the stored integer portfolio ID to determine transfer
+direction, including when a caller supplies a numeric string. The daily
 ledger derives transfer components from the raw row; aggregate cash receives
 the exact signed net transfer total. Portfolio snapshots and
 `/api/portfolio-summary` add exact-string `transfer_in`, `transfer_out` and

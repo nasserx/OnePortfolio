@@ -319,8 +319,11 @@ This prevents a concurrent transfer/trade/funding change from mixing pre-change
 and post-change balances in one report. Dividend-only symbols are included in
 Assets history even without a tracked Symbol or transaction.
 
-Chart values are a presentation-only boundary: Decimal totals are calculated
-before conversion. If any positive chart component or total overflows or
+Overview calculates chart totals and grouped amounts in Decimal. Each available
+dataset includes `formatted_values`, `formatted_total` and `formatted_allocations`
+from those Decimal amounts and shares. The legend, ring, tooltips and accessible
+labels use these strings. Numeric values remain available for drawing.
+If any positive chart component or total overflows or
 underflows the chart's binary-number range, that dataset is unavailable; exact
 financial metrics and the portfolio table remain available with their existing
 formatting. New user entries follow the explicit limits above.

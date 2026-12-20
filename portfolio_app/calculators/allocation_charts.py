@@ -6,6 +6,7 @@ from typing import Any, Dict, List
 
 from portfolio_app.utils.decimal_utils import ZERO
 from portfolio_app.utils.financial_arithmetic import exact_sum, financial_percent
+from portfolio_app.utils.formatting import fmt_display_money, fmt_display_percent
 
 # A doughnut stops being readable well before it runs out of distinguishable
 # colours: past four slices the small ones become unlabelable slivers. The
@@ -124,8 +125,13 @@ def _chart_dataset(rows, value_key, grouped):
         return {'categories': [], 'allocations': [], 'values': [], 'total': None,
                 'grouped': grouped, 'unavailable': True}
     size = len(rows)
+    # Distinct Decimal values can map to the same canvas number across a
+    # rounding boundary. Format the original amounts and shares for display.
     return {'categories': [row['name'] for row in rows],
             'values': converted[1:1 + size], 'allocations': converted[1 + size:],
+            'formatted_values': [fmt_display_money(row[value_key]) for row in rows],
+            'formatted_allocations': [fmt_display_percent(row['allocation'], decimals=1) for row in rows],
+            'formatted_total': fmt_display_money(total),
             'total': converted[0], 'grouped': grouped}
 
 

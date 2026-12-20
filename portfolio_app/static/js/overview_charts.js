@@ -12,7 +12,6 @@
   'use strict';
 
   var PALETTE_SIZE = 5;
-  var display = window.OnePortfolioDisplay;
 
   function cssVar(name) {
     return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
@@ -29,9 +28,6 @@
     }
     return colors;
   }
-
-  /* Legend rows and their total share the existing compact money format. */
-  function compact(value) { return display.compactMoney(value); }
 
   function truncate(text, max) {
     var value = text || '';
@@ -122,7 +118,7 @@
       ctx.font = cssVar('--weight-emphasis') + ' ' + Math.max(12, Math.round(chart.width / 17))
         + 'px ' + cssVar('--font-sans');
       arcs.forEach(function (arc, i) {
-        var text = display.percentage(dataset.data[i], 1, false);
+        var text = dataset.formattedAllocations[i];
         var radius = (arc.innerRadius + arc.outerRadius) / 2;
         var angle = (arc.startAngle + arc.endAngle) / 2;
         // Allow a modest width adjustment before falling back to the tooltip.
@@ -315,7 +311,7 @@
 
     if (this.total) {
       var title = this.view === 'net_contributions_chart' ? 'Net Contributions' : 'Book Value';
-      this.total.textContent = title + ' · ' + compact(dataset.total);
+      this.total.textContent = title + ' · ' + dataset.formatted_total;
       this.total.hidden = false;
     }
     this.renderChart(dataset);
@@ -335,6 +331,7 @@
         labels: dataset.categories,
         datasets: [{
           data: dataset.allocations,
+          formattedAllocations: dataset.formatted_allocations,
           backgroundColor: dataset.categories.map(function (name, index) {
             return self.colorFor(name, isGroup(dataset, index));
           }),
@@ -382,8 +379,7 @@
             displayColors: false,
             callbacks: {
               label: function (ctx) {
-                var pct = Number(ctx.parsed);
-                return ' ' + display.percentage(pct, 1, false);
+                return ' ' + dataset.formatted_allocations[ctx.dataIndex];
               }
             }
           },
@@ -419,10 +415,9 @@
 
       var value = document.createElement('span');
       value.className = 'value';
-      value.textContent = compact((dataset.values || [])[index]);
+      value.textContent = dataset.formatted_values[index];
 
-      var share = dataset.allocations[index];
-      row.dataset.description = name + ', ' + value.textContent + ', ' + display.percentage(share, 1, false);
+      row.dataset.description = name + ', ' + value.textContent + ', ' + dataset.formatted_allocations[index];
       toggle.setAttribute('aria-label', 'Hide ' + row.dataset.description);
       toggle.append(swatch, label, value);
       row.appendChild(toggle);

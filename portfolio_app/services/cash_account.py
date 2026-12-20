@@ -70,8 +70,10 @@ class CashAccount:
         self.portfolio_repo = portfolio_repo
 
     def _records(self, portfolio_id):
-        if not self.portfolio_repo.get_by_id(portfolio_id):
+        portfolio = self.portfolio_repo.get_by_id(portfolio_id)
+        if portfolio is None:
             raise ValueError(MESSAGES['PORTFOLIO_NOT_FOUND'])
+        portfolio_id = portfolio.id
         records = [row for model in (PortfolioEvent, Transaction, Dividend)
                 for row in model.query.filter_by(portfolio_id=portfolio_id).all()]
         # Ownership was checked above. Include every linked cash effect; do not
@@ -80,14 +82,15 @@ class CashAccount:
             (PortfolioTransfer.source_portfolio_id == portfolio_id) |
             (PortfolioTransfer.destination_portfolio_id == portfolio_id),
         ).all())
-        return records
+        return portfolio_id, records
 
     @coherent_read
     def ledger(self, portfolio_id):
-        return build_daily_cash_ledger(cash_fact(row, portfolio_id=portfolio_id) for row in self._records(portfolio_id))
+        portfolio_id, records = self._records(portfolio_id)
+        return build_daily_cash_ledger(cash_fact(row, portfolio_id=portfolio_id) for row in records)
 
     def validate(self, portfolio_id, *, remove=(), add=(), message=None):
-        records = self._records(portfolio_id)
+        portfolio_id, records = self._records(portfolio_id)
         removed = {(type(row), row.id) for row in remove}
         before = build_daily_cash_ledger(cash_fact(row, portfolio_id=portfolio_id) for row in records)
         after = build_daily_cash_ledger([

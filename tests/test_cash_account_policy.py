@@ -10,6 +10,7 @@ from portfolio_app.calculators.daily_cash import CashFact, build_daily_cash_ledg
 from portfolio_app.calculators.portfolio_calculator import PortfolioCalculator as PC
 from portfolio_app.models import Transaction
 from portfolio_app.services.cash_account import cash_fact
+from portfolio_app.utils.decimal_utils import MAX_FINANCIAL_INTEGER_DIGITS
 from tests.test_financial_baseline import ledger
 from tests._auth import authenticate_client
 from tests._financial import expected_percent
@@ -217,6 +218,32 @@ def test_max_floor_is_service_acceptable(ledger, amount, expected):
     assert maximum == expected
     ledger.svc.portfolio_service.withdraw_funds(ledger.pid, D(maximum), date=day(1))
     assert ledger_for(ledger).minimum_closing_cash >= D('0')
+
+
+def test_withdrawal_max_caps_one_entry_without_reducing_reported_cash(ledger, app):
+    limit = '9' * MAX_FINANCIAL_INTEGER_DIGITS
+    deposit(ledger, limit + '.999')
+    account = ledger.svc.portfolio_service.cash_account
+    with localcontext() as context:
+        context.prec = 3
+        assert account.withdrawal_max(ledger.pid, day(1)) == limit + '.99'
+    deposit(ledger, '0.001')
+    balance = D('1' + '0' * MAX_FINANCIAL_INTEGER_DIGITS)
+    assert ledger_for(ledger).closing_cash == balance
+    client = app.test_client()
+    authenticate_client(client, ledger.uid)
+    path = f'/portfolios/withdrawal-max/{ledger.pid}?date=2024-01-01'
+    amount = client.get(path).get_json()['amount']
+    assert amount == limit + '.99'
+    assert PC.get_portfolio_snapshot(ledger.pid, user_id=ledger.uid).cash_balance == balance
+    response = client.post(
+        f'/portfolios/withdraw/{ledger.pid}',
+        data=dict(amount_delta=amount, withdraw_date='2024-01-01'),
+        headers={'X-Requested-With': 'XMLHttpRequest'},
+    )
+    assert response.get_json()['success']
+    assert ledger_for(ledger).closing_cash == D('0.01')
+    assert client.get(path).get_json()['amount'] == '0.01'
 
 
 def test_empty_and_legacy_negative_max_are_zero(ledger):

@@ -111,11 +111,13 @@ def sell_max_text(quantity) -> str:
 
 
 def withdrawal_max_text(cash) -> str:
-    """Executable two-decimal funding amount; never round positive cash up."""
-    cash = max(to_decimal(cash), ZERO)
+    """Largest whole-cent withdrawal permitted in a single funding entry."""
+    cash = max(ZERO, to_decimal(cash))
+    if cash.adjusted() >= MAX_FINANCIAL_INTEGER_DIGITS:
+        return '9' * MAX_FINANCIAL_INTEGER_DIGITS + '.99'
     with localcontext() as context:
-        context.prec = max(context.prec, cash.adjusted() + 3)
-        return decimal_text(cash.quantize(Decimal('0.01'), rounding=ROUND_DOWN))
+        context.rounding = ROUND_DOWN
+        return format(cash, '.2f')
 
 
 def decimal_json(value):

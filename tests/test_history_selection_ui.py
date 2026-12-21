@@ -35,6 +35,22 @@ def test_shared_history_selection_in_browser(app, pair, chromium_browser, tmp_pa
         const check = (value, message) => { if (!value) throw Error(message); };
         try {
             check(items.length === 2 && all.length === 1 && toolbar.offsetHeight, 'initial controls');
+            if (historyPanel.classList.contains('portfolio-detail')) {
+                const row = historyPanel.querySelector('[data-transfer]').closest('tr');
+                const deposit = historyPanel.querySelector('[data-event]').closest('tr');
+                const label = row.cells[2].querySelector('small');
+                const badge = row.querySelector('.record-type');
+                const rect = el => el.getBoundingClientRect();
+                check(label.title === 'To Destination' && label.textContent === label.title, 'transfer name');
+                check(getComputedStyle(label).fontSize === (innerWidth === 320 ? '12px' : '11px'), 'transfer size');
+                check(rect(label).top >= rect(badge).bottom, 'label overlaps badge');
+                // Only subsequent desktop rows have a top border.
+                check(Math.abs(rect(row).height - rect(deposit).height) <= 1.1, 'transfer height');
+                const height = rect(row).height;
+                label.textContent = 'From ' + 'W'.repeat(20);
+                check(rect(row).height === height && rect(label).right <= rect(row.cells[2]).right, 'long name');
+                label.textContent = label.title;
+            }
             check(toolbar.querySelectorAll('button').length === 2 && edit.offsetWidth && remove.offsetWidth, 'visible actions');
             const touch = matchMedia('(max-width: 62rem), (any-pointer: coarse)').matches;
             for (const button of [edit, remove]) {

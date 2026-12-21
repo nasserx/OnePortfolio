@@ -180,6 +180,11 @@ and their portfolio or asset once. Keep the irreversible action warning
 and explain the effect on both portfolios when a transfer is selected.
 Switching portfolios clears the previous selection.
 
+In Funding History, place the transfer's destination or source below its
+badge in `--text-2xs`. Keep the full name available when the label truncates.
+In stacked transfer rows, place the date below the amount so the two lines
+fit the same space as a deposit or withdrawal.
+
 Keep the original table header and Select All control in the same horizontal
 scroll area as the rows. When a table fits, CSS pins the header to the page.
 For wider tables, `summary_lists.js` converts the toolbar position to the horizontal

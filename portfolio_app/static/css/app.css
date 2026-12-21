@@ -1380,6 +1380,19 @@
     overflow-wrap: anywhere;
   }
   .portfolio-detail .history-heading { margin-top: var(--space-3); }
+  .portfolio-detail .records-table td:has(> .transfer-counterparty) {
+    /* Fit the extra line into the normal cell padding. */
+    --name-gap: 0.125rem;
+    --name-height: calc(var(--text-2xs) * var(--leading-tight));
+    padding-block: calc(var(--cell-pad-y) - (var(--name-height) + var(--name-gap)) / 2);
+  }
+  .portfolio-detail .records-table small.transfer-counterparty {
+    display: block;
+    margin-top: var(--name-gap);
+    max-width: 24ch;
+    font-size: var(--text-2xs);
+    line-height: var(--name-height);
+  }
   @media (max-width: 62rem) {
     .portfolio-deck { grid-auto-columns: calc((100% - var(--deck-gap)) / 2); }
     .portfolio-card__toggle { min-height: 50cqi; }
@@ -1425,6 +1438,18 @@
     .portfolio-detail .records-table td.history-choice { grid-row: 1 / 4; width: auto; }
     .portfolio-detail .records-table td:nth-child(2) { grid-area: 2 / 2; font-size: var(--text-xs); }
     .portfolio-detail .records-table td:nth-child(3) { grid-area: 1 / 2; }
+    /* Pair the counterparty with the badge and the date with the amount. */
+    .portfolio-detail .records-table tr:has(.transfer-counterparty) td:nth-child(2) {
+      grid-column: 3;
+      text-align: right;
+    }
+    .portfolio-detail .records-table td:has(> .transfer-counterparty) {
+      display: grid;
+      grid-row: 1 / 3;
+      grid-template-rows: subgrid;
+      align-items: start;
+    }
+    .portfolio-detail .records-table .record-type { justify-self: start; }
     .portfolio-detail .records-table td:nth-child(4) { grid-area: 3 / 2 / auto / -1; }
     .portfolio-detail .records-table td.records-cell--number { grid-area: 1 / 3; }
     .portfolio-detail .records-table .num { overflow-wrap: anywhere; white-space: normal; }

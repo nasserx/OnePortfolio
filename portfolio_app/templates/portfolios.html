@@ -145,7 +145,7 @@
                             <tr>
                                 {% set entry_label = event.event_type ~ ' entry on ' ~ event.date_short %}
                                 {% if event.transfer %}
-                                {{ history_choice('transfer', event.id, entry_label ~ ' with ' ~ event.counterparty,
+                                {{ history_choice('transfer', event.id, entry_label ~ ', ' ~ event.counterparty,
                                     {'data-transfer': event.transfer|tojson|forceescape}) }}
                                 {% else %}
                                 {{ history_choice('event', event.id, entry_label,
@@ -157,7 +157,9 @@
                                 <td class="records-cell"><small>{{ event.date_short }}</small></td>
                                 <td class="records-cell">
                                     {{ record_type(event.event_type) }}
-                                    {% if event.transfer %}<small class="d-block text-muted text-truncate" title="{{ event.counterparty }}">{{ event.counterparty }}</small>{% endif %}
+                                    {% if event.transfer %}
+                                    <small class="transfer-counterparty text-truncate" title="{{ event.counterparty }}">{{ event.counterparty }}</small>
+                                    {% endif %}
                                 </td>
                                 {{ record_note_cell(event.notes) }}
                                 <td class="records-cell records-cell--number">

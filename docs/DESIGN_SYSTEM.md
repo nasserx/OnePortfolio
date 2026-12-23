@@ -154,7 +154,14 @@ Remove, with the ticker, portfolio name and affected entry counts in the dialog.
 For holdings derived from transactions or dividends alone, individual entries
 remain manageable in Entry History. Sell Max follows the selected trade date.
 Changing the date invalidates earlier results and preserves typed quantities.
-The Assets breadcrumb restores the portfolio filter and symbol search.
+The position badge uses the exact remaining quantity. Open means a positive
+balance, Closed means zero after a purchase, and No Position covers tracked
+or dividend-only symbols with no purchases. A negative legacy balance shows
+Unknown. Only All includes No Position and Unknown. Use green for Open and
+slate for Closed independently of the return.
+The All, Open and Closed counts reflect the selected portfolio scope. The
+status filter and symbol search narrow the list together without changing
+the banner. The Assets breadcrumb restores the portfolio, status and search.
 An unavailable portfolio filter offers View All Assets. Keep this distinct
 from a valid portfolio with no assets and preserve the scope until the user
 chooses another view.

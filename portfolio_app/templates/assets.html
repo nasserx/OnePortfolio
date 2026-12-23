@@ -218,6 +218,16 @@
     {% endif %}
     <div class="holdings-heading">
         <h2>Holdings</h2>
+        {% if holdings %}
+        <div class="segmented position-filter" role="radiogroup" aria-label="Position status">
+            {% for value, label in [('all', 'All'), ('open', 'Open'), ('closed', 'Closed')] %}
+            <label class="segmented__option">
+                <input type="radio" name="position" value="{{ value }}"{% if loop.first %} checked{% endif %}>
+                {{ label }} {{ holdings|length if loop.first else holdings|selectattr('position_status', 'equalto', value)|list|length }}
+            </label>
+            {% endfor %}
+        </div>
+        {% endif %}
         <!-- Asset search -->
         <div class="search-field">
             {{ icon('search') }}
@@ -236,7 +246,8 @@
             {% set symbol_key = (item.portfolio.id, item.symbol) %}
             {% set symbol_dividends = dividends_by_symbol.get(symbol_key, []) %}
             {% set symbol_dividend_total = dividend_totals.get(symbol_key, 0) %}
-            <article class="disclosure__item symbol-card surface-card" data-symbol="{{ item.symbol }}" role="listitem">
+            <article class="disclosure__item symbol-card surface-card" data-symbol="{{ item.symbol }}"
+                     data-position="{{ item.position_status }}" role="listitem">
 
                 <div class="disclosure__head">
                     <a class="asset-link"
@@ -246,7 +257,10 @@
                         <span class="asset-identity">
                             {{ icon('package') }}
                             <span class="disclosure__identity">
-                                <span class="disclosure__name" title="{{ item.symbol }}">{{ item.symbol }}</span>
+                                <span class="asset-ticker">
+                                    <span class="disclosure__name" title="{{ item.symbol }}">{{ item.symbol }}</span>
+                                    <span class="badge position-badge">{{ 'No Position' if item.position_status == 'none' else item.position_status|capitalize }}</span>
+                                </span>
                                 <span class="badge badge--secondary" title="{{ item.portfolio.name }}">{{ item.portfolio.name }}</span>
                             </span>
                             <span class="visually-hidden">Entry History</span>
@@ -876,15 +890,19 @@ function openAddSymbolModal() {
     });
 }());
 
-// Keep the list search in the URL fragment, scoped to this navigation.
+// Keep list filters in the URL fragment, scoped to this navigation.
 // It survives Back, reload and the history breadcrumb without a server query.
 (function setupAssetSearch() {
     const search = document.getElementById('symbolSearch');
-    const saved = new URLSearchParams(location.hash.slice(1)).get('search');
+    const saved = new URLSearchParams(location.hash.slice(1));
+    const filters = new URLSearchParams();
+    if (saved.get('search')) filters.set('search', saved.get('search'));
+    const position = saved.get('position');
+    if (position === 'open' || position === 'closed') filters.set('position', position);
     if (!search) {
-        if (saved) {
+        if (filters.toString()) {
             document.querySelectorAll('.asset-path a').forEach(link => {
-                link.hash = new URLSearchParams({search: saved}).toString();
+                link.hash = filters.toString();
             });
         }
         return;
@@ -892,23 +910,37 @@ function openAddSymbolModal() {
 
     const cards = Array.from(document.querySelectorAll('.symbol-card'));
     const empty = document.getElementById('asset-no-results');
+    const portfolios = document.querySelectorAll('.portfolio-options a');
     function filter() {
         search.value = search.value.toUpperCase();
         const query = search.value.trim();
-        const fragment = query ? new URLSearchParams({search: query}).toString() : '';
+        if (query) filters.set('search', query);
+        else filters.delete('search');
+        const status = filters.get('position');
+        const fragment = filters.toString();
         cards.forEach(card => {
-            card.hidden = !card.dataset.symbol.toUpperCase().includes(query);
+            card.hidden = (status !== null && card.dataset.position !== status)
+                || !card.dataset.symbol.toUpperCase().includes(query);
             card.querySelector('.asset-link').hash = fragment;
         });
+        portfolios.forEach(link => { link.hash = fragment; });
         if (empty) empty.hidden = cards.some(card => !card.hidden);
-        if (fragment || location.hash.startsWith('#search=')) {
+        if (fragment || /^#(search|position)=/.test(location.hash)) {
             const url = new URL(location.href);
             url.hash = fragment;
             if (url.href !== location.href) history.replaceState(history.state, '', url);
         }
     }
 
-    if (saved) search.value = saved;
+    if (filters.has('search')) search.value = filters.get('search');
+    document.querySelectorAll('.position-filter input').forEach(option => {
+        option.checked = option.value === (filters.get('position') || 'all');
+        option.addEventListener('change', () => {
+            if (option.value === 'all') filters.delete('position');
+            else filters.set('position', option.value);
+            filter();
+        });
+    });
     search.addEventListener('input', filter);
     filter();
 }());

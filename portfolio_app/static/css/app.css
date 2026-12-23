@@ -1667,6 +1667,44 @@
   .asset-detail .asset-banner .metric { padding-inline: min(1.8vw, 2rem); }
   .asset-detail .asset-banner .metric__label { font-size: var(--text-data); }
   .holdings-heading { justify-content: space-between; margin-top: var(--space-1); }
+  .position-filter {
+    margin-inline-start: auto;
+    padding-block: 0;
+    background: transparent;
+    box-shadow: inset 0 0 0 1px var(--input);
+  }
+  .position-filter .segmented__option {
+    display: grid;
+    place-items: center;
+    height: 100%;
+    border: 0;
+    color: var(--muted-foreground);
+    padding-inline: clamp(0.5rem, 1.15vw, 1rem);
+    font-size: var(--text-xs);
+  }
+  .position-filter input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    cursor: pointer;
+  }
+  .position-filter .segmented__option:has(:checked) {
+    color: var(--primary-foreground);
+  }
+  /* Keep the full control height clickable while insetting the selection. */
+  .position-filter .segmented__option:has(:checked)::before {
+    content: "";
+    position: absolute;
+    inset: 3px 0;
+    z-index: -1;
+    border-radius: inherit;
+    background: var(--primary);
+  }
+  .position-filter .segmented__option:has(:focus-visible) {
+    outline: 2px solid var(--ring);
+  }
   .transactions-page h2 { font-weight: var(--weight-body); font-size: var(--text-subheading); margin: 0; }
   .holdings-heading .search-field { flex-basis: clamp(14rem, 22vw, 22rem); }
   .holdings-heading .search-field input { font-size: var(--text-md); padding-left: 2.5rem; }
@@ -1695,6 +1733,36 @@
   .asset-identity { flex: none; flex-wrap: nowrap; gap: var(--space-4); }
   .asset-link .icon { flex: none; width: clamp(1.875rem, 3vw, 3rem); height: auto; }
   .asset-link .disclosure__identity { flex: 1; flex-direction: column; align-items: start; gap: 0; }
+  .asset-ticker {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: var(--space-1) var(--space-2);
+    max-width: 100%;
+  }
+  .position-badge {
+    height: auto;
+    font-size: var(--text-detail);
+    font-weight: var(--weight-body);
+    padding: 0.0625rem 0.375rem;
+    border-radius: var(--radius-sm);
+    border-color: var(--border);
+    background: transparent;
+    color: var(--muted-foreground);
+  }
+  [data-position="open"] .position-badge { color: var(--position-open); }
+  [data-position="closed"] .position-badge { color: var(--position-closed); }
+  :is([data-position="open"], [data-position="closed"]) .position-badge {
+    border-color: transparent;
+    background: color-mix(in oklab, currentColor 13%, var(--background));
+  }
+  :is([data-position="open"], [data-position="closed"]) .position-badge::before {
+    content: "";
+    width: 0.45em;
+    height: 0.45em;
+    border-radius: 50%;
+    background: currentColor;
+  }
   .asset-link .disclosure__name {
     font-size: var(--text-data);
     max-width: 100%;
@@ -1896,6 +1964,8 @@
     .asset-banner .metric + .metric { border: 0; }
     .transactions-page .records-table tbody tr { gap: var(--space-2); padding-inline: 0; }
     .holdings-heading .search-field { flex: 1 1 100%; }
+    .position-filter { flex: 1 1 100%; }
+    .position-filter .segmented__option { flex: auto; padding-inline: var(--space-1); }
     .symbol-card .disclosure__metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   }
 

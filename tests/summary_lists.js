@@ -71,16 +71,23 @@ function fixture(withObserver = true) {
     const script = setupScript(template, 'setupAssetSearch');
     const location = new URL('https://example.test/transactions/?portfolio=Growth');
     const history = {replaceState(_, title, url) { location.href = url.href; }};
-    const cards = ['ABC', 'BRK.B', 'BRK_B'].map(symbol => ({
-        dataset: {symbol}, link: new URL(location.href + '&asset=1:' + symbol),
+    const cards = ['ABC', 'BRK.B', 'BRK_B'].map((symbol, i) => ({
+        dataset: {symbol, position: ['none', 'open', 'closed'][i]}, link: new URL(location.href + '&asset=1:' + symbol),
         querySelector() { return this.link; },
     }));
     const search = {value: '', addEventListener(type, fn) { this[type] = fn; }};
     const empty = {};
     const back = new URL(location.href);
+    const portfolio = new URL('https://example.test/transactions/?portfolio=Income');
+    const options = ['all', 'open', 'closed'].map(value => ({
+        value, addEventListener(type, fn) { this[type] = fn; },
+    }));
     const document = {
         getElementById(id) { return id === 'symbolSearch' ? search : empty; },
-        querySelectorAll(selector) { return selector === '.symbol-card' ? cards : [back]; },
+        querySelectorAll(selector) {
+            return {'.symbol-card': cards, '.asset-path a': [back], '.portfolio-options a': [portfolio],
+                '.position-filter input': options}[selector];
+        },
     };
     const context = {document, location, history, URLSearchParams, URL};
     vm.runInNewContext(script, context);
@@ -90,20 +97,38 @@ function fixture(withObserver = true) {
     eq(cards.map(card => card.hidden), [true, false, true]);
     eq(location.hash, '#search=BRK.B');
     eq(cards[1].link.hash, location.hash);
+    options[2].change();
+    eq(empty.hidden, false);
+    eq(cards.map(card => card.hidden), [true, true, true]);
+    options[1].change();
+    eq(cards.map(card => card.hidden), [true, false, true]);
+    eq(location.hash, '#search=BRK.B&position=open');
+    eq(portfolio.hash, location.hash);
     vm.runInNewContext(script, {...context, location: cards[1].link,
         document: {...document, getElementById() { return null; }}});
     eq(back.href, location.href);
     search.value = '';
     vm.runInNewContext(script, context);
     eq(search.value, 'BRK.B');
+    eq(options.map(option => option.checked), [false, true, false]);
     search.value = 'unmatched';
     search.input();
     eq(empty.hidden, false);
     search.value = '';
     search.input();
     eq(empty.hidden, true);
+    eq(location.hash, '#position=open');
+    options[2].change();
+    eq(cards.map(card => card.hidden), [true, true, false]);
+    options[0].change();
+    eq(cards.map(card => card.hidden), [false, false, false]);
+    eq(location.hash, '');
     eq(cards[1].link.hash, '');
     eq(location.search, '?portfolio=Growth');
+    location.hash = 'position=bad';
+    vm.runInNewContext(script, context);
+    eq(options.map(option => option.checked), [true, false, false]);
+    eq(location.hash, '');
 }
 
 // Portfolio cards always own one detail panel, even with legacy multi-open state.
@@ -296,7 +321,8 @@ const browser = {URL, URLSearchParams, location: new URL('https://example.test/t
     history: {replaceState() {}}};
 vm.runInNewContext(searchSource, {
     ...browser,
-    document: {querySelectorAll: () => cards, getElementById: id => id === 'symbolSearch' ? search : null},
+    document: {querySelectorAll: selector => selector === '.symbol-card' ? cards : [],
+        getElementById: id => id === 'symbolSearch' ? search : null},
 });
 function visible(expected) { eq(cards.filter(card => !card.hidden), expected); }
 visible(cards);

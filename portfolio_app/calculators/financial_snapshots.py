@@ -49,6 +49,16 @@ class AssetFinancialSnapshot:
     metrics: Mapping[str, Union[Decimal, str, None]]
     transaction_projections: Mapping[int, TransactionFinancialProjection]
 
+    @property
+    def position_status(self) -> str:
+        """Classify the exact balance, independent of display precision and P&L."""
+        held = self.transactions['total_quantity_held']
+        if held > ZERO:
+            return 'open'
+        if held < ZERO:
+            return 'unknown'  # An invalid historical balance is not a liquidation.
+        return 'closed' if self.transactions['total_buy_quantity'] > ZERO else 'none'
+
     def as_assets_summary(self):
         """Fresh mutable template adapter; never mutate the underlying snapshot."""
         return {**self.transactions, **self.metrics}

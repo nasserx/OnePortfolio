@@ -84,6 +84,7 @@ def _holding(portfolio, asset, transactions, symbol_id):
     return {
         'portfolio': portfolio,
         'symbol': asset.symbol,
+        'position_status': asset.position_status,
         'html_group_id': _asset_key(portfolio, asset.symbol),
         'transactions': list(reversed(transactions)),
         'transaction_projections': asset.transaction_projections,

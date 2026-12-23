@@ -79,6 +79,45 @@ def test_asset_history_respects_filter_ownership_and_cash_flow(summary_client, a
     assert other_client.get(href).status_code == 302
 
 
+def test_position_filters_use_exact_balances_in_each_portfolio(summary_client, app):
+    with app.app_context():
+        user = User.query.filter_by(username='summary-reader').one()
+        svc = Services(user_id=user.id)
+        pid = next(p.id for p in svc.portfolio_repo.get_all() if p.name == 'Growth')
+        svc.transaction_service.add_symbol(pid, 'EMPTY')
+        svc.transaction_service.add_dividend(pid, 'DIV', Decimal('3'), datetime(2024, 1, 4))
+
+    def trade(kind, quantity, day):
+        with app.app_context():
+            svc.transaction_service.add_transaction(
+                portfolio_id=pid, transaction_type=kind, symbol='ABC', price=Decimal('20'),
+                quantity=Decimal(quantity), fees=Decimal('0'), date=datetime(2024, 1, day),
+            )
+
+    def positions(scope, expected_counts):
+        page = Document(summary_client.get('/transactions/' + scope).text).root
+        assert [' '.join(label.text.split()) for label in page.by_class('segmented__option')] == expected_counts
+        return {
+            (row.by_class('badge--secondary')[0].text, row.attrs['data-symbol']):
+            (row.attrs['data-position'], row.by_class('position-badge')[0].text)
+            for row in page.by_class('symbol-card')
+        }
+
+    trade('Sell', '1.2499999999', 5)
+    growth = '?portfolio=Growth'
+    assert positions(growth, ['All 3', 'Open 1', 'Closed 0']) == {
+        ('Growth', 'ABC'): ('open', 'Open'),
+        ('Growth', 'EMPTY'): ('none', 'No Position'),
+        ('Growth', 'DIV'): ('none', 'No Position'),
+    }
+    trade('Sell', '0.0000000001', 6)
+    combined = positions('', ['All 4', 'Open 1', 'Closed 1'])
+    assert combined['Growth', 'ABC'] == ('closed', 'Closed')
+    assert combined['Income', 'ABC'] == ('open', 'Open')
+    trade('Buy', '0.5', 7)
+    assert positions(growth, ['All 3', 'Open 1', 'Closed 0'])['Growth', 'ABC'] == ('open', 'Open')
+
+
 def test_dotted_and_underscored_assets_open_their_own_records(summary_client, app):
     with app.app_context():
         user = User.query.filter_by(username='summary-reader').one()

@@ -1190,11 +1190,6 @@
     overflow-wrap: anywhere;
   }
 
-  .menu-context {
-    margin-inline-start: auto;
-    font-weight: var(--weight-body);
-  }
-
   .action-menu__trigger::after { display: none; }
 
   .dropdown-item--danger { color: var(--destructive); }

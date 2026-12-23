@@ -83,12 +83,15 @@ migrations. No separate database command is needed.
 1. **Portfolios** — Create a portfolio and fund it. Select a card to view
    Funding History, deposit, withdraw or transfer cash to another portfolio.
 2. **Assets** — Choose **Add Asset** to track a symbol in a portfolio.
-   Filter by portfolio or search by symbol. Use the asset menu to buy, sell
-   or record dividends. Trade previews include fees in **Purchase Cost** and
+   Choose **Open** to see what you still hold or **Closed** to see positions
+   sold in full. **All** also includes symbols with no purchases, marked
+   **No Position**. You can filter by portfolio and search by symbol. Only the
+   portfolio filter changes the summary. Use the asset menu to buy, sell or
+   record dividends. Trade previews include fees in **Purchase Cost** and
    deduct them from **Net Proceeds**.
 3. **Entry History** — Open an asset to inspect individual cash flows, fees
-   and sale results. Returning through the Assets link restores your filter
-   and search.
+   and sale results. Returning through the Assets link restores the selected
+   portfolio, position filter and symbol search.
 4. **Overview** — Review all portfolios or select one. Portfolio Split ranks
    positive balances independently for Book Value and Net Contributions.
    Each view shows up to three portfolios and groups any other positive
@@ -100,7 +103,7 @@ resolution. Amounts appear without currency symbols.
 
 | Portfolio funding | Holdings | Entry History |
 | --- | --- | --- |
-| [![Stocks portfolio and its five deposits in dark mode](docs/images/portfolios.png)](docs/images/portfolios.png) | [![Stocks holdings for AAPL, GOOGL, MSFT and NVDA](docs/images/assets.png)](docs/images/assets.png) | [![AAPL purchases, dividends and a partial sale in dark mode](docs/images/entry-history.png)](docs/images/entry-history.png) |
+| [![Stocks portfolio and its five deposits in dark mode](docs/images/portfolios.png)](docs/images/portfolios.png) | [![Stocks holdings with four open positions, TSLA closed and V marked No Position](docs/images/assets.png)](docs/images/assets.png) | [![AAPL purchases, dividends and a partial sale in dark mode](docs/images/entry-history.png)](docs/images/entry-history.png) |
 
 Use **Ctrl+K** or **⌘K** for the command palette. Switch themes in the
 navigation bar and manage your account in **Settings**. Column headings

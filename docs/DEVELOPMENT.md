@@ -149,9 +149,57 @@ For behavior changes, manually exercise the affected page or route. For financia
 - No sales means undefined trading return (dash). Summary Return can still be defined when its historical capital denominator is positive; dividends contribute even without sales. A break-even sale gives genuine 0% trading return.
 - Summary labels are Cumulative P&L / Return; sale-row labels are Realized P&L / Return. The shared Buy/Sell column is Total Amount. The sell form preview is Net Proceeds (after fees); the buy preview is Purchase Cost (including fees).
 
-Visual acceptance belongs to the user. Automated agents verify template,
-JavaScript and accessibility contracts without browser or screenshot review
-unless explicitly requested.
+Visual acceptance belongs to the user. In addition to template, JavaScript
+and accessibility checks, agents verify affected README screenshots as
+described in [AGENTS.md](../AGENTS.md#readme-screenshots).
+
+## README screenshots
+
+Use `create_app` with a disposable in-memory SQLite database, disabled email
+delivery and a synthetic user whose initial is N. Record the following
+events through the application services using decimal inputs. Capture at
+1440 × 960 with 2× device scale (2880 × 1920 PNG). Use both themes for
+Overview, dark for Stocks funding and AAPL history, and light for Stocks
+holdings with **All** selected and no search. Close menus before capture.
+
+For **Stocks**, enter these five deposits in order.
+
+| Date | Amount | Note |
+| --- | ---: | --- |
+| 2023-01-04 | 10,000.00 | Opening deposit |
+| 2023-04-03 | 4,000.00 | Spring contribution |
+| 2023-10-02 | 3,000.00 | Quarterly savings |
+| 2024-01-08 | 2,500.00 | Annual contribution |
+| 2024-06-03 | 2,500.00 | Midyear top-up |
+
+Track all six symbols. Each trade below lists quantity × unit price and
+the fee separately. Use “Quarterly dividend” for dividend notes.
+
+| Symbol | Activity |
+| --- | --- |
+| AAPL | Buy 60 × 120.00 + 2.00 on 2023-01-09 (Opening position) and 40 × 145.00 + 3.00 on 2023-04-10 (Added 40 shares). Sell 40 × 214.35 − 2.50 on 2024-07-09 (Partial sale). Record 24.00 each on 2023-11-16 and 2024-02-15, then 15.00 each on 2024-08-15 and 2024-11-14. |
+| NVDA | Buy 80 × 75.25 + 2.00 on 2024-07-15. Sell 40 × 135.00 − 1.50 on 2024-10-02. |
+| MSFT | Buy 20 × 322.50 + 2.00 on 2024-07-16. Record a dividend of 16.60 on 2024-09-12. |
+| GOOGL | Buy 30 × 165.50 + 2.50 on 2024-10-03. |
+| TSLA | Buy 10 × 240.00 + 1.00 on 2024-11-18. Sell 10 × 240.20 − 1.00 on 2024-11-22 to close at break-even. |
+| V | Track without buying. |
+
+For the other portfolios, deposit on 2023-01-04. Where shown, buy on
+2023-01-10 and sell the entire lot on 2024-05-01. Buy the remaining
+position on 2024-05-06 and record dividends on 2024-11-15. Fees are zero
+unless specified.
+
+| Portfolio | Symbol | Deposit | Closed lot (quantity × buy price → sell price per unit) | Open lot | Dividend |
+| --- | --- | ---: | --- | --- | ---: |
+| Long-Term | COST | 28,000.00 | 10 × 100.00 → 547.60 | 100 × 268.45 + 2.25 | 87.50 |
+| ETFs | VOO | 16,000.00 | 10 × 100.00 → 300.92 | 50 × 307.25 | 182.85 |
+| Crypto | BTC | 8,500.00 | 0.1 × 20,000.00 → 39,721.00 | 0.1 × 50,454.00 | — |
+| Income | O | 5,500.00 | — | 100 × 48.42 | 368.75 |
+
+Check that Stocks shows four open positions, one closed position and one
+symbol without purchases. Its cash of 5,618.10 and cost basis of 22,233.50
+give a book value of 27,851.60. Check the account totals against the
+[README example](../README.md#financial-terminology).
 
 ## Testing financial mutations
 

@@ -712,6 +712,26 @@ Update documentation when a task changes:
 
 Do not create documentation churn for internal changes that do not affect documented behavior.
 
+## README screenshots
+
+Before completing a user-facing UI change, check the screenshots in
+`docs/images/` and their descriptions in `README.md`. Refresh only the
+screenshots whose visible content changed, including every affected theme
+and any other page showing a changed shared component.
+
+- Create a temporary, isolated database and one synthetic account using the
+  [README sample data](docs/DEVELOPMENT.md#readme-screenshots). Never use
+  a real account, a user's database or a copy of user data.
+- Capture the running application at a 1440 × 960 viewport and 2× device
+  scale. Keep each view's theme and selection. Wait for fonts, charts and
+  transitions to settle before capturing.
+- Verify the images against the rendered pages and cross-check financial
+  figures across screenshots and README examples. Dispose of the temporary
+  database after capture, including on failure.
+- Include affected images, captions and alt text in the same branch and PR.
+  Report what changed or why no refresh was needed. If capture is blocked,
+  report the gap. Screenshot verification leaves visual acceptance to the user.
+
 ---
 
 # Task and ticket boundaries

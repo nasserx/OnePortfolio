@@ -228,9 +228,16 @@ def test_shared_menus_identify_the_entity_and_current_portfolio(app):
         assert account.by_class('dropdown-header')[0].text.strip() == 'action_menu_user'
         assert account.by_class('dropdown-item--danger')[0].text.strip() == 'Sign Out'
         if path.startswith('/transactions/'):
+            trigger, = doc.by_class('action-menu__trigger')
+            assert trigger.attrs['aria-label'] == 'Actions for AAPL in Growth'
             actions, = doc.by_class('action-menu__menu')
-            header, = actions.by_class('dropdown-header')
-            assert header.text.split() == ['AAPL', 'Growth']
+            assert not actions.by_class('dropdown-header')
+            assert actions.text.strip().startswith('Buy / Sell')
+
+    portfolios = Document(client.get('/portfolios/').text).root
+    menu, = portfolios.by_class('action-menu__menu')
+    header, = menu.by_class('dropdown-header')
+    assert header.text.strip() == 'Growth'
 
 
 def test_stale_asset_filter_is_distinct_from_an_empty_portfolio(app):

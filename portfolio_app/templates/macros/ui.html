@@ -190,7 +190,7 @@
   Entity action menu. The caller owns the menu items so action-specific
   classes and data attributes stay with the page that dispatches them.
 #}
-{%- macro action_menu(label, title, detail=none) -%}
+{%- macro action_menu(label, title=none) -%}
   <div class="dropdown action-menu">
     <button type="button"
             class="btn btn-icon dropdown-toggle action-menu__trigger"
@@ -202,10 +202,9 @@
       {{ icon('dots-vertical') }}
     </button>
     <ul class="dropdown-menu dropdown-menu-end action-menu__menu">
-      <li class="dropdown-header">
-        <span>{{ title }}</span>
-        {% if detail %}<span class="menu-context">{{ detail }}</span>{% endif %}
-      </li>
+      {% if title %}
+      <li class="dropdown-header"><span>{{ title }}</span></li>
+      {% endif %}
       {{ caller() }}
     </ul>
   </div>

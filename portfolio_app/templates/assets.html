@@ -276,7 +276,7 @@
                     </a>
 
                     <div class="disclosure__actions row-actions">
-                        {% call action_menu('Actions for ' ~ item.symbol ~ ' in ' ~ item.portfolio.name, item.symbol, item.portfolio.name) %}
+                        {% call action_menu('Actions for ' ~ item.symbol ~ ' in ' ~ item.portfolio.name) %}
                         <li>
                             <button type="button" class="dropdown-item js-add-transaction-btn"
                                 data-portfolio-id="{{ item.portfolio.id }}"

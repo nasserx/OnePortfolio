@@ -39,7 +39,7 @@ def test_page_controls_keep_shared_nova_and_filter_contracts():
     assert '{% else %}Assets{% endif %}{% endblock %}' in ASSETS
     assert 'class="btn btn-outline-secondary filter-dropdown-btn"' in ASSETS
     assert 'class="filter-dropdown-btn__label"' in ASSETS
-    assert "selected_portfolio or 'All Portfolios'" in ASSETS
+    assert 'portfolio_filter_label(selected_portfolio, assets=true)' in ASSETS
     assert 'id="symbolSearch"' in ASSETS
     assert 'placeholder="Search Asset…"' in ASSETS
     assert 'class="btn btn-primary js-add-symbol-btn"' in ASSETS

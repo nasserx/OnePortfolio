@@ -55,6 +55,21 @@
     return dataset.grouped && index === dataset.categories.length - 1;
   }
 
+  // Only the aggregate may be relabelled. Keep the original names for
+  // portfolio colours, ledger markers and slice identities.
+  function allocationLabels(dataset) {
+    var labels = dataset.categories.slice();
+    if (!dataset.grouped) return labels;
+    var names = new Set(portfolioNames(dataset).map(function (name) {
+      return name.trim().replace(/\s+/g, ' ').toLowerCase();
+    }));
+    // At most three named slices, so one of these four labels is always free.
+    var last = labels.length - 1;
+    labels[last] = [labels[last], 'Other portfolios', 'Grouped portfolios', 'Remainder']
+      .find(function (label) { return !names.has(label.toLowerCase()); });
+    return labels;
+  }
+
   /* Preserve shared portfolio colours when the two top threes differ.
      Reuse colours from portfolios absent in the other view. */
   function buildColorMap(chartData) {
@@ -332,7 +347,7 @@
     this.chart = new window.Chart(this.canvas, {
       type: 'doughnut',
       data: {
-        labels: dataset.categories,
+        labels: allocationLabels(dataset),
         datasets: [{
           data: dataset.allocations,
           formattedAllocations: dataset.formatted_allocations,
@@ -400,7 +415,7 @@
     var self = this;
     var fragment = document.createDocumentFragment();
 
-    dataset.categories.forEach(function (name, index) {
+    this.chart.data.labels.forEach(function (name, index) {
       var row = document.createElement('li');
       row.title = name;
       row.dataset.idx = String(index);

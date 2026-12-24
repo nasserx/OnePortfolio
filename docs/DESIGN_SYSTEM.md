@@ -115,6 +115,11 @@ and never echo an email address on the verification page.
 The portfolio selector filters the signed-in user's existing snapshot by
 portfolio ID. The unfiltered return uses gross external deposits. A selected
 portfolio uses its own paid-in capital, including incoming transfers.
+In Overview and Assets, show a portfolio named All Portfolios as
+**Only “All Portfolios”** in both the selector and the menu. Apply the
+same rule to Choose Portfolio in Assets, where it denotes an unavailable
+selection. Keep the actual name in links, forms and records.
+
 Align the Portfolio Split tabs with the title at the top right of the card.
 When the row no longer fits, move the whole control below the title.
 At 36rem and below it spans the available width.
@@ -124,8 +129,10 @@ Let each label determine its share of the available width on narrow phones.
 
 The ring counts portfolios in scope. Each basis ranks its positive values
 independently. The top three appear individually and the rest form one
-Others slice. Shares appear on the ring, in tooltips and in accessible
-button names. The visible legend shows portfolio names and amounts.
+Others slice. If an individual slice has the same label, use a distinct
+group label in the legend, chart tooltip and accessible controls. Shares
+appear on the ring, in tooltips and in accessible button names. The visible
+legend shows portfolio names and amounts.
 When the selected scope includes negative net contributions, label the
 positive subtotal **Positive Net Contributions**. If portfolios exist but
 none have positive net contributions, explain why there are no slices.

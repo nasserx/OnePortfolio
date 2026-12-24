@@ -21,6 +21,7 @@ from portfolio_app.utils.financial_arithmetic import exact_add, exact_subtract, 
 from portfolio_app.services.cash_account import CashAccount, cash_fact, edited_effective_date, new_effective_date
 from portfolio_app.services.mutation import financial_mutation
 from portfolio_app.utils.messages import MESSAGES
+from portfolio_app.utils.symbols import validate_symbol
 
 
 class ValidationError(Exception):
@@ -71,6 +72,12 @@ class TransactionService:
         values = preview_values(data, transaction)
         return render_preview(transaction_type, values)
 
+    def validate_entry_symbol(self, portfolio_id, symbol):
+        """Allow a historical ticker only in the portfolio that already owns it."""
+        return validate_symbol(
+            symbol, exists=lambda key: self.portfolio_repo.has_asset(portfolio_id, key),
+        )
+
     @financial_mutation
     def add_transaction(
         self,
@@ -84,9 +91,7 @@ class TransactionService:
         date: Optional[Any] = None
     ) -> Transaction:
         """Add a new transaction."""
-        symbol = PortfolioCalculator.normalize_symbol(symbol)
-        if not symbol:
-            raise ValueError(MESSAGES['SYMBOL_REQUIRED'])
+        symbol = self.validate_entry_symbol(portfolio_id, symbol)
         if transaction_type not in Config.TRANSACTION_TYPES:
             raise ValueError(MESSAGES['TRANSACTION_TYPE_INVALID'])
         price, quantity, fees = map(parse_financial_decimal, (price, quantity, fees))
@@ -119,7 +124,7 @@ class TransactionService:
         self._assert_walk_non_negative(
             portfolio_id=portfolio_id,
             edit_id=None,
-            proposed_symbol=PortfolioCalculator.normalize_symbol(symbol),
+            proposed_symbol=symbol,
             proposed_type=transaction_type,
             proposed_quantity=Decimal(str(quantity)),
             proposed_date=date if date is not None else datetime.now(timezone.utc),
@@ -169,9 +174,7 @@ class TransactionService:
             raise ValueError(MESSAGES['TRANSACTION_NOT_FOUND'])
 
         if symbol is not None:
-            symbol = PortfolioCalculator.normalize_symbol(symbol)
-            if not symbol:
-                raise ValueError(MESSAGES['SYMBOL_REQUIRED'])
+            symbol = validate_symbol(symbol, current_symbol=transaction.symbol)
             if symbol == PortfolioCalculator.normalize_symbol(transaction.symbol):
                 symbol = None  # An unrelated edit must preserve the recorded spelling.
 
@@ -276,9 +279,7 @@ class TransactionService:
     @financial_mutation
     def add_symbol(self, portfolio_id: int, symbol: str) -> Symbol:
         """Track a new symbol in a portfolio."""
-        symbol = PortfolioCalculator.normalize_symbol(symbol)
-        if not symbol:
-            raise ValueError(MESSAGES['SYMBOL_REQUIRED'])
+        symbol = validate_symbol(symbol)
 
         if not self.portfolio_repo.get_by_id(portfolio_id):
             raise ValueError(MESSAGES['PORTFOLIO_NOT_FOUND'])
@@ -296,6 +297,8 @@ class TransactionService:
     def delete_symbol(self, portfolio_id: int, symbol: str) -> None:
         """Remove a tracked symbol and all of its financial records atomically."""
         symbol = PortfolioCalculator.normalize_symbol(symbol)
+        if not symbol:
+            raise ValueError(MESSAGES['SYMBOL_REQUIRED'])
 
         if not self.portfolio_repo.get_by_id(portfolio_id):
             raise ValueError(MESSAGES['PORTFOLIO_NOT_FOUND'])
@@ -470,9 +473,10 @@ class TransactionService:
         if not portfolio:
             raise ValueError(MESSAGES['PORTFOLIO_NOT_FOUND'])
 
-        normalized_symbol = PortfolioCalculator.normalize_symbol(symbol)
-        if not normalized_symbol:
-            raise ValidationError(MESSAGES['SYMBOL_REQUIRED'])
+        try:
+            normalized_symbol = self.validate_entry_symbol(portfolio_id, symbol)
+        except ValueError as exc:
+            raise ValidationError(str(exc)) from exc
 
         dividend = Dividend(
             portfolio_id=portfolio_id,

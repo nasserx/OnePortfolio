@@ -3,6 +3,7 @@
 from typing import List
 from portfolio_app.forms.base_form import BaseForm, NOTES_MAX_LENGTH
 from portfolio_app.utils.messages import MESSAGES
+from portfolio_app.utils.portfolio_names import validate_portfolio_name
 
 
 class _PortfolioNameForm(BaseForm):
@@ -10,17 +11,14 @@ class _PortfolioNameForm(BaseForm):
 
     def __init__(self, data: dict, existing_names: List[str]):
         super().__init__(data)
-        self._existing_lower = {n.lower() for n in existing_names}
+        self.existing_names = existing_names
 
     def validate(self) -> bool:
-        name = self._validate_required_string('name', MESSAGES['FIELD_REQUIRED'])
-        if name:
-            if len(name) > 20:
-                self.errors['name'] = MESSAGES['NAME_TOO_LONG']
-            elif name.lower() in self._existing_lower:
-                self.errors['__all__'] = MESSAGES['PORTFOLIO_NAME_TAKEN']
-            else:
-                self.cleaned_data['name'] = name
+        try:
+            self.cleaned_data['name'] = validate_portfolio_name(self.data.get('name'), self.existing_names)
+        except ValueError as exc:
+            field = '__all__' if str(exc) == MESSAGES['PORTFOLIO_NAME_TAKEN'] else 'name'
+            self.errors[field] = str(exc)
 
         return not self.has_errors()
 

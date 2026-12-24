@@ -159,11 +159,7 @@ def portfolios_rename(portfolio_id):
         if not portfolio:
             raise ValueError(MESSAGES['PORTFOLIO_NOT_FOUND'])
 
-        existing_names = [
-            existing.name
-            for existing in svc.portfolio_repo.get_all()
-            if existing.id != portfolio.id
-        ]
+        existing_names = svc.portfolio_repo.get_existing_names(exclude_id=portfolio.id)
         form = PortfolioRenameForm(request.form, existing_names)
         if not form.validate():
             if is_ajax_request():

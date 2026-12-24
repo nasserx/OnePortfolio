@@ -82,6 +82,21 @@ const context = vm.createContext({document, window, queueMicrotask, console: {er
 vm.runInContext(fs.readFileSync('portfolio_app/static/js/form_feedback.js', 'utf8'), context);
 vm.runInContext(fs.readFileSync('portfolio_app/static/js/numeric_inputs.js', 'utf8'), context);
 const main = fs.readFileSync('portfolio_app/static/js/main.js', 'utf8');
+const symbolRule = vm.runInNewContext(
+    main.slice(0, main.indexOf('function todayStr')) +
+    main.slice(main.indexOf('const ValidationRules'), main.indexOf('class FormValidatorsInitializer')) +
+    '\nValidationRules.symbol;'
+);
+const ticker = {dataset: {}};
+eq(symbolRule.validate(' brk.b_-1 ', ticker).ok, true);
+eq(ticker.value, 'BRK.B_-1');
+eq(symbolRule.validate('a'.repeat(18) + 'ß', ticker).ok, true);
+eq(symbolRule.validate('a'.repeat(19) + 'ß', ticker).message, 'Asset symbol must be 20 characters or less.');
+eq(symbolRule.validate('-ABC', ticker).ok, false);
+eq(symbolRule.validate('A/B', ticker).ok, false);
+ticker.dataset.existingSymbol = 'A/B';
+eq(symbolRule.validate('A/B', ticker).ok, true);
+eq(symbolRule.validate('A/C', ticker).ok, false);
 const alertSource = main.slice(main.indexOf('class AlertManager'), main.indexOf('class TooltipManager'));
 const flashHost = new Element('div');
 const flashText = '<img src=x onerror=alert(1)>';

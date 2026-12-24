@@ -195,7 +195,9 @@ def transaction_add():
         svc = get_services()
         portfolios = svc.portfolio_repo.get_all()
 
-        form = TransactionAddForm(request.form, portfolios)
+        form = TransactionAddForm(
+            request.form, portfolios, entry_validator=svc.transaction_service.validate_entry_symbol,
+        )
         if not form.validate():
             if is_ajax_request():
                 return json_response(False, errors=form.errors)
@@ -257,7 +259,9 @@ def transaction_edit(transaction_id):
             flash(MESSAGES['TRANSACTION_NOT_FOUND'], 'error')
             return redirect(url_for('transactions.transaction_list'))
 
-        form = TransactionEditForm(request.form, transaction_id, transaction.transaction_type)
+        form = TransactionEditForm(
+            request.form, transaction_id, transaction.transaction_type, current_symbol=transaction.symbol,
+        )
         if not form.validate():
             if is_ajax_request():
                 return json_response(False, errors=form.errors)
@@ -340,7 +344,9 @@ def dividend_add():
         svc = get_services()
         portfolios = svc.portfolio_repo.get_all()
 
-        form = DividendAddForm(request.form, portfolios)
+        form = DividendAddForm(
+            request.form, portfolios, entry_validator=svc.transaction_service.validate_entry_symbol,
+        )
         if not form.validate():
             if is_ajax_request():
                 return json_response(False, errors=form.errors)

@@ -11,10 +11,7 @@ from portfolio_app.forms.validators import validate_positive_decimal
 from portfolio_app.utils.messages import MESSAGES, get_field_positive_message
 
 
-# Hard caps applied at the form layer. The DB columns and HTML maxlength
-# attributes back these up, but the only authoritative check is here.
-NOTES_MAX_LENGTH  = 300
-SYMBOL_MAX_LENGTH = 20
+NOTES_MAX_LENGTH = 300
 
 
 def _truncate_to_minute(value: datetime) -> datetime:

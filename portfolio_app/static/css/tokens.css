@@ -127,6 +127,8 @@
     --foreground: oklch(0.2 0.035 177);
     --wordmark-accent: #16745c;
     --position-open: oklch(0.388 0.09 158);
+    --position-open-bg: oklch(0.9475 0.0338 157.64);
+    --position-open-dot: oklch(0.5273 0.1371 150.07);
     --position-closed: oklch(0.39 0.042 252);
     --card: oklch(0.982 0.006 91);
     --card-foreground: oklch(0.2 0.035 177);
@@ -162,7 +164,7 @@
     --sidebar-ring: oklch(0.46 0.085 168);
 
     /* OnePortfolio financial extensions: actual financial values only. */
-    --financial-positive: oklch(0.46 0.122 132);
+    --financial-positive: oklch(0.479 0.1211 152.75);
     --financial-negative: oklch(0.505 0.213 27.518);
     --financial-income: oklch(0.427 0.08 170);
     --financial-flat: var(--muted-foreground);
@@ -214,6 +216,8 @@
       --foreground: oklch(0.95 0.012 100);
       --wordmark-accent: var(--lime);
       --position-open: oklch(0.86 0.105 155);
+      --position-open-bg: color-mix(in oklab, var(--position-open) 13%, var(--background));
+      --position-open-dot: var(--position-open);
       --position-closed: oklch(0.835 0.044 250);
       --card: oklch(0.233 0.027 174);
       --card-foreground: oklch(0.95 0.012 100);
@@ -274,6 +278,8 @@
     --foreground: oklch(0.95 0.012 100);
     --wordmark-accent: var(--lime);
     --position-open: oklch(0.86 0.105 155);
+    --position-open-bg: color-mix(in oklab, var(--position-open) 13%, var(--background));
+    --position-open-dot: var(--position-open);
     --position-closed: oklch(0.835 0.044 250);
     --card: oklch(0.233 0.027 174);
     --card-foreground: oklch(0.95 0.012 100);

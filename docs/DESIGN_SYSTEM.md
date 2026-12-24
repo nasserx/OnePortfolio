@@ -160,7 +160,9 @@ The position badge uses the exact remaining quantity. Open means a positive
 balance, Closed means zero after a purchase, and No Position covers tracked
 or dividend-only symbols with no purchases. A negative legacy balance shows
 Unknown. Only All includes No Position and Unknown. Use green for Open and
-slate for Closed independently of the return.
+slate for Closed independently of the return. In light mode, pair the dark
+Open label with a green dot on mint. Use emerald for positive amounts and
+returns on light surfaces, keeping dividend income teal and engraved gains lime.
 The All, Open and Closed counts reflect the selected portfolio scope. The
 status filter and symbol search narrow the list together without changing
 the banner. The Assets breadcrumb restores the portfolio, status and search.

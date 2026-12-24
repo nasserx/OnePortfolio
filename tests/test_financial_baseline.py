@@ -283,6 +283,39 @@ def test_asset_price_and_average_display_precision_follows_recorded_prices(
     assert holding['average_unit_cost_decimal_places'] == average_places
 
 
+@pytest.mark.parametrize('price, visible', [
+    ('0.00000000001', '0.00000000001'),
+    ('0.0000000000123456', '0.0000000000123'),
+    ('1e-64', '0.' + '0' * 63 + '1'),
+    ('12.345678901234', '12.3456789012'),
+])
+def test_asset_quotes_keep_exact_titles_and_never_display_a_positive_price_as_zero(
+    app, ledger, price, visible,
+):
+    ledger.svc.portfolio_service.deposit_funds(ledger.pid, D('100'), date=datetime(2024, 1, 1))
+    ledger.svc.transaction_service.add_transaction(
+        ledger.pid, 'Buy', 'BTC', D(price), D('1'), D('0'), date=datetime(2024, 1, 2),
+    )
+    client = app.test_client()
+    authenticate_client(client, ledger.uid)
+    quote = f'title="{D(price):f}">{visible}</span>'
+    assert quote in client.get('/transactions/').text
+    detail = client.get(f'/transactions/?asset={ledger.pid}:BTC').text
+    assert detail.count(quote) == 2  # Average cost and the recorded price.
+    assert PC.get_portfolio_snapshot(ledger.pid, user_id=ledger.uid).transactions['position_cost_basis'] == D(price)
+
+
+def test_historical_large_quantity_renders_in_both_asset_views(app, ledger):
+    _historical_trade(ledger, 'Buy', '1e-4500', '1e4500', 1)
+    client = app.test_client()
+    authenticate_client(client, ledger.uid)
+    title = 'title="1' + ',000' * 1500 + '"'
+    for path in ('/transactions/', f'/transactions/?asset={ledger.pid}:BTC'):
+        response = client.get(path)
+        assert response.status_code == 200
+        assert title in response.text
+
+
 def test_quantity_walk_and_recalculation_preserve_buy_first_when_clock_times_disagree(ledger):
     ledger.svc.portfolio_service.deposit_funds(ledger.pid, D('100'), date=datetime(2024, 1, 1))
     buy = ledger.svc.transaction_service.add_transaction(

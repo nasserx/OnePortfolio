@@ -50,8 +50,8 @@ def _format_compact_decimal(value, decimals=2):
     return fmt_decimal(d)
 
 
-def fmt_decimal(value):
-    """Format a number like user input: no forced decimals + thousands separators.
+def fmt_decimal(value, min_decimals=0):
+    """Group exact digits and trim trailing zeros down to the requested minimum.
 
     - Avoid scientific notation
     - Trim trailing zeros
@@ -66,28 +66,11 @@ def fmt_decimal(value):
     except (InvalidOperation, ValueError, TypeError):
         return str(value)
 
-    # Fixed-point string (no exponent).
-    s = format(d, 'f')
-    sign = ''
-    if s.startswith('-'):
-        sign = '-'
-        s = s[1:]
-
-    if '.' in s:
-        int_part, frac_part = s.split('.', 1)
-        frac_part = frac_part.rstrip('0')
-    else:
-        int_part, frac_part = s, ''
-
-    # Add thousands separators.
-    if int_part:
-        int_part = f"{int(int_part):,}"
-    else:
-        int_part = '0'
-
-    if frac_part:
-        return f"{sign}{int_part}.{frac_part}"
-    return f"{sign}{int_part}"
+    # Group directly on Decimal. Historical values can exceed Python's
+    # integer-string conversion limit even though their storage is valid.
+    whole, _, fraction = format(d, ',f').partition('.')
+    fraction = fraction.rstrip('0').ljust(_safe_decimals(min_decimals, 0), '0')
+    return f"{whole}.{fraction}" if fraction else whole
 
 
 def fmt_money(value, decimals=2):
@@ -123,7 +106,7 @@ def fmt_display_decimal(value, decimals=2):
     return fmt_decimal(d)
 
 
-def fmt_display_money(value, decimals=2):
+def fmt_display_money(value, decimals=2, *, price=False):
     """Display-only compact money formatting for values that can overflow."""
     d = _to_decimal(value)
     if d is None:
@@ -131,6 +114,12 @@ def fmt_display_money(value, decimals=2):
 
     if d.copy_abs() >= COMPACT_DISPLAY_THRESHOLD:
         return _format_compact_decimal(d, decimals)
+    if price and d and d.adjusted() < -_safe_decimals(decimals):
+        # Show up to three significant digits below the usual price scale.
+        # The unrounded price remains available in the title.
+        with localcontext() as context:
+            context.rounding = ROUND_HALF_UP
+            return format(d, f'.{2 - d.adjusted()}f').rstrip('0')
     return fmt_money(d, decimals)
 
 

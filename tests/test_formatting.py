@@ -122,6 +122,11 @@ def test_percentage_half_up_and_undefined_dash_contract(app):
             assert '0.00%' not in html
 
 
+def test_historical_decimal_grouping_does_not_require_integer_conversion():
+    digits = '123' * 1500
+    assert fmt_decimal(Decimal('-' + digits + '.4500')) == '-' + ','.join(['123'] * 1500) + '.45'
+
+
 def test_known_edit_payload_float_formatting_differs_from_decimal_display(app):
     """Characterize the legacy Jinja format filter used for edit payloads.
 

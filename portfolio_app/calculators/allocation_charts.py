@@ -139,10 +139,14 @@ def build_allocation_chart_data(portfolio_summary: List[Dict[str, Any]]) -> Dict
     """Build the two portfolio allocation doughnut datasets."""
     allocation_rows = _allocation_rows(portfolio_summary)
     contribution_rows = _contribution_allocation_rows(portfolio_summary)
+    contributions = [Decimal(str(p.get('net_contributions', ZERO))) for p in portfolio_summary]
+    contribution_chart = _chart_dataset(
+        contribution_rows, 'net_contributions', sum(value > ZERO for value in contributions) > ALLOCATION_TOP_N,
+    )
+    contribution_chart['excludes_negative'] = any(value < ZERO for value in contributions)
 
     return {
         'book_value_chart': _chart_dataset(allocation_rows, 'book_value',
             len([p for p in portfolio_summary if Decimal(str(p['book_value'])) > ZERO]) > ALLOCATION_TOP_N),
-        'net_contributions_chart': _chart_dataset(contribution_rows, 'net_contributions',
-            len([p for p in portfolio_summary if Decimal(str(p.get('net_contributions', ZERO))) > ZERO]) > ALLOCATION_TOP_N),
+        'net_contributions_chart': contribution_chart,
     }

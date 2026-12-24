@@ -271,7 +271,11 @@ Existing formatters retain separators, signs, monetary/price/fee/quantity and
 Average Unit Cost display rules, compact M/B/T notation, percentages, tones and
 undefined dashes. Display ROUND_HALF_UP is separate from internal division rounding.
 The legacy display-string adapter retains its explicit half-even formatting.
-Higher storage/calculation precision does not alter these formatting conventions.
+Unit prices and average costs smaller than the usual display increment use
+additional decimal places for up to three significant digits. Their titles
+retain the complete Decimal value. Grouping legacy quantities and fees uses
+Decimal formatting directly, independent of Python's integer conversion limit.
+These display rules never change the figures used for replay or editing.
 
 ## Presentation / accessibility
 

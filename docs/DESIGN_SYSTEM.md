@@ -88,7 +88,7 @@ notation, percentages and precision. Monetary values have no currency symbol.
 | --- | --- |
 | Money and percentages | Two decimal places by default. Preserve context-specific formats such as ring percentages. |
 | Quantity and fees | Remove trailing fractional zeros. |
-| Price and Avg. Cost | Respect asset price precision. Show at least two decimals for Avg. Cost. |
+| Price and Avg. Cost | Follow recorded price precision up to ten decimal places, with at least two for Avg. Cost. Below that scale, show up to three significant digits in fixed-point notation. Keep the full value in the title. |
 | Gains and losses | Retain signs and financial roles. Include an accessible indication of direction. |
 | Undefined return | Display an em dash. A defined zero return displays `0.00%`. |
 
@@ -126,8 +126,11 @@ The ring counts portfolios in scope. Each basis ranks its positive values
 independently. The top three appear individually and the rest form one
 Others slice. Shares appear on the ring, in tooltips and in accessible
 button names. The visible legend shows portfolio names and amounts.
-Legend totals refer to the current chart basis. The ledger retains dividends,
-returns and asset links alongside cash and net contributions.
+When the selected scope includes negative net contributions, label the
+positive subtotal **Positive Net Contributions**. If portfolios exist but
+none have positive net contributions, explain why there are no slices.
+The ledger retains dividends, returns and asset links alongside cash and
+net contributions.
 
 ### Portfolios · 08–10
 

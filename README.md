@@ -90,12 +90,15 @@ migrations. No separate database command is needed.
    record dividends. Trade previews include fees in **Purchase Cost** and
    deduct them from **Net Proceeds**.
 3. **Entry History** — Open an asset to inspect individual cash flows, fees
-   and sale results. Returning through the Assets link restores the selected
-   portfolio, position filter and symbol search.
+   and sale results. Very small prices and average costs show extra decimal
+   places so a positive value stays visible. Returning through the Assets
+   link restores the selected portfolio, position filter and symbol search.
 4. **Overview** — Review all portfolios or select one. Portfolio Split ranks
    positive balances independently for Book Value and Net Contributions.
    Each view shows up to three portfolios and groups any other positive
-   balances as **Others**.
+   balances as **Others**. When a portfolio has negative net contributions,
+   the chart labels its subtotal **Positive Net Contributions**. The account
+   summary still includes the negative amount.
 
 Follow **Stocks** from funding to holdings to a partial sale of **AAPL**.
 The screenshots use one synthetic account and a 1440 × 960 viewport at 2×

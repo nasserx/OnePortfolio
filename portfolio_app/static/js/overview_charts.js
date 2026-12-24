@@ -275,8 +275,10 @@
 
   AllocationChart.prototype.render = function () {
     var dataset = this.data[this.view] || {};
-    var basis = this.view === 'net_contributions_chart' ? 'net contributions' : 'book value';
-    var accessibleLabel = 'Portfolio split by ' + basis;
+    var contributions = this.view === 'net_contributions_chart';
+    var title = contributions ? 'Net Contributions' : 'Book Value';
+    if (contributions && dataset.excludes_negative) title = 'Positive Net Contributions';
+    var accessibleLabel = 'Portfolio split by ' + title.toLowerCase();
 
     if (this.chart) {
       this.chart.destroy();
@@ -293,9 +295,12 @@
       this.canvas.hidden = true;
       if (this.canvasWrap) this.canvasWrap.hidden = true;
       this.legend.hidden = true;
-      var emptyMessage = dataset && dataset.unavailable
-        ? 'Chart unavailable for this numeric range. See the portfolio details below.'
-        : 'No portfolio data available.';
+      var emptyMessage = 'No portfolio data available.';
+      if (dataset.unavailable) {
+        emptyMessage = 'Chart unavailable for this numeric range. See the portfolio details below.';
+      } else if (contributions && this.canvas.dataset.portfolioCount > 0) {
+        emptyMessage = 'No positive net contributions to display.';
+      }
       if (this.empty) {
         this.empty.hidden = false;
         this.empty.textContent = emptyMessage;
@@ -310,7 +315,6 @@
     if (this.empty) this.empty.hidden = true;
 
     if (this.total) {
-      var title = this.view === 'net_contributions_chart' ? 'Net Contributions' : 'Book Value';
       this.total.textContent = title + ' · ' + dataset.formatted_total;
       this.total.hidden = false;
     }

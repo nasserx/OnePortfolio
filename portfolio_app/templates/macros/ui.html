@@ -67,13 +67,14 @@
   value    Decimal / number
   tone     plain | sign | income
   signed   prefix positive values with '+'
-  decimals decimal places for both the display and title forms
+  decimals standard display precision
+  price    retain exact digits in the title and reveal tiny unit prices
   class    extra classes on the wrapper
 #}
-{%- macro money(value, tone='plain', signed=false, decimals=2, class='') -%}
+{%- macro money(value, tone='plain', signed=false, decimals=2, class='', price=false) -%}
   {%- set prefix = '+' if (signed and value is not none and value > 0) else '' -%}
   <span class="num {{ _tone_class(value, tone) }} {{ class }}"
-        title="{{ prefix }}{{ value|fmt_money(decimals) }}">{{ prefix }}{{ value|fmt_display_money(decimals) }}</span>
+        title="{{ prefix }}{{ value|fmt_decimal(decimals) if price else value|fmt_money(decimals) }}">{{ prefix }}{{ value|fmt_display_money(decimals, price=price) }}</span>
 {%- endmacro -%}
 
 

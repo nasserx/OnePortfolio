@@ -355,6 +355,31 @@ def test_chart_rounds_only_final_shares_and_aggregates():
     assert split['net_contributions_chart']['formatted_allocations'] == ['89.6%', '10.5%']
 
 
+def test_allocation_distinguishes_positive_contributions_from_account_net(app):
+    with app.app_context():
+        uid = _seed_user('split_totals')
+        svc = Services(user_id=uid)
+        funding = svc.portfolio_service
+        day = datetime(2024, 1, 1)
+        first = funding.create_portfolio('First').id
+        second = funding.create_portfolio('Second').id
+        funding.deposit_funds(first, Decimal('100'), date=day)
+        svc.transaction_service.add_dividend(second, 'ABC', Decimal('20'), date=day)
+        rows, _ = svc.overview_service.get_portfolio_summary()
+        assert not build_allocation_chart_data(rows)['net_contributions_chart']['excludes_negative']
+        funding.withdraw_funds(second, Decimal('10'), date=day)
+        assert svc.overview_service.get_financial_snapshot().totals['net_contributions'] == Decimal('90')
+
+    client = app.test_client()
+    _login(client, uid)
+    net = _chart_data(client.get('/').text)['net_contributions_chart']
+    assert net['excludes_negative'] is True
+    assert net['formatted_total'] == '100.00'
+    assert net['categories'] == ['First']
+    scoped = _chart_data(client.get(f'/?portfolio_id={first}').text)
+    assert not scoped['net_contributions_chart']['excludes_negative']
+
+
 def test_fourth_positive_portfolio_is_others_ranked_per_basis():
     rows = [
         {'name': name, 'book_value': Decimal(book), 'net_contributions': Decimal(net)}

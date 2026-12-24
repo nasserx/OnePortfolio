@@ -55,14 +55,26 @@ assert.match(empty.textContent, /Chart unavailable for this numeric range/);
 assert.match(status.textContent, /Chart unavailable for this numeric range/);
 assert.equal(renders, 0);
 chart.view = 'net_contributions_chart';
+chart.total = element();
+chart.data.net_contributions_chart.formatted_total = '25.00';
 chart.render();
 assert.equal(canvas.hidden, false);
 assert.equal(empty.hidden, true);
 assert.equal(renders, 1);
+assert.equal(chart.total.textContent, 'Net Contributions · 25.00');
+chart.data.net_contributions_chart.excludes_negative = true;
+chart.render();
+assert.equal(chart.total.textContent, 'Positive Net Contributions · 25.00');
+assert.match(status.textContent, /positive net contributions/i);
 chart.data.net_contributions_chart = {categories: [], allocations: [], values: [], total: 0};
+canvas.dataset = {portfolioCount: '0'};
 chart.render();
 assert.equal(empty.textContent, 'No portfolio data available.');
 assert.match(status.textContent, /No portfolio data available/);
+canvas.dataset = {portfolioCount: '2'};
+chart.render();
+assert.equal(empty.textContent, 'No positive net contributions to display.');
+assert.equal(chart.total.hidden, true);
 
 // The precise value just below 1,005,000 and the exact midpoint can have
 // identical canvas numbers. Only the server knows which label to show.
@@ -151,4 +163,4 @@ for (const name of ['overview_charts.js', 'landing.js']) {
         tooltipChecks += 3;
     }
 }
-console.log(`${39 + tooltipChecks} Overview chart range/formatting/palette/typography assertions passed`);
+console.log(`${44 + tooltipChecks} Overview chart range/formatting/palette/typography assertions passed`);

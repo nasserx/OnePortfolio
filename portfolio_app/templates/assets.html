@@ -130,7 +130,7 @@
                     {{ record_type(transaction.transaction_type) }}
                 </td>
                 <td class="records-cell records-cell--number" data-label="Quantity">{{ quantity(transaction.quantity) }}</td>
-                <td class="records-cell records-cell--number" data-label="Price">{{ money(transaction.price, decimals=item.price_decimal_places) }}</td>
+                <td class="records-cell records-cell--number" data-label="Price">{{ money(transaction.price, decimals=item.price_decimal_places, price=true) }}</td>
                 <td class="records-cell records-cell--number" data-label="Fee"><span class="num num--flat" title="{{ transaction.fees|fmt_decimal }}">{{ transaction.fees|fmt_display_decimal }}</span></td>
                 {% set financial = item.transaction_projections[transaction.id] %}
                 <td class="records-cell records-cell--number" data-label="Cash Flow">{{ money(financial.cash_effect, tone='sign', signed=true) }}</td>
@@ -193,7 +193,7 @@
     {% set item = active_asset %}
     <section class="asset-banner surface-engraved" aria-label="Asset Summary">
         {% call metric('Quantity', visible=true) %}{{ quantity(item.summary.total_quantity_held) }}{% endcall %}
-        {% call metric('Avg. Cost', visible=true) %}{{ money(item.summary.average_unit_cost, decimals=item.average_unit_cost_decimal_places) }}{% endcall %}
+        {% call metric('Avg. Cost', visible=true) %}{{ money(item.summary.average_unit_cost, decimals=item.average_unit_cost_decimal_places, price=true) }}{% endcall %}
         {% call metric('Purchase Cost', visible=true) %}{{ money(item.summary.total_purchase_cost) }}{% endcall %}
         {% call metric('Cumulative P&L', visible=true) %}{{ money(item.summary.total_realized_earnings, tone='sign', signed=true) }}{% endcall %}
         {% call metric('Return', visible=true) %}{{ percent(item.summary.purchase_cost_return) }}{% endcall %}
@@ -267,7 +267,7 @@
                         </span>
                         <span class="disclosure__metrics">
                             {% call metric('Quantity', visible=true) %}{{ quantity(item.summary.total_quantity_held) }}{% endcall %}
-                            {% call metric('Avg. Cost', visible=true) %}{{ money(item.summary.average_unit_cost, decimals=item.average_unit_cost_decimal_places) }}{% endcall %}
+                            {% call metric('Avg. Cost', visible=true) %}{{ money(item.summary.average_unit_cost, decimals=item.average_unit_cost_decimal_places, price=true) }}{% endcall %}
                             {% call metric('Cost Basis', visible=true) %}{{ money(item.summary.position_cost_basis) }}{% endcall %}
                             {% call metric('Dividends', visible=true) %}{{ money(symbol_dividend_total, tone='income', signed=true) }}{% endcall %}
                             {% call metric('Cumulative P&L', visible=true) %}{{ money(item.summary.total_realized_earnings, tone='sign', signed=true) }}{% endcall %}

@@ -554,6 +554,10 @@
     --btn-line: var(--input);
   }
 
+  .overview-filter .filter-dropdown-btn:has(.portfolio-filter__single) {
+    min-width: max-content;
+  }
+
   @media (max-width: 23rem) {
     .page__actions:has(.overview-filter) { flex-basis: 100%; }
     .overview-filter, .overview-filter .filter-dropdown-btn { width: 100%; }

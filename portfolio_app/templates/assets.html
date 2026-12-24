@@ -10,7 +10,7 @@
 {% set _div_edit_vals = (form_values.get('dividend_edit', {}) if form_values else {}) %}
 {% set _div_add_errs = (form_errors.get('dividend_add', {}) if form_errors else {}) %}
 {% set _div_edit_errs = (form_errors.get('dividend_edit', {}) if form_errors else {}) %}
-{% from 'macros/ui.html' import money, percent, quantity, metric, empty_state, action_menu, history_heading, history_all, history_choice, record_type, record_note_cell, summary_header %}
+{% from 'macros/ui.html' import money, percent, quantity, metric, empty_state, action_menu, history_heading, history_all, history_choice, record_type, record_note_cell, summary_header, portfolio_filter_label %}
 {% from 'macros/icons.html' import icon %}
 
 {% set unavailable_portfolio = selected_portfolio and selected_portfolio not in portfolios|map(attribute='name') %}
@@ -51,7 +51,7 @@
         <button class="btn btn-outline-secondary filter-dropdown-btn" type="button"
                 data-bs-toggle="dropdown" aria-expanded="false">
             {{ icon('filter') }}
-            <span class="filter-dropdown-btn__label">{{ 'Choose Portfolio' if unavailable_portfolio else selected_portfolio or 'All Portfolios' }}</span>
+            <span class="filter-dropdown-btn__label">{{ 'Choose Portfolio' if unavailable_portfolio else portfolio_filter_label(selected_portfolio, assets=true) }}</span>
             {{ icon('chevron-down', class='filter-dropdown-btn__chevron') }}
         </button>
         <ul class="dropdown-menu portfolio-options">
@@ -66,7 +66,7 @@
             <li>
                 <a class="dropdown-item {% if selected_portfolio == portfolio.name %}active{% endif %}"
                    {% if selected_portfolio == portfolio.name %}aria-current="page"{% endif %}
-                   href="{{ url_for('transactions.transaction_list', portfolio=portfolio.name) }}">{{ portfolio.name }}</a>
+                   href="{{ url_for('transactions.transaction_list', portfolio=portfolio.name) }}">{{ portfolio_filter_label(portfolio.name, assets=true) }}</a>
             </li>
             {% endfor %}
             {% endif %}

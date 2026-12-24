@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from 'macros/ui.html' import money, percent, fact, info, cumulative_return_info, marker, empty_state, financial_hints %}
+{% from 'macros/ui.html' import money, percent, fact, info, cumulative_return_info, marker, empty_state, financial_hints, portfolio_filter_label %}
 {% from 'macros/icons.html' import icon %}
 
 {% block title %}Overview — OnePortfolio{% endblock %}
@@ -11,7 +11,7 @@
     <div class="dropdown overview-filter">
         <button type="button" class="btn btn-outline-secondary filter-dropdown-btn"
                 data-bs-toggle="dropdown" aria-expanded="false">
-            <span class="filter-dropdown-btn__label">{{ selected_portfolio.name if selected_portfolio else 'All Portfolios' }}</span>
+            <span class="filter-dropdown-btn__label">{{ portfolio_filter_label(selected_portfolio.name if selected_portfolio else none) }}</span>
             {{ icon('chevron-down', class='filter-dropdown-btn__chevron') }}
         </button>
         <ul class="dropdown-menu dropdown-menu-end portfolio-options">
@@ -22,7 +22,7 @@
             {% for portfolio in portfolios %}
             {% set active = selected_portfolio and selected_portfolio.id == portfolio.id %}
             <li><a class="dropdown-item{% if active %} active{% endif %}" {% if active %}aria-current="page"{% endif %}
-                   href="{{ url_for('dashboard.index', portfolio_id=portfolio.id) }}">{{ portfolio.name }}</a></li>
+                   href="{{ url_for('dashboard.index', portfolio_id=portfolio.id) }}">{{ portfolio_filter_label(portfolio.name) }}</a></li>
             {% endfor %}
         </ul>
     </div>

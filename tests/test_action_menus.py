@@ -240,6 +240,35 @@ def test_shared_menus_identify_the_entity_and_current_portfolio(app):
     assert header.text.strip() == 'Growth'
 
 
+def test_portfolio_filter_distinguishes_system_labels_without_changing_links(app):
+    with app.app_context():
+        uid = _seed_user()
+        svc = Services(user_id=uid)
+        pid = svc.portfolio_service.create_portfolio('All Portfolios').id
+        svc.portfolio_service.create_portfolio('choose portfolio')
+        svc.portfolio_service.create_portfolio('Other & Co')
+        svc.portfolio_service.deposit_funds(pid, Decimal('75'), date=datetime(2024, 1, 1))
+    client = app.test_client()
+    authenticate_client(client, uid)
+    for base, selected in (
+        ('/', f'/?portfolio_id={pid}'),
+        ('/transactions/', '/transactions/?portfolio=All+Portfolios'),
+    ):
+        for path, active in ((base, 'All Portfolios'), (selected, 'Only “All Portfolios”')):
+            doc = Document(client.get(path).text).root
+            options, = doc.by_class('portfolio-options')
+            links = {link.text.strip(): link.attrs['href'] for link in options.by_class('dropdown-item')}
+            assert links['All Portfolios'] == base
+            assert links['Only “All Portfolios”'] == selected
+            assert 'Other & Co' in links
+            assert ('Only “choose portfolio”' if base == '/transactions/' else 'choose portfolio') in links
+            current, = options.find(lambda node: node.attrs.get('aria-current') == 'page')
+            assert current.text.strip() == active
+            assert doc.by_class('filter-dropdown-btn__label')[0].text.strip() == active
+    stale = Document(client.get('/transactions/?portfolio=Missing').text).root
+    assert stale.by_class('filter-dropdown-btn__label')[0].text.strip() == 'Choose Portfolio'
+
+
 def test_stale_asset_filter_is_distinct_from_an_empty_portfolio(app):
     from tests._html import Document
 

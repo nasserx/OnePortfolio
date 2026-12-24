@@ -86,6 +86,34 @@ const node = () => ({
 context.document.createElement = context.document.createDocumentFragment = node;
 context.window.Chart = function (_, config) { return config; };
 canvas.dataset = {portfolioCount: '2'};
+function checkGroupLabel(categories, grouped, expected) {
+    const share = categories.length === 4 ? 25 : 50;
+    const data = {
+        categories, grouped, total: categories.length, allocations: categories.map(() => share),
+        formatted_values: categories.map(() => '1.00'),
+        formatted_allocations: categories.map(() => share + '.0%'),
+    };
+    const example = new context.window.TestAllocationChart({
+        book_value_chart: data, net_contributions_chart: {categories: []},
+    });
+    example.legend = {...element(), ...node(), addEventListener() {}};
+    const original = categories.slice();
+    example.render();
+    const rows = example.legend.children[0].children;
+    assert.deepEqual(Array.from(example.chart.data.labels), expected);
+    assert.deepEqual(rows.map(row => row.title), expected);
+    assert.deepEqual(rows.map(row => row.children[0].children[1].textContent), expected);
+    assert.deepEqual(rows.map(row => row.children[0]['aria-label']),
+        expected.map(name => 'Hide ' + name + ', 1.00, ' + share + '.0%'));
+    assert.deepEqual(data.categories, original);
+}
+checkGroupLabel(['Others', 'B', 'C', 'Others'], true, ['Others', 'B', 'C', 'Other portfolios']);
+checkGroupLabel(['OTHERS', 'Other Portfolios', 'C', 'Others'], true,
+    ['OTHERS', 'Other Portfolios', 'C', 'Grouped portfolios']);
+checkGroupLabel(['Others', 'Other portfolios', 'Grouped portfolios', 'Others'], true,
+    ['Others', 'Other portfolios', 'Grouped portfolios', 'Remainder']);
+checkGroupLabel(['A', 'B', 'C', 'Others'], true, ['A', 'B', 'C', 'Others']);
+checkGroupLabel(['A', 'Others'], false, ['A', 'Others']);
 const precise = new context.window.TestAllocationChart({
     book_value_chart: {
         categories: ['A', 'B'], allocations: [50, 50], values: [1005000, 1005000], total: 2010000,
@@ -163,4 +191,4 @@ for (const name of ['overview_charts.js', 'landing.js']) {
         tooltipChecks += 3;
     }
 }
-console.log(`${44 + tooltipChecks} Overview chart range/formatting/palette/typography assertions passed`);
+console.log(`${69 + tooltipChecks} Overview chart range/formatting/palette/typography assertions passed`);

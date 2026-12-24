@@ -96,9 +96,10 @@ migrations. No separate database command is needed.
 4. **Overview** — Review all portfolios or select one. Portfolio Split ranks
    positive balances independently for Book Value and Net Contributions.
    Each view shows up to three portfolios and groups any other positive
-   balances as **Others**. When a portfolio has negative net contributions,
-   the chart labels its subtotal **Positive Net Contributions**. The account
-   summary still includes the negative amount.
+   balances as **Others**. If a visible portfolio has that name, the chart
+   uses a different label for the group. When a portfolio has negative net
+   contributions, the chart labels its subtotal **Positive Net Contributions**.
+   The account summary still includes the negative amount.
 
 Follow **Stocks** from funding to holdings to a partial sale of **AAPL**.
 The screenshots use one synthetic account and a 1440 × 960 viewport at 2×

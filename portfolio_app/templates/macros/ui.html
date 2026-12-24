@@ -27,6 +27,21 @@
 } %}
 
 
+{# Qualify a real portfolio only when its name looks like a filter state. #}
+{% macro portfolio_filter_label(name, assets=false) -%}
+    {%- if not name -%}
+        All Portfolios
+    {%- else -%}
+        {%- set key = name.split()|join(' ')|lower -%}
+        {%- if key == 'all portfolios' or (assets and key == 'choose portfolio') -%}
+            <span class="portfolio-filter__single">Only “{{ name }}”</span>
+        {%- else -%}
+            {{ name }}
+        {%- endif -%}
+    {%- endif -%}
+{%- endmacro %}
+
+
 {# Financial record type and semantic role. #}
 {%- macro record_type(value) -%}
   {%- set role = {

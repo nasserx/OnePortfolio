@@ -2,10 +2,23 @@
 
 from decimal import Decimal
 from typing import List
-from portfolio_app.forms.base_form import BaseForm, NOTES_MAX_LENGTH, SYMBOL_MAX_LENGTH
+from portfolio_app.forms.base_form import BaseForm, NOTES_MAX_LENGTH
 from portfolio_app.models.portfolio import Portfolio
 from portfolio_app.utils.messages import MESSAGES
+from portfolio_app.utils.symbols import normalize_symbol, validate_symbol
 from config import Config
+
+
+def _clean_symbol(form, field, *, current_symbol=None, entry_validator=None):
+    raw = form.data.get(field)
+    portfolio_id = form.cleaned_data.get('portfolio_id')
+    try:
+        if entry_validator and portfolio_id:
+            form.cleaned_data['symbol'] = entry_validator(portfolio_id, raw)
+        else:
+            form.cleaned_data['symbol'] = validate_symbol(raw, current_symbol=current_symbol)
+    except ValueError as exc:
+        form.errors[field] = str(exc)
 
 
 class TransactionDateForm(BaseForm):
@@ -21,9 +34,10 @@ class TransactionDateForm(BaseForm):
 class TransactionAddForm(TransactionDateForm):
     """Form for adding a new transaction."""
 
-    def __init__(self, data: dict, portfolios: List[Portfolio]):
+    def __init__(self, data: dict, portfolios: List[Portfolio], *, entry_validator=None):
         super().__init__(data)
         self.portfolios = portfolios
+        self.entry_validator = entry_validator
 
     def validate(self) -> bool:
         portfolio_id_str = (self.data.get('portfolio_id') or '').strip()
@@ -47,12 +61,7 @@ class TransactionAddForm(TransactionDateForm):
         if transaction_type is not None:
             self.cleaned_data['transaction_type'] = transaction_type
 
-        symbol = self._validate_required_string('symbol', MESSAGES['SYMBOL_REQUIRED'])
-        if symbol:
-            if self._validate_max_length(
-                'symbol', symbol, SYMBOL_MAX_LENGTH, MESSAGES['SYMBOL_TOO_LONG']
-            ):
-                self.cleaned_data['symbol'] = symbol.upper()
+        _clean_symbol(self, 'symbol', entry_validator=self.entry_validator)
 
         price = self._validate_decimal('price', allow_zero=False)
         if price is not None:
@@ -78,20 +87,17 @@ class TransactionAddForm(TransactionDateForm):
 class TransactionEditForm(BaseForm):
     """Form for editing an existing transaction."""
 
-    def __init__(self, data: dict, transaction_id: int, current_transaction_type: str):
+    def __init__(self, data: dict, transaction_id: int, current_transaction_type: str, current_symbol=None):
         super().__init__(data)
         self.transaction_id = transaction_id
         self.current_transaction_type = current_transaction_type
+        self.current_symbol = current_symbol
 
     def validate(self) -> bool:
         self.cleaned_data['transaction_id'] = self.transaction_id
 
-        symbol = self._get_string('edit_symbol', default='')
-        if symbol:
-            if self._validate_max_length(
-                'edit_symbol', symbol, SYMBOL_MAX_LENGTH, MESSAGES['SYMBOL_TOO_LONG']
-            ):
-                self.cleaned_data['symbol'] = symbol.upper()
+        if self._get_string('edit_symbol'):
+            _clean_symbol(self, 'edit_symbol', current_symbol=self.current_symbol)
 
         price = self._validate_decimal('edit_price', allow_zero=False, allow_blank=True)
         if price is not None:
@@ -125,9 +131,10 @@ class TransactionEditForm(BaseForm):
 class DividendAddForm(BaseForm):
     """Form for adding a new dividend income record."""
 
-    def __init__(self, data: dict, portfolios: List[Portfolio]):
+    def __init__(self, data: dict, portfolios: List[Portfolio], *, entry_validator=None):
         super().__init__(data)
         self.portfolios = portfolios
+        self.entry_validator = entry_validator
 
     def validate(self) -> bool:
         portfolio_id_str = (self.data.get('portfolio_id') or '').strip()
@@ -144,13 +151,7 @@ class DividendAddForm(BaseForm):
         except (ValueError, TypeError):
             self.errors['portfolio_id'] = MESSAGES['PORTFOLIO_SELECTION_INVALID']
 
-        symbol = (self.data.get('div_symbol') or '').strip().upper()
-        if not symbol:
-            self.errors['div_symbol'] = MESSAGES['SYMBOL_REQUIRED']
-        elif self._validate_max_length(
-            'div_symbol', symbol, SYMBOL_MAX_LENGTH, MESSAGES['SYMBOL_TOO_LONG']
-        ):
-            self.cleaned_data['symbol'] = symbol
+        _clean_symbol(self, 'div_symbol', entry_validator=self.entry_validator)
 
         amount = self._validate_decimal('amount', allow_zero=False)
         if amount is not None:
@@ -219,12 +220,7 @@ class SymbolAddForm(BaseForm):
         except (ValueError, TypeError):
             self.errors['symbol_portfolio_id'] = MESSAGES['PORTFOLIO_SELECTION_INVALID']
 
-        symbol = self._validate_required_string('symbol_ticker', MESSAGES['SYMBOL_REQUIRED'])
-        if symbol:
-            if self._validate_max_length(
-                'symbol_ticker', symbol, SYMBOL_MAX_LENGTH, MESSAGES['SYMBOL_TOO_LONG']
-            ):
-                self.cleaned_data['symbol'] = symbol.upper()
+        _clean_symbol(self, 'symbol_ticker')
 
         return not self.has_errors()
 
@@ -246,11 +242,9 @@ class SymbolDeleteForm(BaseForm):
         except (ValueError, TypeError):
             self.errors['delete_symbol_portfolio_id'] = MESSAGES['INVALID_PORTFOLIO_ID']
 
+        # This is an exact lookup, not a new ticker. The service checks ownership.
         symbol = self._validate_required_string('delete_symbol_ticker', MESSAGES['SYMBOL_REQUIRED'])
         if symbol:
-            if self._validate_max_length(
-                'delete_symbol_ticker', symbol, SYMBOL_MAX_LENGTH, MESSAGES['SYMBOL_TOO_LONG']
-            ):
-                self.cleaned_data['symbol'] = symbol.upper()
+            self.cleaned_data['symbol'] = normalize_symbol(symbol)
 
         return not self.has_errors()

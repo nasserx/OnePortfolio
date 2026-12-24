@@ -995,6 +995,7 @@ function openAddTransactionModal(portfolioId, portfolioName, symbol, forcedType)
     }
 
     const locked = Boolean(portfolioId) && Boolean(symbol);
+    symbolInput.dataset.existingSymbol = locked ? symbolInput.value : '';
     portfolioGroup.classList.toggle('d-none', locked);
     symbolGroup.classList.toggle('d-none', locked);
 

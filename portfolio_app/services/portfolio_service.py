@@ -10,6 +10,7 @@ from portfolio_app.repositories.portfolio_event_repository import PortfolioEvent
 from portfolio_app.utils.constants import EventType
 from portfolio_app.utils.decimal_utils import ZERO, parse_financial_decimal
 from portfolio_app.utils.messages import MESSAGES
+from portfolio_app.utils.portfolio_names import portfolio_name_key, validate_portfolio_name
 from portfolio_app.services.cash_account import CashAccount, cash_fact, edited_effective_date, new_effective_date
 from portfolio_app.services.mutation import financial_mutation
 
@@ -34,8 +35,9 @@ class PortfolioService:
             if user_id not in (None, owner_id):
                 raise ValueError(MESSAGES['PORTFOLIO_NOT_FOUND'])
             user_id = owner_id
-        if self.portfolio_repo.get_by_name(name):
-            raise ValueError(MESSAGES['PORTFOLIO_NAME_TAKEN'])
+        if user_id is None:
+            raise ValueError(MESSAGES['PORTFOLIO_NOT_FOUND'])
+        name = validate_portfolio_name(name, self.portfolio_repo.get_existing_names(owner_id=user_id))
 
         portfolio = Portfolio(name=name, user_id=user_id)
         self.portfolio_repo.add(portfolio)
@@ -45,19 +47,12 @@ class PortfolioService:
     def rename_portfolio(self, portfolio_id: int, name: str) -> Portfolio:
         """Rename a tenant-owned portfolio without changing its identity."""
         portfolio = self._require_portfolio(portfolio_id)
-        normalized_name = name.strip()
-        normalized_lower = normalized_name.lower()
-
-        if normalized_lower == portfolio.name.lower():
-            return portfolio
-
-        if any(
-            existing.id != portfolio.id and existing.name.lower() == normalized_lower
-            for existing in self.portfolio_repo.get_all()
-        ):
-            raise ValueError(MESSAGES['PORTFOLIO_NAME_TAKEN'])
-
-        portfolio.name = normalized_name
+        existing_names = self.portfolio_repo.get_existing_names(
+            owner_id=portfolio.user_id, exclude_id=portfolio.id,
+        )
+        name = validate_portfolio_name(name, existing_names)
+        if portfolio_name_key(name) != portfolio_name_key(portfolio.name):
+            portfolio.name = name
         return portfolio
 
     @financial_mutation

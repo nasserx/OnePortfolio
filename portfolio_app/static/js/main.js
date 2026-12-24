@@ -392,6 +392,12 @@ const ValidationRules = {
             if (!value) {
                 return { ok: false, message: 'This field is required.' };
             }
+            // A locked trade can refer to a historical ticker. The server
+            // resolves it within the selected portfolio on every submission.
+            if (value === element?.dataset?.existingSymbol) return { ok: true };
+            if (value.length > 20) {
+                return { ok: false, message: 'Asset symbol must be 20 characters or less.' };
+            }
             if (!Utils.isValidSymbol(value)) {
                 return { ok: false, message: 'Invalid asset symbol format.' };
             }

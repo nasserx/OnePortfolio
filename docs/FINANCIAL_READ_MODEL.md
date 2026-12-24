@@ -28,6 +28,11 @@ Audit and financial changes share one commit/rollback boundary. See the
 [audit architecture](ARCHITECTURE.md#append-only-financial-history-schema-39)
 for serialization, no-op handling, tenant reads and account-lifetime retention.
 
+Portfolio names are trimmed and limited to 20 characters on creation and
+rename. Each owner has a separate namespace. Comparisons use `strip().casefold()`
+while the original capitalization is retained for display. Existing portfolios
+are never merged or renamed automatically.
+
 Within a portfolio, symbol identity uses Python `strip().upper()`. Punctuation
 and internal spaces remain significant. The SQLite `op_symbol` function calls
 the same helper for scoped lookups. Cash and positions share the same loaded
@@ -35,6 +40,13 @@ trades, grouped by this key for replay. Dividend attribution, asset detail,
 quantity validation and history removal use the same identity. Historical
 spellings remain stored until the ticker itself changes. See the
 [schema 42 upgrade checks](MIGRATIONS.md#schema-42-portfolio-identity).
+
+New symbols must start with an ASCII letter or digit and can then include
+letters, digits, periods, underscores and hyphens. The limit is 20 characters
+**after** uppercasing. Trades and dividends can still reference a nonstandard
+symbol already recorded in the same owner's portfolio, including a holding
+with only a tracker or dividend. An edit may retain its original key. Removal
+uses the full stored identity. Ownership, quantity and cash checks still apply.
 
 One symbol replay produces both aggregate state and individual transaction
 projections. Assets renders the projection map by transaction ID independently

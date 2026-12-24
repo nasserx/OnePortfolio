@@ -53,6 +53,21 @@ def test_financial_text_roles_meet_wcag_aa(css, theme, role, surface):
 
 
 @pytest.mark.parametrize('theme', ['light', 'dark'])
+def test_open_position_label_and_dot_contrast(css, theme):
+    declared = theme_tokens(css, theme)
+    label = resolve('position-open', declared)
+    if theme == 'light':
+        fill = resolve('position-open-bg', declared)
+    else:
+        assert declared['position-open-bg'] == (
+            'color-mix(in oklab, var(--position-open) 13%, var(--background))'
+        )
+        fill = mix_oklab(label, resolve('background', declared), 0.13)
+    assert contrast(label, fill) >= TEXT_MIN
+    assert contrast(resolve('position-open-dot', declared), fill) >= 3
+
+
+@pytest.mark.parametrize('theme', ['light', 'dark'])
 def test_shared_portfolio_badge_stronger_fill_retains_contrast(css, theme):
     declared = theme_tokens(css, theme)
     fill = mix_oklab(

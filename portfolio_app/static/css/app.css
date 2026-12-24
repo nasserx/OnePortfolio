@@ -1750,9 +1750,13 @@
     background: transparent;
     color: var(--muted-foreground);
   }
-  [data-position="open"] .position-badge { color: var(--position-open); }
-  [data-position="closed"] .position-badge { color: var(--position-closed); }
-  :is([data-position="open"], [data-position="closed"]) .position-badge {
+  [data-position="open"] .position-badge {
+    color: var(--position-open);
+    border-color: transparent;
+    background: var(--position-open-bg);
+  }
+  [data-position="closed"] .position-badge {
+    color: var(--position-closed);
     border-color: transparent;
     background: color-mix(in oklab, currentColor 13%, var(--background));
   }
@@ -1762,6 +1766,9 @@
     height: 0.45em;
     border-radius: 50%;
     background: currentColor;
+  }
+  [data-position="open"] .position-badge::before {
+    background: var(--position-open-dot);
   }
   .asset-link .disclosure__name {
     font-size: var(--text-data);
